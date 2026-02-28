@@ -24,47 +24,18 @@ export default function SignupPage() {
     const [password, setPassword] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
-    const [success, setSuccess] = useState(false);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (password.length < 6) { setError("Password must be at least 6 characters"); return; }
         setLoading(true); setError("");
-        try { await signUp(email, password, name.trim()); setSuccess(true); }
+        try {
+            await signUp(email, password, name.trim());
+            router.push("/dashboard");
+        }
         catch (err: any) { setError(err.message || "Signup failed"); }
         setLoading(false);
     };
-
-    if (success) {
-        return (
-            <div style={{
-                minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center",
-                background: "linear-gradient(160deg, #eef2ff 0%, #f0f2f8 40%, #f5f0ff 100%)", padding: 24,
-            }}>
-                <div style={{ ...card, maxWidth: 420, width: "100%", padding: "40px 32px", textAlign: "center" as const }}>
-                    <div style={{
-                        width: 64, height: 64, borderRadius: 18, margin: "0 auto 18px",
-                        background: "linear-gradient(135deg, #22c55e, #16a34a)",
-                        display: "flex", alignItems: "center", justifyContent: "center",
-                        boxShadow: "0 5px 18px rgba(34,197,94,0.35)",
-                    }}>
-                        <Check size={28} color="#fff" />
-                    </div>
-                    <h1 style={{ fontSize: 22, fontWeight: 800, color: "#1e2330", marginBottom: 10 }}>Check your email!</h1>
-                    <p style={{ fontSize: 15, color: "#6b7280", lineHeight: 1.65, marginBottom: 24 }}>
-                        We sent a confirmation link to <strong style={{ color: "#1e2330" }}>{email}</strong>. Click it to activate your account.
-                    </p>
-                    <Link href="/login" style={{
-                        display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
-                        width: "100%", padding: "13px 0", borderRadius: 12, fontWeight: 700, fontSize: 15,
-                        background: "linear-gradient(135deg, #4f6ef7, #6366f1)", color: "#fff", textDecoration: "none",
-                        boxShadow: "0 5px 18px rgba(79,110,247,0.35)",
-                    }}>Go to Login</Link>
-                </div>
-            </div>
-        );
-    }
-
     return (
         <div style={{
             minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center",

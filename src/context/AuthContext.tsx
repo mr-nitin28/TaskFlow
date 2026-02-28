@@ -99,7 +99,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             options: {
                 data: {
                     display_name: name,
-                }
+                },
+                emailRedirectTo: `${window.location.origin}/login`,
             }
         });
         if (error) throw error;
