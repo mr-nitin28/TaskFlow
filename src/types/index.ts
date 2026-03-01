@@ -17,9 +17,16 @@ export interface Note {
     id: string;
     uid: string;
     title: string;
-    content: string;
+    content: string; // We will store JSON stringified data here to avoid DB migration: { text: string, images: string[], links: {title, url}[], order: number }
     taskId?: string;
     color: string;
     createdAt: Date;
     updatedAt: Date;
+}
+
+export interface RichNoteContent {
+    text: string;
+    images?: string[];
+    links?: { title: string; url: string }[];
+    order?: number;
 }

@@ -1,0 +1,196 @@
+import { useEditor, EditorContent } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
+import Placeholder from '@tiptap/extension-placeholder';
+import Underline from '@tiptap/extension-underline';
+import TextAlign from '@tiptap/extension-text-align';
+import Link from '@tiptap/extension-link';
+import Image from '@tiptap/extension-image';
+import {
+    Bold, Italic, Underline as UnderlineIcon, Strikethrough,
+    List, ListOrdered, AlignLeft, AlignCenter, AlignRight,
+    Heading1, Heading2, Link as LinkIcon, Image as ImageIcon,
+    Quote, Code
+} from 'lucide-react';
+import { useRef, useEffect } from 'react';
+
+interface TipTapEditorProps {
+    content: string;
+    onChange: (content: string) => void;
+    placeholder?: string;
+}
+
+const MenuBar = ({ editor }: { editor: any }) => {
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
+    if (!editor) return null;
+
+    const btnStyle = (isActive: boolean) => ({
+        padding: "6px",
+        borderRadius: "8px",
+        background: isActive ? "rgba(168, 85, 247, 0.15)" : "transparent",
+        color: isActive ? "#9333ea" : "#5a6170",
+        border: "none",
+        cursor: "pointer",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        transition: "all 0.2s"
+    });
+
+    const addLink = () => {
+        const url = window.prompt('URL');
+        if (url === null) return;
+        if (url === '') {
+            editor.chain().focus().extendMarkRange('link').unsetLink().run();
+            return;
+        }
+        editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
+    };
+
+    const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = () => {
+                editor.chain().focus().setImage({ src: reader.result as string }).run();
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
+    const addImageUrl = () => {
+        const url = window.prompt('Image URL');
+        if (url) {
+            editor.chain().focus().setImage({ src: url }).run();
+        }
+    };
+
+    return (
+        <div style={{
+            display: "flex", flexWrap: "wrap", gap: 4, padding: "8px 12px",
+            borderBottom: "1px solid rgba(229, 231, 238, 0.8)",
+            background: "#f8fafc", borderTopLeftRadius: 12, borderTopRightRadius: 12,
+            position: "sticky", top: 0, zIndex: 10
+        }}>
+            <button style={btnStyle(editor.isActive('bold'))} onClick={() => editor.chain().focus().toggleBold().run()} title="Bold"><Bold size={16} /></button>
+            <button style={btnStyle(editor.isActive('italic'))} onClick={() => editor.chain().focus().toggleItalic().run()} title="Italic"><Italic size={16} /></button>
+            <button style={btnStyle(editor.isActive('underline'))} onClick={() => editor.chain().focus().toggleUnderline().run()} title="Underline"><UnderlineIcon size={16} /></button>
+            <button style={btnStyle(editor.isActive('strike'))} onClick={() => editor.chain().focus().toggleStrike().run()} title="Strikethrough"><Strikethrough size={16} /></button>
+
+            <div style={{ width: 1, background: "#e2e8f0", margin: "4px 6px" }} />
+
+            <button style={btnStyle(editor.isActive('heading', { level: 1 }))} onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} title="Heading 1"><Heading1 size={16} /></button>
+            <button style={btnStyle(editor.isActive('heading', { level: 2 }))} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} title="Heading 2"><Heading2 size={16} /></button>
+
+            <div style={{ width: 1, background: "#e2e8f0", margin: "4px 6px" }} />
+
+            <button style={btnStyle(editor.isActive('bulletList'))} onClick={() => editor.chain().focus().toggleBulletList().run()} title="Bullet List"><List size={16} /></button>
+            <button style={btnStyle(editor.isActive('orderedList'))} onClick={() => editor.chain().focus().toggleOrderedList().run()} title="Ordered List"><ListOrdered size={16} /></button>
+            <button style={btnStyle(editor.isActive('blockquote'))} onClick={() => editor.chain().focus().toggleBlockquote().run()} title="Quote"><Quote size={16} /></button>
+            <button style={btnStyle(editor.isActive('codeBlock'))} onClick={() => editor.chain().focus().toggleCodeBlock().run()} title="Code Block"><Code size={16} /></button>
+
+            <div style={{ width: 1, background: "#e2e8f0", margin: "4px 6px" }} />
+
+            <button style={btnStyle(editor.isActive({ textAlign: 'left' }))} onClick={() => editor.chain().focus().setTextAlign('left').run()} title="Align Left"><AlignLeft size={16} /></button>
+            <button style={btnStyle(editor.isActive({ textAlign: 'center' }))} onClick={() => editor.chain().focus().setTextAlign('center').run()} title="Align Center"><AlignCenter size={16} /></button>
+            <button style={btnStyle(editor.isActive({ textAlign: 'right' }))} onClick={() => editor.chain().focus().setTextAlign('right').run()} title="Align Right"><AlignRight size={16} /></button>
+
+            <div style={{ width: 1, background: "#e2e8f0", margin: "4px 6px" }} />
+
+            <button style={btnStyle(editor.isActive('link'))} onClick={addLink} title="Add Link"><LinkIcon size={16} /></button>
+
+            {/* Image Upload Dropdown-like Actions */}
+            <div style={{ display: "flex", gap: 2 }}>
+                <button style={btnStyle(false)} onClick={() => fileInputRef.current?.click()} title="Upload Image"><ImageIcon size={16} /></button>
+                <input type="file" ref={fileInputRef} onChange={handleImageUpload} accept="image/*" style={{ display: "none" }} />
+            </div>
+        </div>
+    );
+};
+
+export default function TipTapEditor({ content, onChange, placeholder = "Start typing..." }: TipTapEditorProps) {
+    const editor = useEditor({
+        immediatelyRender: false,
+        extensions: [
+            StarterKit,
+            Underline,
+            TextAlign.configure({ types: ['heading', 'paragraph'] }),
+            Link.configure({ openOnClick: false }),
+            Image.configure({ inline: true, allowBase64: true }),
+            Placeholder.configure({ placeholder })
+        ],
+        content: content,
+        onUpdate: ({ editor }) => {
+            onChange(editor.getHTML());
+        },
+        editorProps: {
+            attributes: {
+                class: 'prose prose-slate max-w-none focus:outline-none min-h-[300px] px-6 py-4 tiptap-editor-content'
+            }
+        }
+    });
+
+    // Update editor content if external content changes significantly (like switching notes)
+    useEffect(() => {
+        if (editor && content !== editor.getHTML()) {
+            editor.commands.setContent(content);
+        }
+    }, [content, editor]);
+
+    return (
+        <div style={{
+            border: "1.5px solid rgba(229, 231, 238, 0.8)",
+            borderRadius: 12,
+            background: "rgba(255, 255, 255, 0.9)",
+            overflow: "hidden",
+            display: "flex",
+            flexDirection: "column"
+        }}>
+            <MenuBar editor={editor} />
+            <div style={{ flex: 1, overflowY: "auto", background: "transparent" }}>
+                <EditorContent editor={editor} />
+                <style>{`
+                    .tiptap-editor-content p.is-editor-empty:first-child::before {
+                        content: attr(data-placeholder);
+                        float: left;
+                        color: #adb5bd;
+                        pointer-events: none;
+                        height: 0;
+                    }
+                    .tiptap-editor-content img {
+                        max-width: 100%;
+                        max-height: 400px;
+                        width: auto;
+                        height: auto;
+                        object-fit: contain;
+                        border-radius: 12px;
+                        margin: 24px auto; /* Centers the image */
+                        display: block;    /* Ensures center alignment works */
+                        box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+                        transition: all 0.2s ease-in-out;
+                    }
+                    .tiptap-editor-content img.ProseMirror-selectednode {
+                        outline: 3px solid #8b5cf6;
+                        outline-offset: 2px;
+                        box-shadow: 0 12px 32px rgba(139, 92, 246, 0.2);
+                        transform: scale(1.01);
+                    }
+                    .tiptap-editor-content a {
+                        color: #3b82f6;
+                        text-decoration: underline;
+                        cursor: pointer;
+                    }
+                    .tiptap-editor-content ul { list-style-type: disc; padding-left: 24px; margin: 8px 0; }
+                    .tiptap-editor-content ol { list-style-type: decimal; padding-left: 24px; margin: 8px 0; }
+                    .tiptap-editor-content code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.9em; }
+                    .tiptap-editor-content pre { background: #1e293b; color: #f8fafc; padding: 12px; border-radius: 8px; overflow-x: auto; }
+                    .tiptap-editor-content pre code { background: transparent; padding: 0; color: inherit; }
+                    .tiptap-editor-content blockquote { border-left: 4px solid #cbd5e1; padding-left: 16px; margin-left: 0; font-style: italic; color: #64748b; }
+                    .tiptap-editor-content h1 { font-size: 2.2em; font-weight: 800; margin-top: 32px; margin-bottom: 16px; color: #0f172a; letter-spacing: -0.02em; }
+                    .tiptap-editor-content h2 { font-size: 1.8em; font-weight: 700; margin-top: 28px; margin-bottom: 14px; color: #1e293b; letter-spacing: -0.01em; }
+                    .tiptap-editor-content p { margin-bottom: 16px; line-height: 1.8; color: #334155; font-size: 1.05em; }
+                `}</style>
+            </div>
+        </div>
+    );
+}
