@@ -17,9 +17,11 @@ interface TipTapEditorProps {
     content: string;
     onChange: (content: string) => void;
     placeholder?: string;
+    hideToolbar?: boolean;
+    onEditorReady?: (editor: any) => void;
 }
 
-const MenuBar = ({ editor }: { editor: any }) => {
+export const MenuBar = ({ editor }: { editor: any }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     if (!editor) return null;
@@ -128,7 +130,16 @@ const MenuBar = ({ editor }: { editor: any }) => {
     );
 };
 
-export default function TipTapEditor({ content, onChange, placeholder = "Start typing..." }: TipTapEditorProps) {
+export default function TipTapEditor({ content, onChange, placeholder = "Start typing...", hideToolbar = false, onEditorReady }: TipTapEditorProps) {
+    // Track the last HTML emitted by the editor to prevent content sync loops
+    const lastEmittedHTML = useRef<string>(content);
+    const onChangeRef = useRef(onChange);
+    const onEditorReadyRef = useRef(onEditorReady);
+
+    // Keep refs current without re-creating the editor
+    useEffect(() => { onChangeRef.current = onChange; }, [onChange]);
+    useEffect(() => { onEditorReadyRef.current = onEditorReady; }, [onEditorReady]);
+
     const editor = useEditor({
         immediatelyRender: false,
         extensions: [
@@ -141,12 +152,14 @@ export default function TipTapEditor({ content, onChange, placeholder = "Start t
         ],
         content: content,
         onUpdate: ({ editor }) => {
-            onChange(editor.getHTML());
+            const html = editor.getHTML();
+            lastEmittedHTML.current = html;
+            onChangeRef.current(html);
         },
         editorProps: {
             attributes: {
-                class: 'prose prose-slate max-w-none focus:outline-none min-h-[300px] px-8 py-6 md:px-10 md:py-8 tiptap-editor-content',
-                style: 'font-size: 1.05rem; line-height: 1.8; color: #1e2330;'
+                class: 'prose prose-slate max-w-none focus:outline-none min-h-[300px] tiptap-editor-content',
+                style: 'font-size: 1.05rem; line-height: 1.8; color: #1e2330; padding: 40px 48px;'
             },
             // Handle external file drops (images from file system)
             handleDrop: (view, event, _slice, moved) => {
@@ -197,24 +210,32 @@ export default function TipTapEditor({ content, onChange, placeholder = "Start t
         }
     });
 
-    // Update editor content if external content changes significantly (like switching notes)
+    // Sync content only for external changes (e.g., switching notes), not for our own edits
     useEffect(() => {
-        if (editor && content !== editor.getHTML()) {
+        if (editor && content !== lastEmittedHTML.current && content !== editor.getHTML()) {
             editor.commands.setContent(content);
+            lastEmittedHTML.current = content;
         }
     }, [content, editor]);
 
+    // Expose editor instance to parent — only fires when editor is created
+    useEffect(() => {
+        if (editor && onEditorReadyRef.current) {
+            onEditorReadyRef.current(editor);
+        }
+    }, [editor]);
+
     return (
         <div style={{
-            border: "1.5px solid rgba(229, 231, 238, 0.8)",
-            borderRadius: 12,
+            border: hideToolbar ? "none" : "1.5px solid rgba(229, 231, 238, 0.8)",
+            borderRadius: hideToolbar ? 0 : 12,
             background: "rgba(255, 255, 255, 0.9)",
-            overflow: "hidden",
+            overflow: hideToolbar ? "visible" : "hidden",
             display: "flex",
             flexDirection: "column"
         }}>
-            <MenuBar editor={editor} />
-            <div style={{ flex: 1, overflowY: "auto", background: "transparent" }}>
+            {!hideToolbar && <MenuBar editor={editor} />}
+            <div style={{ flex: hideToolbar ? undefined : 1, overflowY: hideToolbar ? "visible" : "auto", background: "transparent" }}>
                 <EditorContent editor={editor} />
                 <style>{`
                     .tiptap-editor-content p.is-editor-empty:first-child::before {
@@ -244,6 +265,9 @@ export default function TipTapEditor({ content, onChange, placeholder = "Start t
                     .tiptap-editor-content p { margin-bottom: 1em; margin-top: 0; line-height: 1.8; color: #334155; font-size: 1em; }
                     .tiptap-editor-content p:first-child { margin-top: 0; }
                     .tiptap-editor-content p:last-child { margin-bottom: 0; }
+                    @media (max-width: 768px) {
+                        .tiptap-editor-content { padding: 18px 16px !important; min-height: 200px !important; }
+                    }
                     /* Drag-and-drop hint area */
                     .tiptap-editor-content .ProseMirror-gapcursor { position: relative; }
                     .tiptap-editor-content .ProseMirror-gapcursor:after { border-top: 2px solid #8b5cf6; }

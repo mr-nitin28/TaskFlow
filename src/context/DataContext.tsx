@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "./AuthContext";
 import { Task, Note } from "@/types";
@@ -78,6 +78,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     const [notes, setNotes] = useState<Note[]>([]);
     const [loading, setLoading] = useState(true);
 
+    // Cooldown ref to suppress real-time refetch after our own saves
+    const realtimeCooldown = useRef<number>(0);
+
     const fetchData = useCallback(async () => {
         if (authLoading) return;
 
@@ -140,12 +143,14 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             // Listen for changes on tasks
             const tasksSub = supabase.channel("global-tasks-rt")
                 .on("postgres_changes", { event: "*", schema: "public", table: "tasks", filter: `uid=eq.${user.id}` }, () => {
+                    if (Date.now() < realtimeCooldown.current) return;
                     fetchData();
                 }).subscribe();
 
             // Listen for changes on notes
             const notesSub = supabase.channel("global-notes-rt")
                 .on("postgres_changes", { event: "*", schema: "public", table: "notes", filter: `uid=eq.${user.id}` }, () => {
+                    if (Date.now() < realtimeCooldown.current) return;
                     fetchData();
                 }).subscribe();
 
@@ -210,6 +215,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
     const updateTask = async (id: string, updates: Partial<Task>) => {
         if (user) {
+            realtimeCooldown.current = Date.now() + 3000;
             const db: Record<string, any> = { updated_at: new Date().toISOString() };
             if ("title" in updates) db.title = updates.title;
             if ("description" in updates) db.description = updates.description;
@@ -274,6 +280,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
     const updateNote = async (id: string, updates: Partial<Note>) => {
         if (user) {
+            realtimeCooldown.current = Date.now() + 3000;
             const db: Record<string, any> = { updated_at: new Date().toISOString() };
             if ("title" in updates) db.title = updates.title;
             if ("content" in updates) db.content = updates.content;
