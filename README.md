@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TaskFlow
 
-## Getting Started
+A modern, fast, and feature-rich Task and Note Management application built with Next.js, React, and Supabase. Designed with a premium user interface and seamless user experience.
 
-First, run the development server:
+## ✨ Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **Advanced Task Management**: Create, edit, delete, and fluidly reorder tasks using drag-and-drop. Include priorities, deadlines, and markdown notes.
+- **Rich Text Notes**: Write and organize ideas in a powerful TipTap-based rich text editor with support for images, links, formatting, and a beautiful reading view.
+- **Authentication**: Secure user authentication powered by Supabase.
+- **Guest Mode**: Try out the app instantly without logging in. Your data is safely stored in your browser's local storage.
+- **Real-time Sync**: Instant database synchronization across devices for authenticated users via Supabase Realtime.
+- **Global Data Caching**: Blazing fast, zero-loading-screen navigation with an optimized global state management context.
+- **Responsive Design**: A beautiful, premium UI optimized for desktop, tablet, and mobile viewing.
+- **Animations**: Smooth micro-interactions and page transitions using Framer Motion.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 🚀 Tech Stack
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Framework**: [Next.js](https://nextjs.org/) (React)
+- **Styling**: Contextual Styles & Custom CSS for a highly polished, bespoke UI
+- **Backend & Database**: [Supabase](https://supabase.com/) (PostgreSQL & Auth)
+- **State Management**: React Context API
+- **Rich Text Editor**: [TipTap](https://tiptap.dev/)
+- **Animations**: [Framer Motion](https://www.framer.com/motion/)
+- **Icons**: [Lucide React](https://lucide.dev/)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 🛠️ Getting Started
 
-## Learn More
+Follow these instructions to get a copy of the project up and running on your local machine.
 
-To learn more about Next.js, take a look at the following resources:
+### Prerequisites
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Node.js (v18 or higher)
+- npm, pnpm, or yarn
+- A Supabase account and project
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Installation
 
-## Deploy on Vercel
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/warlock28/Task-Manager.git
+   cd Task-Manager
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+2. **Install dependencies:**
+   ```bash
+   npm install
+   ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+3. **Set up environment variables:**
+   Create a `.env.local` file in the root directory and add your Supabase credentials:
+   ```env
+   NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+   ```
+
+4. **Run the development server:**
+   ```bash
+   npm run dev
+   ```
+
+5. **Open the app:**
+   Navigate to [http://localhost:3000](http://localhost:3000) in your browser.
+
+## 🤝 Contributing
+
+Contributions, issues, and feature requests are welcome! Feel free to check the [issues page](https://github.com/warlock28/Task-Manager/issues).
+
+## 📝 License
+
+This project is open-source and available under the [MIT License](LICENSE).
