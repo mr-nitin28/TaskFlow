@@ -9,10 +9,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
+import { useData } from "@/context/DataContext";
 import { Task } from "@/types";
 import { useIsMobile, useIsTablet, useIsSmallMobile } from "@/hooks/useMediaQuery";
-
-const GUEST_TASKS_KEY = "taskflow_guest_tasks";
 
 // Status and priority display configuration
 const statusConfig: Record<string, { label: string; color: string; bg: string; icon: typeof Circle }> = {
@@ -28,22 +27,15 @@ const priorityConfig: Record<string, { label: string; color: string; bg: string 
 
 type SortOption = "created" | "priority" | "dueDate" | "title";
 
-// Guest local storage helpers
-function getGuestTasks(): Task[] {
-    if (typeof window === "undefined") return [];
-    try { return JSON.parse(localStorage.getItem(GUEST_TASKS_KEY) || "[]"); } catch { return []; }
-}
-function saveGuestTasks(t: Task[]) {
-    if (typeof window !== "undefined") localStorage.setItem(GUEST_TASKS_KEY, JSON.stringify(t));
-}
-
 export default function TasksPage() {
     const { user } = useAuth();
     const isSmallMobile = useIsSmallMobile();
     const isMobile = useIsMobile();
     const isTablet = useIsTablet();
-    const [tasks, setTasks] = useState<Task[]>([]);
-    const [loading, setLoading] = useState(true);
+
+    // Get data and mutation fns from context
+    const { tasks, loading, createTask, updateTask, updateTaskOptimistic, deleteTask } = useData();
+
     const [search, setSearch] = useState("");
     const [filter, setFilter] = useState("all");
     const [sort, setSort] = useState<SortOption>("created");
@@ -67,36 +59,6 @@ export default function TasksPage() {
         return () => { if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current); };
     }, []);
 
-    // Fetch tasks from Supabase or local storage
-    const fetchTasks = useCallback(async () => {
-        if (user) {
-            const { data } = await supabase.from("tasks").select("*").eq("uid", user.id).order("task_order", { ascending: true });
-            if (data) setTasks(data.map((d: Record<string, unknown>) => ({
-                id: d.id as string, uid: d.uid as string, title: d.title as string,
-                description: d.description as string | undefined,
-                status: d.status as Task["status"], priority: d.priority as Task["priority"],
-                dueDate: d.due_date as string | undefined, dueTime: d.due_time as string | undefined,
-                recurrence: d.recurrence as Task["recurrence"],
-                order: d.task_order as number,
-                createdAt: new Date(d.created_at as string), updatedAt: new Date(d.updated_at as string),
-            })));
-        } else {
-            setTasks(getGuestTasks());
-        }
-        setLoading(false);
-    }, [user]);
-
-    // Initial fetch + realtime subscription
-    useEffect(() => {
-        fetchTasks();
-        if (user) {
-            const ch = supabase.channel("tasks-rt").on("postgres_changes", {
-                event: "*", schema: "public", table: "tasks", filter: `uid=eq.${user.id}`
-            }, () => fetchTasks()).subscribe();
-            return () => { supabase.removeChannel(ch); };
-        }
-    }, [user, fetchTasks]);
-
     // Close detail panel if selected task was deleted remotely
     useEffect(() => {
         if (selected && !tasks.some(t => t.id === selected.id)) {
@@ -108,22 +70,16 @@ export default function TasksPage() {
     const handleCreate = async () => {
         if (!title.trim()) return;
         setSaving(true);
-        if (user) {
-            await supabase.from("tasks").insert({
-                uid: user.id, title: title.trim(), description: desc.trim(),
-                status, priority, due_date: dueDate || null, due_time: dueTime || null,
-                recurrence: recurrence !== "none" ? recurrence : null, task_order: tasks.length,
-            });
-        } else {
-            const nt: Task = {
-                id: crypto.randomUUID(), uid: "guest", title: title.trim(),
-                description: desc.trim(), status, priority,
-                dueDate: dueDate || undefined, dueTime: dueTime || undefined,
-                recurrence: recurrence !== "none" ? recurrence : undefined,
-                order: tasks.length, createdAt: new Date(), updatedAt: new Date(),
-            };
-            const u = [...tasks, nt]; setTasks(u); saveGuestTasks(u);
-        }
+
+        await createTask({
+            title: title.trim(),
+            description: desc.trim() || undefined,
+            status, priority,
+            dueDate: dueDate || undefined,
+            dueTime: dueTime || undefined,
+            recurrence: recurrence !== "none" ? recurrence : undefined
+        });
+
         setTitle(""); setDesc(""); setPriority("medium"); setStatus("todo");
         setDueDate(""); setDueTime(""); setRecurrence("none");
         setShowForm(false); setSaving(false);
@@ -131,8 +87,7 @@ export default function TasksPage() {
 
     // Delete a task
     const handleDelete = async (id: string) => {
-        if (user) { await supabase.from("tasks").delete().eq("id", id); }
-        else { const u = tasks.filter(t => t.id !== id); setTasks(u); saveGuestTasks(u); }
+        await deleteTask(id);
         if (selected?.id === id) setSelected(null);
     };
 
@@ -144,26 +99,16 @@ export default function TasksPage() {
 
     // Update any task field with debounced auto-save
     const handleUpdateTask = (task: Task, updates: Partial<Task>) => {
-        const updated = tasks.map(t => t.id === task.id ? { ...t, ...updates, updatedAt: new Date() } : t);
-        setTasks(updated);
+        // Optimistically update context
+        updateTaskOptimistic(task.id, updates);
+
+        // Optimistically update selected
         setSelected(prev => prev?.id === task.id ? { ...prev, ...updates, updatedAt: new Date() } as Task : prev);
 
         if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
         autoSaveTimer.current = setTimeout(async () => {
             setSaving(true);
-            if (user) {
-                const db: Record<string, unknown> = { updated_at: new Date().toISOString() };
-                if ("title" in updates) db.title = updates.title;
-                if ("description" in updates) db.description = updates.description;
-                if ("status" in updates) db.status = updates.status;
-                if ("priority" in updates) db.priority = updates.priority;
-                if ("dueDate" in updates) db.due_date = updates.dueDate || null;
-                if ("dueTime" in updates) db.due_time = updates.dueTime || null;
-                if ("recurrence" in updates) db.recurrence = updates.recurrence && updates.recurrence !== "none" ? updates.recurrence : null;
-                await supabase.from("tasks").update(db).eq("id", task.id);
-            } else {
-                saveGuestTasks(updated);
-            }
+            await updateTask(task.id, updates);
             setSaving(false);
         }, 600);
     };
@@ -318,7 +263,7 @@ export default function TasksPage() {
                                         autoFocus
                                     />
                                 </div>
-                            <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 14 }}>
+                                <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 14 }}>
                                     <div>
                                         <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#1e2330", marginBottom: 6 }}>Due Date</label>
                                         <div style={{ position: "relative" }}>

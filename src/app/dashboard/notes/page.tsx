@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Plus, Trash2, Search, FileText, X, Loader2, Clock, Edit3, Eye, Sparkles, Image as ImageIcon, Link as LinkIcon, ExternalLink } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { supabase } from "@/lib/supabase";
+import { useData } from "@/context/DataContext";
 import { Note, RichNoteContent } from "@/types";
 import { AnimatePresence, motion } from "framer-motion";
 import TipTapEditor from "@/components/TipTapEditor";
@@ -23,7 +23,10 @@ const COLORS = [
 
 const card = {
     background: "#ffffff",
-    border: "1.5px solid #e5e7ee",
+    borderTop: "1.5px solid #e5e7ee",
+    borderRight: "1.5px solid #e5e7ee",
+    borderBottom: "1.5px solid #e5e7ee",
+    borderLeft: "1.5px solid #e5e7ee",
     borderRadius: 16,
     boxShadow: "0 1px 4px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.06)",
 };
@@ -48,18 +51,14 @@ function parseContent(content: string): RichNoteContent {
 }
 function stringifyContent(rich: RichNoteContent): string { return JSON.stringify(rich); }
 
-function getGuestNotes(): Note[] {
-    if (typeof window === "undefined") return [];
-    try { return JSON.parse(localStorage.getItem(GUEST_NOTES_KEY) || "[]"); } catch { return []; }
-}
-function saveGuestNotes(n: Note[]) { if (typeof window !== "undefined") localStorage.setItem(GUEST_NOTES_KEY, JSON.stringify(n)); }
 
 export default function NotesPage() {
     const { user } = useAuth();
     const isMobile = useIsMobile();
     const isTablet = useIsTablet();
-    const [notes, setNotes] = useState<Note[]>([]);
-    const [loading, setLoading] = useState(true);
+
+    // Global data methods
+    const { notes, loading, createNote, updateNote, updateNoteOptimistic, deleteNote } = useData();
     const [search, setSearch] = useState("");
     const [selected, setSelected] = useState<Note | null>(null);
     const [isEditing, setIsEditing] = useState(false);
@@ -73,47 +72,16 @@ export default function NotesPage() {
 
     const autoSaveTimer = useRef<NodeJS.Timeout | null>(null);
 
-    const fetchNotes = useCallback(async () => {
-        if (user) {
-            const { data } = await supabase.from("notes").select("*").eq("uid", user.id);
-            if (data) {
-                const formatted = data.map((d: any) => ({
-                    id: d.id, uid: d.uid, title: d.title, content: d.content,
-                    color: d.color || "#ffffff", createdAt: new Date(d.created_at), updatedAt: new Date(d.updated_at)
-                })).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-                setNotes(formatted);
-            }
-        } else {
-            const guest = getGuestNotes();
-            setNotes(guest.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
-        }
-        setLoading(false);
-    }, [user]);
-
-    useEffect(() => {
-        fetchNotes();
-        if (user) {
-            const ch = supabase.channel("notes-rt").on("postgres_changes", { event: "*", schema: "public", table: "notes", filter: `uid=eq.${user.id}` }, () => fetchNotes()).subscribe();
-            return () => { supabase.removeChannel(ch); };
-        }
-    }, [user, fetchNotes]);
-
     const handleCreate = async () => {
         if (!newTitle.trim()) return; setSaving(true);
         const rich: RichNoteContent = { text: newText, images: [], links: [], order: notes.length };
         const contentStr = stringifyContent(rich);
-        if (user) {
-            await supabase.from("notes").insert({ uid: user.id, title: newTitle.trim(), content: contentStr, color: newColor });
-        } else {
-            const n: Note = { id: crypto.randomUUID(), uid: "guest", title: newTitle.trim(), content: contentStr, color: newColor, createdAt: new Date(), updatedAt: new Date() };
-            const u = [n, ...notes]; setNotes(u); saveGuestNotes(u);
-        }
+        await createNote({ title: newTitle.trim(), content: contentStr, color: newColor });
         setNewTitle(""); setNewText(""); setNewColor("#ffffff"); setShowNew(false); setSaving(false);
     };
 
     const handleDelete = async (id: string) => {
-        if (user) { await supabase.from("notes").delete().eq("id", id); }
-        else { const u = notes.filter((n) => n.id !== id); setNotes(u); saveGuestNotes(u); }
+        await deleteNote(id);
         if (selected?.id === id) {
             setSelected(null);
             setIsEditing(false);
@@ -127,15 +95,13 @@ export default function NotesPage() {
         const finalTitle = updatedTitle !== undefined ? updatedTitle : note.title;
         const finalColor = updatedColor !== undefined ? updatedColor : note.color;
 
-        const updated = notes.map((n) => n.id === note.id ? { ...n, title: finalTitle, color: finalColor, content: contentStr, updatedAt: new Date() } : n);
-        setNotes(updated);
+        updateNoteOptimistic(note.id, { title: finalTitle, color: finalColor, content: contentStr });
         setSelected((prev) => prev?.id === note.id ? { ...prev, title: finalTitle, color: finalColor, content: contentStr, updatedAt: new Date() } : prev);
 
         if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
         autoSaveTimer.current = setTimeout(async () => {
             setSaving(true);
-            if (user) { await supabase.from("notes").update({ title: finalTitle, color: finalColor, content: contentStr, updated_at: new Date().toISOString() }).eq("id", note.id); }
-            else { saveGuestNotes(updated); }
+            await updateNote(note.id, { title: finalTitle, color: finalColor, content: contentStr });
             setSaving(false);
         }, 800);
     };
@@ -169,30 +135,32 @@ export default function NotesPage() {
                     height: auto;
                     border-radius: 12px;
                     display: block;
-                    margin: 20px 0;
-                    background: #f9fafb;
-                    border: 1.5px solid #e5e7ee;
-                    box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+                    margin: 24px 0;
+                    background: #f8fafc;
+                    border: 1px solid #e2e8f0;
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
                     object-fit: contain;
-                    transition: transform 0.2s ease;
+                    transition: transform 0.2s ease, box-shadow 0.2s ease;
                 }
                 .note-view-content img:hover {
-                    transform: scale(1.01);
-                    box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+                    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
                 }
                 .note-view-content img[data-align="left"] { margin-left: 0; margin-right: auto; }
                 .note-view-content img[data-align="center"] { margin-left: auto; margin-right: auto; }
                 .note-view-content img[data-align="right"] { margin-left: auto; margin-right: 0; }
-                .note-view-content a { color: #3b82f6; text-decoration: underline; cursor: pointer; }
-                .note-view-content ul { list-style-type: disc; padding-left: 24px; margin: 8px 0; }
-                .note-view-content ol { list-style-type: decimal; padding-left: 24px; margin: 8px 0; }
-                .note-view-content code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.9em; }
-                .note-view-content pre { background: #1e293b; color: #f8fafc; padding: 12px; border-radius: 8px; overflow-x: auto; }
-                .note-view-content pre code { background: transparent; padding: 0; color: inherit; }
-                .note-view-content blockquote { border-left: 4px solid #cbd5e1; padding-left: 16px; margin-left: 0; font-style: italic; color: #64748b; }
-                .note-view-content h1 { font-size: 2.2em; font-weight: 800; margin-top: 32px; margin-bottom: 16px; color: #0f172a; letter-spacing: -0.02em; }
-                .note-view-content h2 { font-size: 1.8em; font-weight: 700; margin-top: 28px; margin-bottom: 14px; color: #1e293b; letter-spacing: -0.01em; }
-                .note-view-content p { margin-bottom: 18px; margin-top: 0; line-height: 1.85; color: #334155; font-size: 1.05em; }
+                .note-view-content a { color: #3b82f6; text-decoration: underline; cursor: pointer; transition: color 0.15s; }
+                .note-view-content a:hover { color: #2563eb; }
+                .note-view-content ul { list-style-type: disc; padding-left: 28px; margin: 12px 0; }
+                .note-view-content ol { list-style-type: decimal; padding-left: 28px; margin: 12px 0; }
+                .note-view-content li { margin-bottom: 6px; }
+                .note-view-content code { background: #f1f5f9; padding: 3px 6px; border-radius: 6px; font-family: 'Fira Code', monospace; font-size: 0.9em; color: #0ea5e9; }
+                .note-view-content pre { background: #0f172a; color: #f8fafc; padding: 16px; border-radius: 10px; overflow-x: auto; margin: 16px 0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+                .note-view-content pre code { background: transparent; padding: 0; color: inherit; font-size: 0.9em; }
+                .note-view-content blockquote { border-left: 4px solid #a855f7; padding-left: 18px; margin-left: 0; margin-right: 0; font-style: italic; color: #475569; background: #faf5ff; padding-top: 8px; padding-bottom: 8px; border-radius: 0 8px 8px 0; }
+                .note-view-content h1 { font-size: 2.25em; font-weight: 800; margin-top: 1.5em; margin-bottom: 0.5em; color: #0f172a; letter-spacing: -0.02em; line-height: 1.2; }
+                .note-view-content h2 { font-size: 1.75em; font-weight: 700; margin-top: 1.5em; margin-bottom: 0.5em; color: #1e293b; letter-spacing: -0.01em; line-height: 1.3; }
+                .note-view-content h3 { font-size: 1.35em; font-weight: 600; margin-top: 1.25em; margin-bottom: 0.5em; color: #334155; line-height: 1.4; }
+                .note-view-content p { margin-bottom: 1em; margin-top: 0; line-height: 1.8; color: #334155; font-size: 1.05em; }
             `}</style>
 
             {/* Header */}
@@ -452,32 +420,34 @@ export default function NotesPage() {
                                 </div>
 
                                 {/* Content */}
-                                <div style={{ padding: isMobile ? "16px" : "32px 28px", maxHeight: isMobile ? "auto" : "calc(100vh - 300px)", overflowY: "auto", flex: isMobile ? 1 : undefined }}>
+                                <div style={{ padding: isMobile ? "20px" : "36px 40px", maxHeight: isMobile ? "auto" : "calc(100vh - 300px)", overflowY: "auto", flex: isMobile ? 1 : undefined, display: "flex", flexDirection: "column", alignItems: "center" }}>
                                     {isEditing ? (
-                                        <TipTapEditor
-                                            content={parseContent(selected.content).text}
-                                            onChange={(html) => handleUpdateNoteContent(selected, { text: html })}
-                                            placeholder="Write your thoughts..."
-                                        />
+                                        <div style={{ width: "100%", maxWidth: 850 }}>
+                                            <TipTapEditor
+                                                content={parseContent(selected.content).text}
+                                                onChange={(html) => handleUpdateNoteContent(selected, { text: html })}
+                                                placeholder="Write your thoughts..."
+                                            />
+                                        </div>
                                     ) : (
-                                        <div>
+                                        <div style={{ width: "100%", maxWidth: 850 }}>
                                             {parseContent(selected.content).text ? (
                                                 <div
                                                     className="note-view-content"
                                                     style={{
-                                                        fontSize: 16, color: "#1e2330", lineHeight: 1.85,
-                                                        padding: "24px 28px", background: "rgba(255, 255, 255, 0.75)",
-                                                        borderRadius: 14, border: "1px solid rgba(229, 231, 238, 0.5)",
-                                                        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.03)",
+                                                        fontSize: 16, color: "#1e2330", lineHeight: 1.8,
+                                                        padding: isMobile ? "24px 20px" : "40px 48px", background: "#ffffff",
+                                                        borderRadius: 16, border: "1.5px solid #e2e8f0",
+                                                        boxShadow: "0 4px 20px rgba(0, 0, 0, 0.03)",
                                                         marginBottom: 20
                                                     }}
                                                     dangerouslySetInnerHTML={{ __html: parseContent(selected.content).text }}
                                                 />
                                             ) : (
-                                                <div style={{ textAlign: "center", padding: "60px 20px", color: "#9ca3af" }}>
-                                                    <FileText size={48} color="#d1d5db" style={{ margin: "0 auto 16px" }} />
-                                                    <p style={{ fontSize: 15, fontWeight: 600 }}>No content yet</p>
-                                                    <p style={{ fontSize: 13, marginTop: 6 }}>Click Edit to start writing</p>
+                                                <div style={{ textAlign: "center", padding: "80px 20px", color: "#9ca3af", background: "#f8fafc", borderRadius: 16, border: "2px dashed #e2e8f0" }}>
+                                                    <FileText size={56} color="#cbd5e1" style={{ margin: "0 auto 20px" }} />
+                                                    <p style={{ fontSize: 16, fontWeight: 700, color: "#475569" }}>No content yet</p>
+                                                    <p style={{ fontSize: 14, marginTop: 8, color: "#64748b" }}>Click Edit to start writing and capturing your ideas.</p>
                                                 </div>
                                             )}
 
@@ -489,26 +459,26 @@ export default function NotesPage() {
                                                     </h3>
                                                     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                                                         {parseContent(selected.content).images!.map((img, i) => (
-                                                            <div key={i} style={{ 
-                                                                position: "relative", 
-                                                                borderRadius: 12, 
-                                                                overflow: "hidden", 
-                                                                background: "#f9fafb", 
-                                                                border: "1.5px solid #e5e7ee", 
+                                                            <div key={i} style={{
+                                                                position: "relative",
+                                                                borderRadius: 12,
+                                                                overflow: "hidden",
+                                                                background: "#f9fafb",
+                                                                border: "1.5px solid #e5e7ee",
                                                                 boxShadow: "0 2px 12px rgba(0,0,0,0.06)",
                                                                 width: "100%",
                                                                 maxWidth: "600px",
                                                                 aspectRatio: "16 / 9"
                                                             }}>
-                                                                <img 
-                                                                    src={img} 
-                                                                    alt={`Image ${i + 1}`} 
-                                                                    style={{ 
-                                                                        width: "100%", 
+                                                                <img
+                                                                    src={img}
+                                                                    alt={`Image ${i + 1}`}
+                                                                    style={{
+                                                                        width: "100%",
                                                                         height: "100%",
-                                                                        objectFit: "contain", 
+                                                                        objectFit: "contain",
                                                                         display: "block"
-                                                                    }} 
+                                                                    }}
                                                                 />
                                                             </div>
                                                         ))}

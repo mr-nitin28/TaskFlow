@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 import {
     CheckSquare, FileText, Clock, TrendingUp, Plus, ArrowRight,
     Sparkles, Zap, Bell, Calendar as CalendarIcon,
@@ -12,9 +12,10 @@ import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { useIsMobile, useIsTablet } from "@/hooks/useMediaQuery";
+import { Task, Note } from "@/types";
+import { useData } from "@/context/DataContext";
+import { useRouter } from "next/navigation";
 
-const GUEST_TASKS_KEY = "taskflow_guest_tasks";
-const GUEST_NOTES_KEY = "taskflow_guest_notes";
 
 const cardBase: React.CSSProperties = {
     background: "#ffffff", borderRadius: 16,
@@ -53,109 +54,73 @@ const PRI_ORDER: Record<string, number> = { high: 0, medium: 1, low: 2 };
 
 export default function DashboardPage() {
     const { user } = useAuth();
+    const router = useRouter();
     const isMobile = useIsMobile();
     const isTablet = useIsTablet();
-    const [stats, setStats] = useState({ tasks: 0, progress: 0, done: 0, notes: 0 });
-    const [allTasks, setAllTasks] = useState<any[]>([]);
-    const [allNotes, setAllNotes] = useState<any[]>([]);
+    const { tasks, notes, loading, setTasks, saveTasksToLocal } = useData();
 
-    // Fetch all data (tasks + full notes)
-    const fetchData = useCallback(async () => {
-        if (user) {
-            const [t, n] = await Promise.all([
-                supabase.from("tasks").select("*").eq("uid", user.id),
-                supabase.from("notes").select("*").eq("uid", user.id).order("updated_at", { ascending: false }),
-            ]);
-            const tasks = (t.data || []).map((x: any) => ({
-                ...x, dueDate: x.due_date || x.dueDate, dueTime: x.due_time || x.dueTime,
-            }));
-            const notes = (n.data || []).map((x: any) => ({
-                id: x.id, title: x.title, content: x.content,
-                color: x.color || "#ffffff", updatedAt: x.updated_at,
-            }));
-            setAllTasks(tasks);
-            setAllNotes(notes);
-            setStats({
-                tasks: tasks.length,
-                progress: tasks.filter((x: any) => x.status === "in-progress").length,
-                done: tasks.filter((x: any) => x.status === "done").length,
-                notes: notes.length,
-            });
-        } else {
-            try {
-                const tasks = JSON.parse(localStorage.getItem(GUEST_TASKS_KEY) || "[]").map((x: any) => ({
-                    ...x, dueDate: x.due_date || x.dueDate, dueTime: x.due_time || x.dueTime,
-                }));
-                const notes = JSON.parse(localStorage.getItem(GUEST_NOTES_KEY) || "[]").map((x: any) => ({
-                    id: x.id, title: x.title, content: x.content,
-                    color: x.color || "#ffffff", updatedAt: x.updatedAt || x.updated_at,
-                })).sort((a: any, b: any) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
-                setAllTasks(tasks);
-                setAllNotes(notes);
-                setStats({
-                    tasks: tasks.length,
-                    progress: tasks.filter((x: any) => x.status === "in-progress").length,
-                    done: tasks.filter((x: any) => x.status === "done").length,
-                    notes: notes.length,
-                });
-            } catch { /* empty */ }
-        }
-    }, [user]);
-
-    useEffect(() => { fetchData(); }, [fetchData]);
+    // Stats
+    const stats = {
+        tasks: tasks.length,
+        progress: tasks.filter((x: Task) => x.status === "in-progress").length,
+        done: tasks.filter((x: Task) => x.status === "done").length,
+        notes: notes.length,
+    };
 
     // Quick-complete a task from the dashboard
     const quickComplete = async (taskId: string) => {
+        // Find task
+        const task = tasks.find((t) => t.id === taskId);
+        if (!task) return;
+
         // Optimistic update
-        setAllTasks(prev => prev.map(t => t.id === taskId ? { ...t, status: "done" } : t));
+        setTasks(tasks.map((t) => t.id === taskId ? { ...t, status: "done" } : t));
+
         if (user) {
-            await supabase.from("tasks").update({ status: "done", updated_at: new Date().toISOString() }).eq("id", taskId);
+            await supabase.from("tasks").update({ status: "done" }).eq("id", taskId);
         } else {
-            const raw = JSON.parse(localStorage.getItem(GUEST_TASKS_KEY) || "[]");
-            const updated = raw.map((t: any) => t.id === taskId ? { ...t, status: "done", updatedAt: new Date().toISOString() } : t);
-            localStorage.setItem(GUEST_TASKS_KEY, JSON.stringify(updated));
+            const updated = tasks.map((t) => t.id === taskId ? { ...t, status: "done" as const } : t);
+            saveTasksToLocal(updated);
         }
-        // Refresh stats
-        fetchData();
     };
 
     // ── Data processing ──────────────────────────────────
     const today = startOfDay(new Date());
-    const activeTasks = allTasks.filter(t => t.status !== "done");
+    const activeTasks = tasks.filter((t: Task) => t.status !== "done");
     const shownIds = new Set<string>();
 
     // 1. Overdue – due date < today, sorted by priority then oldest first
     const overdueTasks = activeTasks
-        .filter(t => t.dueDate && isBefore(startOfDay(new Date(`${t.dueDate}T00:00:00`)), today))
-        .sort((a, b) => (PRI_ORDER[a.priority] ?? 1) - (PRI_ORDER[b.priority] ?? 1) || new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime());
-    overdueTasks.forEach(t => shownIds.add(t.id));
+        .filter((t: Task) => t.dueDate && isBefore(startOfDay(new Date(`${t.dueDate} T00:00:00`)), today))
+        .sort((a: Task, b: Task) => (PRI_ORDER[a.priority] ?? 1) - (PRI_ORDER[b.priority] ?? 1) || new Date(a.dueDate!).getTime() - new Date(b.dueDate!).getTime());
+    overdueTasks.forEach((t: Task) => shownIds.add(t.id));
 
     // 2. Due Today – sorted by priority then time
     const todayTasks = activeTasks
-        .filter(t => !shownIds.has(t.id) && t.dueDate && isToday(new Date(`${t.dueDate}T00:00:00`)))
-        .sort((a, b) => (PRI_ORDER[a.priority] ?? 1) - (PRI_ORDER[b.priority] ?? 1));
-    todayTasks.forEach(t => shownIds.add(t.id));
+        .filter((t: Task) => !shownIds.has(t.id) && t.dueDate && isToday(new Date(`${t.dueDate} T00:00:00`)))
+        .sort((a: Task, b: Task) => (PRI_ORDER[a.priority] ?? 1) - (PRI_ORDER[b.priority] ?? 1));
+    todayTasks.forEach((t: Task) => shownIds.add(t.id));
 
     // 3. High Priority – not yet shown, max 3
     const highPriorityTasks = activeTasks
-        .filter(t => !shownIds.has(t.id) && t.priority === "high")
+        .filter((t: Task) => !shownIds.has(t.id) && t.priority === "high")
         .slice(0, 3);
-    highPriorityTasks.forEach(t => shownIds.add(t.id));
+    highPriorityTasks.forEach((t: Task) => shownIds.add(t.id));
 
     // 4. In Progress – not yet shown, max 3
     const inProgressTasks = activeTasks
-        .filter(t => !shownIds.has(t.id) && t.status === "in-progress")
+        .filter((t: Task) => !shownIds.has(t.id) && t.status === "in-progress")
         .slice(0, 3);
-    inProgressTasks.forEach(t => shownIds.add(t.id));
+    inProgressTasks.forEach((t: Task) => shownIds.add(t.id));
 
     // 5. Upcoming – future due date, not yet shown, max 5
     const upcomingTasks = activeTasks
-        .filter(t => !shownIds.has(t.id) && t.dueDate && isAfter(startOfDay(new Date(`${t.dueDate}T00:00:00`)), today))
-        .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
+        .filter((t: Task) => !shownIds.has(t.id) && t.dueDate && isAfter(startOfDay(new Date(`${t.dueDate} T00:00:00`)), today))
+        .sort((a: Task, b: Task) => new Date(a.dueDate!).getTime() - new Date(b.dueDate!).getTime())
         .slice(0, 5);
 
     // Recent notes (max 5)
-    const recentNotes = allNotes.slice(0, 5);
+    const recentNotes = notes.slice(0, 5);
 
     const hasTaskContent = overdueTasks.length + todayTasks.length + highPriorityTasks.length + inProgressTasks.length + upcomingTasks.length > 0;
 
@@ -183,7 +148,7 @@ export default function DashboardPage() {
                 style={{
                     padding: "12px 16px", background: "#fff", borderRadius: 10,
                     borderTop: "1px solid #f3f4f6", borderRight: "1px solid #f3f4f6",
-                    borderBottom: "1px solid #f3f4f6", borderLeft: `3px solid ${accentColor}`,
+                    borderBottom: "1px solid #f3f4f6", borderLeft: `3px solid ${accentColor} `,
                     display: "flex", alignItems: "center", gap: 10,
                     transition: "box-shadow 200ms ease",
                 }}
@@ -210,7 +175,7 @@ export default function DashboardPage() {
                 {/* Priority badge */}
                 <span style={{
                     padding: "2px 8px", borderRadius: 6, fontSize: 10, fontWeight: 700,
-                    background: pi.bg, color: pi.color, border: `1px solid ${pi.color}20`,
+                    background: pi.bg, color: pi.color, border: `1px solid ${pi.color} 20`,
                     whiteSpace: "nowrap", flexShrink: 0,
                 }}>{pi.label}</span>
 
@@ -227,7 +192,7 @@ export default function DashboardPage() {
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, marginTop: 4 }}>
             <div style={{
                 width: 24, height: 24, borderRadius: 7, display: "flex", alignItems: "center", justifyContent: "center",
-                background: `${color}18`,
+                background: `${color} 18`,
             }}>
                 {icon}
             </div>
@@ -250,28 +215,28 @@ export default function DashboardPage() {
                         <div style={{
                             width: 40, height: 40, borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center",
                             background: overdueTasks.length > 0 ? "#ef4444" : "#3b82f6",
-                            boxShadow: `0 4px 14px ${overdueTasks.length > 0 ? "rgba(239,68,68,0.3)" : "rgba(59,130,246,0.3)"}`,
+                            boxShadow: `0 4px 14px ${overdueTasks.length > 0 ? "rgba(239,68,68,0.3)" : "rgba(59,130,246,0.3)"} `,
                         }}>
                             <Bell size={18} color="#fff" />
                         </div>
                         <div>
                             <div style={{ fontWeight: 800, fontSize: 16, color: overdueTasks.length > 0 ? "#991b1b" : "#1e40af" }}>
                                 {overdueTasks.length > 0
-                                    ? `You have ${overdueTasks.length} overdue task${overdueTasks.length > 1 ? "s" : ""}!`
+                                    ? `You have ${overdueTasks.length} overdue task${overdueTasks.length > 1 ? "s" : ""} !`
                                     : `You have ${todayTasks.length} task${todayTasks.length > 1 ? "s" : ""} due today.`}
                             </div>
                             <div style={{ fontSize: 13, color: overdueTasks.length > 0 ? "#b91c1c" : "#1d4ed8", marginTop: 2 }}>
                                 {overdueTasks.length > 0 && todayTasks.length > 0
-                                    ? `Plus ${todayTasks.length} due today. Let's get to work!`
+                                    ? `Plus ${todayTasks.length} due today.Let's get to work!`
                                     : "Stay on top of your schedule."}
-                            </div>
-                        </div>
-                    </motion.div>
+                            </div >
+                        </div >
+                    </motion.div >
                 )}
-            </AnimatePresence>
+            </AnimatePresence >
 
             {/* ── Greeting ────────────────────────────────── */}
-            <div style={{ marginBottom: isMobile ? 20 : 28 }}>
+            < div style={{ marginBottom: isMobile ? 20 : 28 }}>
                 <h1 style={{ fontSize: isMobile ? 22 : 30, fontWeight: 800, color: "#1e2330", letterSpacing: "-0.02em", lineHeight: 1.3 }}>
                     {greeting},&nbsp;
                     <span className="gradient-text">{user ? user.user_metadata?.display_name || "there" : "Guest"}!</span>
@@ -279,41 +244,43 @@ export default function DashboardPage() {
                 <p style={{ fontSize: isMobile ? 13 : 15, color: "#6b7280", marginTop: 6 }}>
                     {user ? "Here's your productivity overview for today." : "Start working right away — sign up anytime to save your data."}
                 </p>
-            </div>
+            </div >
 
             {/* ── Guest Banner ────────────────────────────── */}
-            {!user && (
-                <div style={{
-                    ...cardBase, border: "1.5px solid #d8d5f0",
-                    padding: isMobile ? "16px" : "18px 24px", marginBottom: isMobile ? 20 : 28,
-                    background: "linear-gradient(135deg, #eef2ff 0%, #f3eeff 100%)",
-                    display: "flex", alignItems: isMobile ? "flex-start" : "center",
-                    justifyContent: "space-between",
-                    flexWrap: "wrap", gap: 14,
-                    flexDirection: isMobile ? "column" : "row",
-                }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                        <div style={{
-                            width: 44, height: 44, borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center",
-                            background: "linear-gradient(135deg, #4f6ef7, #a855f7)", boxShadow: "0 4px 14px rgba(79,110,247,0.3)",
-                        }}>
-                            <Zap size={20} color="#fff" />
-                        </div>
-                        <div>
-                            <p style={{ fontWeight: 700, fontSize: 15, color: "#1e2330" }}>Welcome to TaskFlow!</p>
-                            <p style={{ fontSize: 13, color: "#6b7280", marginTop: 2 }}>Your data is stored locally. Create an account to sync everywhere.</p>
-                        </div>
-                    </div>
-                    <Link href="/signup" style={{
-                        display: "inline-flex", alignItems: "center", gap: 7, padding: "11px 24px", borderRadius: 12,
-                        fontWeight: 700, fontSize: 14, color: "#fff", textDecoration: "none",
-                        background: "linear-gradient(135deg, #4f6ef7 0%, #6366f1 100%)",
-                        boxShadow: "0 4px 14px rgba(79,110,247,0.35)",
+            {
+                !user && (
+                    <div style={{
+                        ...cardBase, border: "1.5px solid #d8d5f0",
+                        padding: isMobile ? "16px" : "18px 24px", marginBottom: isMobile ? 20 : 28,
+                        background: "linear-gradient(135deg, #eef2ff 0%, #f3eeff 100%)",
+                        display: "flex", alignItems: isMobile ? "flex-start" : "center",
+                        justifyContent: "space-between",
+                        flexWrap: "wrap", gap: 14,
+                        flexDirection: isMobile ? "column" : "row",
                     }}>
-                        Create Free Account <ArrowRight size={15} />
-                    </Link>
-                </div>
-            )}
+                        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                            <div style={{
+                                width: 44, height: 44, borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center",
+                                background: "linear-gradient(135deg, #4f6ef7, #a855f7)", boxShadow: "0 4px 14px rgba(79,110,247,0.3)",
+                            }}>
+                                <Zap size={20} color="#fff" />
+                            </div>
+                            <div>
+                                <p style={{ fontWeight: 700, fontSize: 15, color: "#1e2330" }}>Welcome to TaskFlow!</p>
+                                <p style={{ fontSize: 13, color: "#6b7280", marginTop: 2 }}>Your data is stored locally. Create an account to sync everywhere.</p>
+                            </div>
+                        </div>
+                        <Link href="/signup" style={{
+                            display: "inline-flex", alignItems: "center", gap: 7, padding: "11px 24px", borderRadius: 12,
+                            fontWeight: 700, fontSize: 14, color: "#fff", textDecoration: "none",
+                            background: "linear-gradient(135deg, #4f6ef7 0%, #6366f1 100%)",
+                            boxShadow: "0 4px 14px rgba(79,110,247,0.35)",
+                        }}>
+                            Create Free Account <ArrowRight size={15} />
+                        </Link>
+                    </div>
+                )
+            }
 
             {/* ── Stats Grid ─────────────────────────────── */}
             <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, 1fr)" : isTablet ? "repeat(2, 1fr)" : "repeat(4, 1fr)", gap: isMobile ? 10 : 16, marginBottom: isMobile ? 24 : 32 }}>
@@ -422,7 +389,7 @@ export default function DashboardPage() {
                                             "Overdue", overdueTasks.length, "#ef4444"
                                         )}
                                         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                                            {overdueTasks.map(t => renderTaskItem(t, "#ef4444",
+                                            {overdueTasks.map((t: Task) => renderTaskItem(t, "#ef4444",
                                                 `${t.dueDate ? format(new Date(`${t.dueDate}T00:00:00`), "MMM d") : ""} ${t.dueTime ? `at ${t.dueTime}` : ""} · Overdue`
                                             ))}
                                         </div>
@@ -437,7 +404,7 @@ export default function DashboardPage() {
                                             "Due Today", todayTasks.length, "#3b82f6"
                                         )}
                                         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                                            {todayTasks.map(t => renderTaskItem(t, "#3b82f6",
+                                            {todayTasks.map((t: Task) => renderTaskItem(t, "#3b82f6",
                                                 t.dueTime ? `Today at ${t.dueTime}` : "Due today"
                                             ))}
                                         </div>
@@ -452,7 +419,7 @@ export default function DashboardPage() {
                                             "High Priority", highPriorityTasks.length, "#f97316"
                                         )}
                                         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                                            {highPriorityTasks.map(t => renderTaskItem(t, "#f97316",
+                                            {highPriorityTasks.map((t: Task) => renderTaskItem(t, "#f97316",
                                                 t.dueDate ? format(new Date(`${t.dueDate}T00:00:00`), "MMM d, yyyy") : (t.status === "in-progress" ? "In progress" : "To do")
                                             ))}
                                         </div>
@@ -467,7 +434,7 @@ export default function DashboardPage() {
                                             "In Progress", inProgressTasks.length, "#f59e0b"
                                         )}
                                         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                                            {inProgressTasks.map(t => renderTaskItem(t, "#f59e0b",
+                                            {inProgressTasks.map((t: Task) => renderTaskItem(t, "#f59e0b",
                                                 t.dueDate ? format(new Date(`${t.dueDate}T00:00:00`), "MMM d, yyyy") : "Working on it"
                                             ))}
                                         </div>
@@ -482,7 +449,7 @@ export default function DashboardPage() {
                                             "Coming Up", upcomingTasks.length, "#6b7280"
                                         )}
                                         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                                            {upcomingTasks.map(t => renderTaskItem(t, "#cbd5e1",
+                                            {upcomingTasks.map((t: Task) => renderTaskItem(t, "#cbd5e1",
                                                 `${t.dueDate ? format(new Date(`${t.dueDate}T00:00:00`), "MMM d, yyyy") : ""} ${t.dueTime ? `at ${t.dueTime}` : ""}`
                                             ))}
                                         </div>
@@ -524,7 +491,7 @@ export default function DashboardPage() {
                         </div>
                     ) : (
                         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                            {recentNotes.map(note => {
+                            {recentNotes.map((note: Note) => {
                                 const preview = parseNotePreview(note.content);
                                 const accent = getNoteAccent(note.color);
                                 return (
@@ -562,6 +529,6 @@ export default function DashboardPage() {
                     )}
                 </div>
             </div>
-        </div>
+        </div >
     );
 }

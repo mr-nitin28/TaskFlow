@@ -145,7 +145,8 @@ export default function TipTapEditor({ content, onChange, placeholder = "Start t
         },
         editorProps: {
             attributes: {
-                class: 'prose prose-slate max-w-none focus:outline-none min-h-[300px] px-6 py-4 tiptap-editor-content'
+                class: 'prose prose-slate max-w-none focus:outline-none min-h-[300px] px-8 py-6 md:px-10 md:py-8 tiptap-editor-content',
+                style: 'font-size: 1.05rem; line-height: 1.8; color: #1e2330;'
             },
             // Handle external file drops (images from file system)
             handleDrop: (view, event, _slice, moved) => {
@@ -227,16 +228,20 @@ export default function TipTapEditor({ content, onChange, placeholder = "Start t
                         color: #3b82f6;
                         text-decoration: underline;
                         cursor: pointer;
+                        transition: color 0.2s;
                     }
-                    .tiptap-editor-content ul { list-style-type: disc; padding-left: 24px; margin: 8px 0; }
-                    .tiptap-editor-content ol { list-style-type: decimal; padding-left: 24px; margin: 8px 0; }
-                    .tiptap-editor-content code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.9em; }
-                    .tiptap-editor-content pre { background: #1e293b; color: #f8fafc; padding: 12px; border-radius: 8px; overflow-x: auto; }
-                    .tiptap-editor-content pre code { background: transparent; padding: 0; color: inherit; }
-                    .tiptap-editor-content blockquote { border-left: 4px solid #cbd5e1; padding-left: 16px; margin-left: 0; font-style: italic; color: #64748b; }
-                    .tiptap-editor-content h1 { font-size: 2.2em; font-weight: 800; margin-top: 32px; margin-bottom: 16px; color: #0f172a; letter-spacing: -0.02em; }
-                    .tiptap-editor-content h2 { font-size: 1.8em; font-weight: 700; margin-top: 28px; margin-bottom: 14px; color: #1e293b; letter-spacing: -0.01em; }
-                    .tiptap-editor-content p { margin-bottom: 18px; margin-top: 0; line-height: 1.85; color: #334155; font-size: 1.05em; }
+                    .tiptap-editor-content a:hover { color: #2563eb; }
+                    .tiptap-editor-content ul { list-style-type: disc; padding-left: 28px; margin: 12px 0; }
+                    .tiptap-editor-content ol { list-style-type: decimal; padding-left: 28px; margin: 12px 0; }
+                    .tiptap-editor-content li { margin-bottom: 6px; }
+                    .tiptap-editor-content code { background: #f1f5f9; padding: 3px 6px; border-radius: 6px; font-family: 'Fira Code', monospace; font-size: 0.9em; color: #0ea5e9; }
+                    .tiptap-editor-content pre { background: #0f172a; color: #f8fafc; padding: 16px; border-radius: 10px; overflow-x: auto; margin: 16px 0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+                    .tiptap-editor-content pre code { background: transparent; padding: 0; color: inherit; font-size: 0.9em; }
+                    .tiptap-editor-content blockquote { border-left: 4px solid #a855f7; padding-left: 18px; margin-left: 0; margin-right: 0; font-style: italic; color: #475569; background: #faf5ff; padding-top: 8px; padding-bottom: 8px; border-radius: 0 8px 8px 0; }
+                    .tiptap-editor-content h1 { font-size: 2.25em; font-weight: 800; margin-top: 1.5em; margin-bottom: 0.5em; color: #0f172a; letter-spacing: -0.02em; line-height: 1.2; }
+                    .tiptap-editor-content h2 { font-size: 1.75em; font-weight: 700; margin-top: 1.5em; margin-bottom: 0.5em; color: #1e293b; letter-spacing: -0.01em; line-height: 1.3; }
+                    .tiptap-editor-content h3 { font-size: 1.35em; font-weight: 600; margin-top: 1.25em; margin-bottom: 0.5em; color: #334155; line-height: 1.4; }
+                    .tiptap-editor-content p { margin-bottom: 1em; margin-top: 0; line-height: 1.8; color: #334155; font-size: 1em; }
                     .tiptap-editor-content p:first-child { margin-top: 0; }
                     .tiptap-editor-content p:last-child { margin-bottom: 0; }
                     /* Drag-and-drop hint area */
