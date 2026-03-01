@@ -4,12 +4,12 @@ import Placeholder from '@tiptap/extension-placeholder';
 import Underline from '@tiptap/extension-underline';
 import TextAlign from '@tiptap/extension-text-align';
 import Link from '@tiptap/extension-link';
-import Image from '@tiptap/extension-image';
+import { ResizableImage } from './ResizableImageExtension';
 import {
     Bold, Italic, Underline as UnderlineIcon, Strikethrough,
     List, ListOrdered, AlignLeft, AlignCenter, AlignRight,
     Heading1, Heading2, Link as LinkIcon, Image as ImageIcon,
-    Quote, Code
+    Quote, Code, Trash2
 } from 'lucide-react';
 import { useRef, useEffect } from 'react';
 
@@ -65,6 +65,18 @@ const MenuBar = ({ editor }: { editor: any }) => {
         }
     };
 
+    // Delete the currently selected image node
+    const deleteSelectedImage = () => {
+        const { state } = editor;
+        const { selection } = state;
+        const node = state.doc.nodeAt(selection.from);
+        if (node?.type.name === 'image') {
+            editor.chain().focus().deleteSelection().run();
+        }
+    };
+
+    const isImageSelected = editor.isActive('image');
+
     return (
         <div style={{
             display: "flex", flexWrap: "wrap", gap: 4, padding: "8px 12px",
@@ -99,11 +111,19 @@ const MenuBar = ({ editor }: { editor: any }) => {
 
             <button style={btnStyle(editor.isActive('link'))} onClick={addLink} title="Add Link"><LinkIcon size={16} /></button>
 
-            {/* Image Upload Dropdown-like Actions */}
+            {/* Image Upload */}
             <div style={{ display: "flex", gap: 2 }}>
                 <button style={btnStyle(false)} onClick={() => fileInputRef.current?.click()} title="Upload Image"><ImageIcon size={16} /></button>
                 <input type="file" ref={fileInputRef} onChange={handleImageUpload} accept="image/*" style={{ display: "none" }} />
             </div>
+
+            {/* Delete selected image */}
+            {isImageSelected && (
+                <>
+                    <div style={{ width: 1, background: "#e2e8f0", margin: "4px 6px" }} />
+                    <button style={{ ...btnStyle(false), color: "#ef4444" }} onClick={deleteSelectedImage} title="Delete Image"><Trash2 size={16} /></button>
+                </>
+            )}
         </div>
     );
 };
@@ -116,7 +136,7 @@ export default function TipTapEditor({ content, onChange, placeholder = "Start t
             Underline,
             TextAlign.configure({ types: ['heading', 'paragraph'] }),
             Link.configure({ openOnClick: false }),
-            Image.configure({ inline: true, allowBase64: true }),
+            ResizableImage.configure({ inline: false, allowBase64: true }),
             Placeholder.configure({ placeholder })
         ],
         content: content,
@@ -126,7 +146,53 @@ export default function TipTapEditor({ content, onChange, placeholder = "Start t
         editorProps: {
             attributes: {
                 class: 'prose prose-slate max-w-none focus:outline-none min-h-[300px] px-6 py-4 tiptap-editor-content'
-            }
+            },
+            // Handle external file drops (images from file system)
+            handleDrop: (view, event, _slice, moved) => {
+                if (!moved && event.dataTransfer?.files?.length) {
+                    const files = Array.from(event.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+                    if (files.length === 0) return false;
+                    event.preventDefault();
+                    const pos = view.posAtCoords({ left: event.clientX, top: event.clientY });
+                    files.forEach((file) => {
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                            const { schema } = view.state;
+                            const node = schema.nodes.image.create({ src: reader.result as string });
+                            const insertPos = pos?.pos ?? view.state.selection.from;
+                            const tr = view.state.tr.insert(insertPos, node);
+                            view.dispatch(tr);
+                        };
+                        reader.readAsDataURL(file);
+                    });
+                    return true;
+                }
+                return false;
+            },
+            // Handle pasting images from clipboard
+            handlePaste: (view, event) => {
+                const items = event.clipboardData?.items;
+                if (!items) return false;
+                for (let i = 0; i < items.length; i++) {
+                    const item = items[i];
+                    if (item.type.startsWith('image/')) {
+                        event.preventDefault();
+                        const file = item.getAsFile();
+                        if (file) {
+                            const reader = new FileReader();
+                            reader.onload = () => {
+                                const { schema } = view.state;
+                                const node = schema.nodes.image.create({ src: reader.result as string });
+                                const tr = view.state.tr.replaceSelectionWith(node);
+                                view.dispatch(tr);
+                            };
+                            reader.readAsDataURL(file);
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            },
         }
     });
 
@@ -157,24 +223,6 @@ export default function TipTapEditor({ content, onChange, placeholder = "Start t
                         pointer-events: none;
                         height: 0;
                     }
-                    .tiptap-editor-content img {
-                        max-width: 100%;
-                        max-height: 400px;
-                        width: auto;
-                        height: auto;
-                        object-fit: contain;
-                        border-radius: 12px;
-                        margin: 24px auto; /* Centers the image */
-                        display: block;    /* Ensures center alignment works */
-                        box-shadow: 0 8px 24px rgba(0,0,0,0.08);
-                        transition: all 0.2s ease-in-out;
-                    }
-                    .tiptap-editor-content img.ProseMirror-selectednode {
-                        outline: 3px solid #8b5cf6;
-                        outline-offset: 2px;
-                        box-shadow: 0 12px 32px rgba(139, 92, 246, 0.2);
-                        transform: scale(1.01);
-                    }
                     .tiptap-editor-content a {
                         color: #3b82f6;
                         text-decoration: underline;
@@ -188,7 +236,12 @@ export default function TipTapEditor({ content, onChange, placeholder = "Start t
                     .tiptap-editor-content blockquote { border-left: 4px solid #cbd5e1; padding-left: 16px; margin-left: 0; font-style: italic; color: #64748b; }
                     .tiptap-editor-content h1 { font-size: 2.2em; font-weight: 800; margin-top: 32px; margin-bottom: 16px; color: #0f172a; letter-spacing: -0.02em; }
                     .tiptap-editor-content h2 { font-size: 1.8em; font-weight: 700; margin-top: 28px; margin-bottom: 14px; color: #1e293b; letter-spacing: -0.01em; }
-                    .tiptap-editor-content p { margin-bottom: 16px; line-height: 1.8; color: #334155; font-size: 1.05em; }
+                    .tiptap-editor-content p { margin-bottom: 18px; margin-top: 0; line-height: 1.85; color: #334155; font-size: 1.05em; }
+                    .tiptap-editor-content p:first-child { margin-top: 0; }
+                    .tiptap-editor-content p:last-child { margin-bottom: 0; }
+                    /* Drag-and-drop hint area */
+                    .tiptap-editor-content .ProseMirror-gapcursor { position: relative; }
+                    .tiptap-editor-content .ProseMirror-gapcursor:after { border-top: 2px solid #8b5cf6; }
                 `}</style>
             </div>
         </div>

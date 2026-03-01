@@ -4,10 +4,11 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
     LayoutDashboard, CheckSquare, FileText, Settings,
-    LogOut, LogIn, UserPlus, ChevronLeft, ChevronRight,
+    LogOut, LogIn, UserPlus, ChevronLeft, ChevronRight, X,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useIsMobile } from "@/hooks/useMediaQuery";
 
 const nav = [
     { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard", color: "#4f6ef7" },
@@ -16,51 +17,77 @@ const nav = [
     { icon: Settings, label: "Settings", href: "/dashboard/settings", color: "#f59e0b" },
 ];
 
-export default function Sidebar() {
+interface SidebarProps {
+    mobileOpen?: boolean;
+    onMobileClose?: () => void;
+}
+
+export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
     const pathname = usePathname();
     const router = useRouter();
     const { user, logout } = useAuth();
-    const [open, setOpen] = useState(true);
-    const w = open ? 260 : 76;
+    const isMobile = useIsMobile();
+    const [desktopOpen, setDesktopOpen] = useState(true);
 
-    const s = {
-        root: {
-            width: w, minWidth: w, height: "100vh", display: "flex" as const, flexDirection: "column" as const,
-            background: "#ffffff", borderRight: "1.5px solid #e5e7ee",
-            transition: "all 280ms cubic-bezier(.4,0,.2,1)", overflow: "hidden" as const, flexShrink: 0,
-        },
-        header: {
-            display: "flex" as const, alignItems: "center" as const,
-            justifyContent: open ? "space-between" : "center",
-            padding: open ? "20px 18px" : "20px 0",
-            borderBottom: "1.5px solid #e5e7ee", minHeight: 68,
-        },
-        logo: {
-            width: 36, height: 36, borderRadius: 11,
-            background: "linear-gradient(135deg, #4f6ef7 0%, #a855f7 100%)",
-            display: "flex" as const, alignItems: "center" as const, justifyContent: "center" as const,
-            boxShadow: "0 4px 12px rgba(79,110,247,0.3)",
-        },
-        toggle: {
-            width: 30, height: 30, borderRadius: 8, border: "1.5px solid #e5e7ee",
-            background: "#f7f8fb", display: "flex" as const, alignItems: "center" as const,
-            justifyContent: "center" as const, cursor: "pointer", color: "#8b919e", flexShrink: 0,
-        },
-    };
+    // On mobile, always render expanded; close drawer on nav
+    const open = isMobile ? true : desktopOpen;
+    const w = isMobile ? 280 : (open ? 260 : 76);
 
-    return (
-        <aside style={s.root}>
+    // Close mobile drawer on route change
+    useEffect(() => {
+        if (isMobile && onMobileClose) onMobileClose();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [pathname]);
+
+    // Prevent body scroll when mobile drawer is open
+    useEffect(() => {
+        if (isMobile && mobileOpen) {
+            document.body.style.overflow = "hidden";
+            return () => { document.body.style.overflow = ""; };
+        }
+    }, [isMobile, mobileOpen]);
+
+    const sidebarContent = (
+        <aside style={{
+            width: w, minWidth: w, height: "100vh", display: "flex", flexDirection: "column" as const,
+            background: "#ffffff", borderRight: isMobile ? "none" : "1.5px solid #e5e7ee",
+            transition: "all 280ms cubic-bezier(.4,0,.2,1)", overflow: "hidden", flexShrink: 0,
+        }}>
             {/* Header */}
-            <div style={s.header}>
+            <div style={{
+                display: "flex", alignItems: "center",
+                justifyContent: open ? "space-between" : "center",
+                padding: open ? "20px 18px" : "20px 0",
+                borderBottom: "1.5px solid #e5e7ee", minHeight: 68,
+            }}>
                 {open && (
                     <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
-                        <div style={s.logo}><CheckSquare size={17} color="#fff" /></div>
+                        <div style={{
+                            width: 36, height: 36, borderRadius: 11,
+                            background: "linear-gradient(135deg, #4f6ef7 0%, #a855f7 100%)",
+                            display: "flex", alignItems: "center", justifyContent: "center",
+                            boxShadow: "0 4px 12px rgba(79,110,247,0.3)",
+                        }}><CheckSquare size={17} color="#fff" /></div>
                         <span style={{ fontWeight: 800, fontSize: 18, color: "#1e2330", letterSpacing: "-0.02em" }}>TaskFlow</span>
                     </div>
                 )}
-                <button onClick={() => setOpen(!open)} style={s.toggle}>
-                    {open ? <ChevronLeft size={15} /> : <ChevronRight size={15} />}
-                </button>
+                {isMobile ? (
+                    <button onClick={onMobileClose} style={{
+                        width: 30, height: 30, borderRadius: 8, border: "1.5px solid #e5e7ee",
+                        background: "#f7f8fb", display: "flex", alignItems: "center",
+                        justifyContent: "center", cursor: "pointer", color: "#8b919e", flexShrink: 0,
+                    }}>
+                        <X size={15} />
+                    </button>
+                ) : (
+                    <button onClick={() => setDesktopOpen(!desktopOpen)} style={{
+                        width: 30, height: 30, borderRadius: 8, border: "1.5px solid #e5e7ee",
+                        background: "#f7f8fb", display: "flex", alignItems: "center",
+                        justifyContent: "center", cursor: "pointer", color: "#8b919e", flexShrink: 0,
+                    }}>
+                        {desktopOpen ? <ChevronLeft size={15} /> : <ChevronRight size={15} />}
+                    </button>
+                )}
             </div>
 
             {/* User / Guest Area */}
@@ -171,4 +198,34 @@ export default function Sidebar() {
             )}
         </aside>
     );
+
+    // Mobile: render as overlay drawer
+    if (isMobile) {
+        return (
+            <>
+                {/* Backdrop */}
+                {mobileOpen && (
+                    <div
+                        onClick={onMobileClose}
+                        style={{
+                            position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)",
+                            zIndex: 998, transition: "opacity 250ms ease",
+                        }}
+                    />
+                )}
+                {/* Drawer */}
+                <div style={{
+                    position: "fixed", top: 0, left: 0, bottom: 0,
+                    zIndex: 999, transform: mobileOpen ? "translateX(0)" : "translateX(-100%)",
+                    transition: "transform 280ms cubic-bezier(.4,0,.2,1)",
+                    boxShadow: mobileOpen ? "4px 0 24px rgba(0,0,0,0.12)" : "none",
+                }}>
+                    {sidebarContent}
+                </div>
+            </>
+        );
+    }
+
+    // Desktop: render inline
+    return sidebarContent;
 }
