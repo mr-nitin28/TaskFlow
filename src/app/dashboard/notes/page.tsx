@@ -72,6 +72,7 @@ export default function NotesPage() {
 
     const autoSaveTimer = useRef<NodeJS.Timeout | null>(null);
     const [editorInstance, setEditorInstance] = useState<any>(null);
+    const [createEditorInstance, setCreateEditorInstance] = useState<any>(null);
 
     // Refs for buffered auto-save — prevents re-renders during typing
     const pendingUpdatesRef = useRef<{ content?: string; title?: string; color?: string } | null>(null);
@@ -80,9 +81,12 @@ export default function NotesPage() {
     const flushRef = useRef<(() => Promise<void>) | undefined>(undefined);
     const cleanupRef = useRef<(() => void) | undefined>(undefined);
 
-    // Stabilized editor-ready callback (stable reference for TipTapEditor)
+    // Stabilized editor-ready callbacks (stable references for TipTapEditor)
     const handleEditorReady = useCallback((editor: any) => {
         setEditorInstance(editor);
+    }, []);
+    const handleCreateEditorReady = useCallback((editor: any) => {
+        setCreateEditorInstance(editor);
     }, []);
 
     // Flush all pending changes to state and backend
@@ -132,7 +136,7 @@ export default function NotesPage() {
         const rich: RichNoteContent = { text: newText, images: [], links: [], order: notes.length };
         const contentStr = stringifyContent(rich);
         await createNote({ title: newTitle.trim(), content: contentStr, color: newColor });
-        setNewTitle(""); setNewText(""); setNewColor("#ffffff"); setShowNew(false); setSaving(false);
+        setNewTitle(""); setNewText(""); setNewColor("#ffffff"); setShowNew(false); setSaving(false); setCreateEditorInstance(null);
     };
 
     const handleDelete = async (id: string) => {
@@ -258,6 +262,17 @@ export default function NotesPage() {
                 .note-view-content h3 { font-size: 1.35em; font-weight: 600; margin-top: 1.25em; margin-bottom: 0.5em; color: #334155; line-height: 1.4; }
                 .note-view-content p { margin-bottom: 1em; margin-top: 0; line-height: 1.8; color: #334155; font-size: 1.05em; }
 
+                /* Tables */
+                .note-view-content table { border-collapse: collapse; table-layout: fixed; width: 100%; margin: 16px 0; overflow: hidden; border-radius: 8px; border: 1px solid #e2e8f0; }
+                .note-view-content td, .note-view-content th { min-width: 1em; border: 1px solid #e2e8f0; padding: 10px 14px; vertical-align: top; box-sizing: border-box; position: relative; }
+                .note-view-content th { font-weight: 700; text-align: left; background-color: #f8fafc; color: #1e293b; }
+                .note-view-content td { background-color: #ffffff; }
+
+                /* Links & Attachments */
+                .note-view-content a[href*="supabase"] { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; background: linear-gradient(135deg, #f0fdfa, #ecfdf5); border: 1px solid #99f6e4; color: #0d9488; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 0.9em; transition: all 0.2s ease; box-shadow: 0 1px 3px rgba(13, 148, 136, 0.08); }
+                .note-view-content a[href*="supabase"]:hover { background: linear-gradient(135deg, #ccfbf1, #d1fae5); transform: translateY(-1px); box-shadow: 0 4px 8px rgba(13, 148, 136, 0.15); border-color: #5eead4; }
+
+
                 @media (max-width: 768px) {
                     .note-view-content h1 { font-size: 1.6em; margin-top: 1em; }
                     .note-view-content h2 { font-size: 1.35em; margin-top: 1em; }
@@ -318,31 +333,18 @@ export default function NotesPage() {
                                 <Sparkles size={isMobile ? 18 : 22} color="#a855f7" /> Create New Note
                             </h3>
                             <div style={{ display: "grid", gap: isMobile ? 14 : 20 }}>
+                                {/* Title */}
                                 <div>
                                     <label style={{ fontSize: 12, fontWeight: 700, color: "#8b919e", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8, display: "block" }}>Title</label>
                                     <input style={{ ...inputStyle, fontSize: isMobile ? 15 : 18, fontWeight: 700, padding: isMobile ? "12px 14px" : "16px 18px" }} placeholder="Give your note a title..." value={newTitle} onChange={(e) => setNewTitle(e.target.value)} autoFocus />
                                 </div>
-                                <div>
-                                    <label style={{ fontSize: 12, fontWeight: 700, color: "#8b919e", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8, display: "block" }}>Content</label>
-                                    <textarea
-                                        style={{
-                                            ...inputStyle,
-                                            minHeight: isMobile ? 140 : 180,
-                                            resize: "vertical",
-                                            lineHeight: 1.8,
-                                            fontSize: isMobile ? 14 : 15,
-                                        }}
-                                        placeholder="Start writing something brilliant..."
-                                        value={newText}
-                                        onChange={(e) => setNewText(e.target.value)}
-                                    />
-                                </div>
+                                {/* Color picker — above editor so user sets theme before writing */}
                                 <div>
                                     <label style={{ fontSize: 12, fontWeight: 700, color: "#8b919e", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8, display: "block" }}>Color Theme</label>
                                     <div style={{ display: "flex", gap: isMobile ? 8 : 12, flexWrap: "wrap" }}>
                                         {COLORS.map((c) => (
                                             <button key={c.value} onClick={() => setNewColor(c.value)} title={c.label} style={{
-                                                width: isMobile ? 36 : 44, height: isMobile ? 36 : 44, borderRadius: isMobile ? 10 : 12, border: newColor === c.value ? "3px solid #4f6ef7" : "2px solid #e5e7ee",
+                                                width: isMobile ? 32 : 40, height: isMobile ? 32 : 40, borderRadius: isMobile ? 8 : 10, border: newColor === c.value ? "3px solid #4f6ef7" : "2px solid #e5e7ee",
                                                 background: c.value === "#ffffff" ? "linear-gradient(135deg, #ffffff, #f9fafb)" : c.value, cursor: "pointer", transition: "all 0.2s ease",
                                                 boxShadow: newColor === c.value ? "0 0 0 4px rgba(79,110,247,0.15)" : "0 2px 4px rgba(0,0,0,0.05)",
                                                 transform: newColor === c.value ? "scale(1.1)" : "scale(1)", flexShrink: 0,
@@ -350,8 +352,35 @@ export default function NotesPage() {
                                         ))}
                                     </div>
                                 </div>
+                                {/* Formatting toolbar — separate, matching edit mode UI */}
+                                <div>
+                                    <label style={{ fontSize: 11, fontWeight: 700, color: "#8b919e", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8, display: "block" }}>Formatting</label>
+                                    <div style={{ borderRadius: 12, border: "1.5px solid #e5e7ee", overflow: "hidden" }}>
+                                        <MenuBar editor={createEditorInstance} />
+                                    </div>
+                                </div>
+                                {/* Rich text editor — toolbar hidden (rendered separately above) */}
+                                <div>
+                                    <label style={{ fontSize: 12, fontWeight: 700, color: "#8b919e", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8, display: "block" }}>Content</label>
+                                    <div style={{
+                                        borderRadius: isMobile ? 12 : 14,
+                                        border: "1.5px solid #e5e7ee",
+                                        overflow: "hidden",
+                                        background: newColor === "#ffffff" ? "#ffffff" : newColor,
+                                        boxShadow: "0 2px 8px rgba(0,0,0,0.03)",
+                                    }}>
+                                        <TipTapEditor
+                                            content={newText}
+                                            onChange={setNewText}
+                                            placeholder="Start writing something brilliant..."
+                                            hideToolbar
+                                            onEditorReady={handleCreateEditorReady}
+                                        />
+                                    </div>
+                                </div>
+                                {/* Actions */}
                                 <div style={{ display: "flex", gap: 12, justifyContent: isMobile ? "stretch" : "flex-end", marginTop: 8, paddingTop: 12, borderTop: "1px solid #f3f4f6", flexDirection: isMobile ? "column-reverse" : "row" }}>
-                                    <button onClick={() => setShowNew(false)} style={{ padding: "12px 24px", borderRadius: 12, border: "2px solid #e5e7ee", background: "transparent", cursor: "pointer", fontWeight: 600, fontSize: 14, color: "#5a6170", fontFamily: "'Inter', sans-serif", width: isMobile ? "100%" : "auto" }}>Cancel</button>
+                                    <button onClick={() => { setShowNew(false); setNewText(""); setCreateEditorInstance(null); }} style={{ padding: "12px 24px", borderRadius: 12, border: "2px solid #e5e7ee", background: "transparent", cursor: "pointer", fontWeight: 600, fontSize: 14, color: "#5a6170", fontFamily: "'Inter', sans-serif", width: isMobile ? "100%" : "auto" }}>Cancel</button>
                                     <button onClick={handleCreate} disabled={saving || !newTitle.trim()} style={{
                                         padding: "12px 32px", borderRadius: 12, border: "none", cursor: "pointer", fontWeight: 700, fontSize: 14,
                                         background: "linear-gradient(135deg, #a855f7, #9333ea)", color: "#fff",
@@ -477,13 +506,13 @@ export default function NotesPage() {
                                     ...(isMobile ? {
                                         flex: 1, borderRadius: 0, display: "flex",
                                         flexDirection: "column" as const, overflow: "hidden",
-                                    } : { overflow: "visible" }),
+                                    } : { display: "flex", flexDirection: "column" as const, maxHeight: "calc(100vh - 80px)", overflow: "hidden", position: "sticky" as const, top: 0 }),
                                 }}
                                 onClick={isMobile ? (e: React.MouseEvent) => e.stopPropagation() : undefined}
                             >
-                                {/* Header — compact on mobile, editing controls move to scroll area */}
+                                {/* Header — always shows title, color picker, formatting toolbar (sticky) */}
                                 <div style={{ padding: isMobile ? "12px 16px" : "24px 28px", background: "rgba(255, 255, 255, 0.95)", backdropFilter: "blur(10px)", borderBottom: "1px solid rgba(229, 231, 238, 0.6)", flexShrink: 0 }}>
-                                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: isMobile ? 0 : 16 }}>
+                                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: isMobile ? 10 : 16 }}>
                                         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                                             {isEditing ? <Edit3 size={isMobile ? 16 : 20} color="#a855f7" /> : <Eye size={isMobile ? 16 : 20} color="#6b7280" />}
                                             <span style={{ fontSize: isMobile ? 12 : 13, fontWeight: 700, color: "#6b7280", textTransform: "uppercase", letterSpacing: "0.05em" }}>
@@ -507,86 +536,49 @@ export default function NotesPage() {
                                         </div>
                                     </div>
 
-                                    {/* Desktop: editing controls and view title stay in header */}
-                                    {!isMobile && (
-                                        isEditing ? (
-                                            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                                                <input
-                                                    style={{ ...inputStyle, fontSize: 24, fontWeight: 900, padding: "12px 16px", background: "rgba(255,255,255,0.9)" }}
-                                                    value={selected.title}
-                                                    onChange={(e) => handleTitleChange(e.target.value)}
-                                                />
-                                                <div>
-                                                    <label style={{ fontSize: 11, fontWeight: 700, color: "#8b919e", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8, display: "block" }}>Background Color</label>
-                                                    <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                                                        {COLORS.map((c) => (
-                                                            <button key={c.value} onClick={() => handleColorChange(c.value)} title={c.label} style={{
-                                                                width: 38, height: 38, borderRadius: 10, border: selected.color === c.value ? "3px solid #4f6ef7" : "2px solid rgba(229,231,238,0.8)",
-                                                                background: c.value === "#ffffff" ? "linear-gradient(135deg, #ffffff, #f9fafb)" : c.value, cursor: "pointer", transition: "all 0.2s ease",
-                                                                boxShadow: selected.color === c.value ? "0 0 0 4px rgba(79,110,247,0.15)" : "0 2px 4px rgba(0,0,0,0.05)",
-                                                                transform: selected.color === c.value ? "scale(1.1)" : "scale(1)", flexShrink: 0,
-                                                            }} />
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                                <div>
-                                                    <label style={{ fontSize: 11, fontWeight: 700, color: "#8b919e", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8, display: "block" }}>Formatting</label>
-                                                    <div style={{ borderRadius: 12, border: "1.5px solid #e5e7ee", overflow: "hidden" }}>
-                                                        <MenuBar editor={editorInstance} />
-                                                    </div>
+                                    {/* Editing controls and view title — always in header (sticky) */}
+                                    {isEditing ? (
+                                        <div style={{ display: "flex", flexDirection: "column", gap: isMobile ? 10 : 14 }}>
+                                            <input
+                                                style={{ ...inputStyle, fontSize: isMobile ? 18 : 24, fontWeight: 900, padding: isMobile ? "10px 14px" : "12px 16px", background: "rgba(255,255,255,0.9)" }}
+                                                value={selected.title}
+                                                onChange={(e) => handleTitleChange(e.target.value)}
+                                            />
+                                            <div>
+                                                <label style={{ fontSize: 11, fontWeight: 700, color: "#8b919e", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8, display: "block" }}>Background Color</label>
+                                                <div style={{ display: "flex", gap: isMobile ? 8 : 10, flexWrap: "wrap" }}>
+                                                    {COLORS.map((c) => (
+                                                        <button key={c.value} onClick={() => handleColorChange(c.value)} title={c.label} style={{
+                                                            width: isMobile ? 32 : 38, height: isMobile ? 32 : 38, borderRadius: isMobile ? 8 : 10, border: selected.color === c.value ? "3px solid #4f6ef7" : "2px solid rgba(229,231,238,0.8)",
+                                                            background: c.value === "#ffffff" ? "linear-gradient(135deg, #ffffff, #f9fafb)" : c.value, cursor: "pointer", transition: "all 0.2s ease",
+                                                            boxShadow: selected.color === c.value ? "0 0 0 4px rgba(79,110,247,0.15)" : "0 2px 4px rgba(0,0,0,0.05)",
+                                                            transform: selected.color === c.value ? "scale(1.1)" : "scale(1)", flexShrink: 0,
+                                                        }} />
+                                                    ))}
                                                 </div>
                                             </div>
-                                        ) : (
-                                            <h2 style={{ fontSize: 28, fontWeight: 900, color: "#1e2330", lineHeight: 1.3 }}>{selected.title}</h2>
-                                        )
+                                            <div>
+                                                <label style={{ fontSize: 11, fontWeight: 700, color: "#8b919e", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8, display: "block" }}>Formatting</label>
+                                                <div style={{ borderRadius: 12, border: "1.5px solid #e5e7ee", overflow: "hidden" }}>
+                                                    <MenuBar editor={editorInstance} />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <h2 style={{ fontSize: isMobile ? 20 : 28, fontWeight: 900, color: "#1e2330", lineHeight: 1.3 }}>{selected.title}</h2>
                                     )}
                                 </div>
 
-                                {/* Content — scrollable on mobile (includes editing controls + editor) */}
+                                {/* Content — scrollable area (only editor/viewer content) */}
                                 <div style={{
                                     padding: isMobile ? "14px 14px 32px" : "36px 40px",
-                                    flex: isMobile ? 1 : undefined,
-                                    overflowY: isMobile ? "auto" : "visible",
+                                    flex: 1,
+                                    overflowY: "auto",
                                     overflowX: "hidden",
                                     WebkitOverflowScrolling: "touch",
                                     minHeight: 0,
                                     ...(isMobile ? {} : { display: "flex", flexDirection: "column" as const, alignItems: "center" as const }),
                                 }}>
-                                    {/* Mobile: editing controls and view title inside scrollable area */}
-                                    {isMobile && (
-                                        isEditing ? (
-                                            <div style={{ width: "100%", maxWidth: 850, display: "flex", flexDirection: "column", gap: 10, marginBottom: 14 }}>
-                                                <input
-                                                    style={{ ...inputStyle, fontSize: 18, fontWeight: 900, padding: "10px 14px", background: "rgba(255,255,255,0.9)" }}
-                                                    value={selected.title}
-                                                    onChange={(e) => handleTitleChange(e.target.value)}
-                                                />
-                                                <div>
-                                                    <label style={{ fontSize: 11, fontWeight: 700, color: "#8b919e", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8, display: "block" }}>Background Color</label>
-                                                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                                                        {COLORS.map((c) => (
-                                                            <button key={c.value} onClick={() => handleColorChange(c.value)} title={c.label} style={{
-                                                                width: 32, height: 32, borderRadius: 8, border: selected.color === c.value ? "3px solid #4f6ef7" : "2px solid rgba(229,231,238,0.8)",
-                                                                background: c.value === "#ffffff" ? "linear-gradient(135deg, #ffffff, #f9fafb)" : c.value, cursor: "pointer", transition: "all 0.2s ease",
-                                                                boxShadow: selected.color === c.value ? "0 0 0 4px rgba(79,110,247,0.15)" : "0 2px 4px rgba(0,0,0,0.05)",
-                                                                transform: selected.color === c.value ? "scale(1.1)" : "scale(1)", flexShrink: 0,
-                                                            }} />
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                                <div>
-                                                    <label style={{ fontSize: 11, fontWeight: 700, color: "#8b919e", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8, display: "block" }}>Formatting</label>
-                                                    <div style={{ borderRadius: 12, border: "1.5px solid #e5e7ee", overflow: "hidden" }}>
-                                                        <MenuBar editor={editorInstance} />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        ) : (
-                                            <div style={{ width: "100%", maxWidth: 850, marginBottom: 12 }}>
-                                                <h2 style={{ fontSize: 20, fontWeight: 900, color: "#1e2330", lineHeight: 1.3 }}>{selected.title}</h2>
-                                            </div>
-                                        )
-                                    )}
                                     {isEditing ? (
                                         <div style={{
                                             width: "100%", maxWidth: 850,
@@ -690,7 +682,7 @@ export default function NotesPage() {
                                 </div>
 
                                 {/* Footer */}
-                                <div style={{ padding: isMobile ? "12px 16px" : "16px 28px", background: "rgba(255, 255, 255, 0.95)", backdropFilter: "blur(10px)", borderTop: "1px solid rgba(229, 231, 238, 0.6)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                                <div style={{ padding: isMobile ? "12px 16px" : "16px 28px", background: "rgba(255, 255, 255, 0.95)", backdropFilter: "blur(10px)", borderTop: "1px solid rgba(229, 231, 238, 0.6)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, flexShrink: 0 }}>
                                     <div style={{ fontSize: 12, color: "#9ca3af", display: "flex", alignItems: "center", gap: 6 }}>
                                         <Clock size={12} />
                                         Last updated: {format(selected.updatedAt, "MMM d, yyyy 'at' h:mm a")}

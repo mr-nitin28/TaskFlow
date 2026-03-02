@@ -3,10 +3,11 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "./AuthContext";
-import { Task, Note } from "@/types";
+import { Task, Note, Sheet } from "@/types";
 
 const GUEST_TASKS_KEY = "taskflow_guest_tasks";
 const GUEST_NOTES_KEY = "taskflow_guest_notes";
+const GUEST_SHEETS_KEY = "taskflow_guest_sheets";
 
 function getGuestTasks(): Task[] {
     if (typeof window === "undefined") return [];
@@ -48,14 +49,37 @@ function saveGuestNotes(notes: Note[]) {
     }
 }
 
+function getGuestSheets(): Sheet[] {
+    if (typeof window === "undefined") return [];
+    try {
+        const sheets = JSON.parse(localStorage.getItem(GUEST_SHEETS_KEY) || "[]");
+        return sheets.map((s: any) => ({
+            ...s,
+            createdAt: new Date(s.createdAt),
+            updatedAt: new Date(s.updatedAt),
+        }));
+    } catch {
+        return [];
+    }
+}
+
+function saveGuestSheets(sheets: Sheet[]) {
+    if (typeof window !== "undefined") {
+        localStorage.setItem(GUEST_SHEETS_KEY, JSON.stringify(sheets));
+    }
+}
+
 interface DataContextType {
     tasks: Task[];
     notes: Note[];
+    sheets: Sheet[];
     loading: boolean;
     setTasks: React.Dispatch<React.SetStateAction<Task[]>>;
     setNotes: React.Dispatch<React.SetStateAction<Note[]>>;
+    setSheets: React.Dispatch<React.SetStateAction<Sheet[]>>;
     saveTasksToLocal: (tasks: Task[]) => void;
     saveNotesToLocal: (notes: Note[]) => void;
+    saveSheetsToLocal: (sheets: Sheet[]) => void;
     refreshData: () => Promise<void>;
 
     // Mutation helpers
@@ -68,6 +92,13 @@ interface DataContextType {
     updateNote: (id: string, updates: Partial<Note>) => Promise<void>;
     updateNoteOptimistic: (id: string, updates: Partial<Note>) => void;
     deleteNote: (id: string) => Promise<void>;
+
+    createSheet: (sheet: Partial<Sheet>) => Promise<Sheet | null>;
+    updateSheet: (id: string, updates: Partial<Sheet>) => Promise<void>;
+    updateSheetOptimistic: (id: string, updates: Partial<Sheet>) => void;
+    deleteSheet: (id: string) => Promise<void>;
+
+    uploadAttachment: (file: File) => Promise<string | null>;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -76,6 +107,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     const { user, loading: authLoading } = useAuth();
     const [tasks, setTasks] = useState<Task[]>([]);
     const [notes, setNotes] = useState<Note[]>([]);
+    const [sheets, setSheets] = useState<Sheet[]>([]);
     const [loading, setLoading] = useState(true);
 
     // Cooldown ref to suppress real-time refetch after our own saves
@@ -128,10 +160,31 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             } else {
                 setNotes([]);
             }
+            // Fetch Sheets
+            const { data: sheetsData } = await supabase
+                .from("sheets")
+                .select("*")
+                .eq("uid", user.id);
+
+            if (sheetsData) {
+                setSheets(sheetsData.map((d: any) => ({
+                    id: d.id,
+                    uid: d.uid,
+                    title: d.title,
+                    data: d.data || [],
+                    columns: d.columns || [],
+                    color: d.color || "#ffffff",
+                    createdAt: new Date(d.created_at),
+                    updatedAt: new Date(d.updated_at)
+                })).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+            } else {
+                setSheets([]);
+            }
         } else {
             // Guest mode
             setTasks(getGuestTasks());
             setNotes(getGuestNotes().sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+            setSheets(getGuestSheets().sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
         }
         setLoading(false);
     }, [user, authLoading]);
@@ -154,9 +207,17 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
                     fetchData();
                 }).subscribe();
 
+            // Listen for changes on sheets
+            const sheetsSub = supabase.channel("global-sheets-rt")
+                .on("postgres_changes", { event: "*", schema: "public", table: "sheets", filter: `uid=eq.${user.id}` }, () => {
+                    if (Date.now() < realtimeCooldown.current) return;
+                    fetchData();
+                }).subscribe();
+
             return () => {
                 supabase.removeChannel(tasksSub);
                 supabase.removeChannel(notesSub);
+                supabase.removeChannel(sheetsSub);
             };
         }
     }, [user, fetchData]);
@@ -170,6 +231,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     const saveNotesToLocal = (newNotes: Note[]) => {
         if (!user) {
             saveGuestNotes(newNotes);
+        }
+    };
+
+    const saveSheetsToLocal = (newSheets: Sheet[]) => {
+        if (!user) {
+            saveGuestSheets(newSheets);
         }
     };
 
@@ -307,11 +374,99 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         }
     };
 
+    const createSheet = async (sheet: Partial<Sheet>): Promise<Sheet | null> => {
+        if (user) {
+            const { data, error } = await supabase.from("sheets").insert({
+                uid: user.id,
+                title: sheet.title || "Untitled Sheet",
+                data: sheet.data || [],
+                columns: sheet.columns || [],
+                color: sheet.color || "#ffffff"
+            }).select().single();
+            if (!error && data) {
+                const newSheet: Sheet = {
+                    id: data.id, uid: data.uid, title: data.title, data: data.data,
+                    columns: data.columns, color: data.color || "#ffffff",
+                    createdAt: new Date(data.created_at), updatedAt: new Date(data.updated_at)
+                };
+                return newSheet;
+            }
+            return null;
+        } else {
+            const ns: Sheet = {
+                id: crypto.randomUUID(), uid: "guest", title: sheet.title || "Untitled Sheet",
+                data: sheet.data || [], columns: sheet.columns || [], color: sheet.color || "#ffffff",
+                createdAt: new Date(), updatedAt: new Date(),
+            };
+            const u = [ns, ...sheets]; setSheets(u); saveGuestSheets(u);
+            return ns;
+        }
+    };
+
+    const updateSheetOptimistic = (id: string, updates: Partial<Sheet>) => {
+        setSheets(prev => prev.map(s => s.id === id ? { ...s, ...updates, updatedAt: new Date() } : s));
+    };
+
+    const updateSheet = async (id: string, updates: Partial<Sheet>) => {
+        if (user) {
+            realtimeCooldown.current = Date.now() + 3000;
+            const db: Record<string, any> = { updated_at: new Date().toISOString() };
+            if ("title" in updates) db.title = updates.title;
+            if ("data" in updates) db.data = updates.data;
+            if ("columns" in updates) db.columns = updates.columns;
+            if ("color" in updates) db.color = updates.color;
+            await supabase.from("sheets").update(db).eq("id", id);
+        } else {
+            setSheets(prev => {
+                const next = prev.map(s => s.id === id ? { ...s, ...updates, updatedAt: new Date() } : s);
+                saveGuestSheets(next);
+                return next;
+            });
+        }
+    };
+
+    const deleteSheet = async (id: string) => {
+        if (user) {
+            await supabase.from("sheets").delete().eq("id", id);
+        } else {
+            setSheets(prev => {
+                const next = prev.filter(s => s.id !== id);
+                saveGuestSheets(next);
+                return next;
+            });
+        }
+    };
+
+    const uploadAttachment = async (file: File): Promise<string | null> => {
+        if (!user) return null; // Only authenticated users can upload
+
+        const fileExt = file.name.split('.').pop();
+        const fileName = `${Math.random().toString(36).substring(2)}_${Date.now()}.${fileExt}`;
+        const filePath = `${user.id}/${fileName}`;
+
+        const { error: uploadError } = await supabase.storage
+            .from('attachments')
+            .upload(filePath, file);
+
+        if (uploadError) {
+            console.error('Error uploading file:', uploadError);
+            return null;
+        }
+
+        const { data } = supabase.storage
+            .from('attachments')
+            .getPublicUrl(filePath);
+
+        return data.publicUrl;
+    };
+
     return (
         <DataContext.Provider value={{
-            tasks, notes, loading, setTasks, setNotes, saveTasksToLocal, saveNotesToLocal, refreshData: fetchData,
+            tasks, notes, sheets, loading, setTasks, setNotes, setSheets, saveTasksToLocal, saveNotesToLocal, saveSheetsToLocal, refreshData: fetchData,
             createTask, updateTask, updateTaskOptimistic, deleteTask,
-            createNote, updateNote, updateNoteOptimistic, deleteNote
+            createNote, updateNote, updateNoteOptimistic, deleteNote,
+            createSheet, updateSheet, updateSheetOptimistic, deleteSheet,
+            uploadAttachment
         }}>
             {children}
         </DataContext.Provider>

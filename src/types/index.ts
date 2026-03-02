@@ -30,3 +30,22 @@ export interface RichNoteContent {
     links?: { title: string; url: string }[];
     order?: number;
 }
+
+export interface SheetColumn {
+    key: string;
+    name: string;
+    type?: 'text' | 'number' | 'date' | 'select' | 'boolean';
+    options?: string[]; // for select type
+    width?: number;
+}
+
+export interface Sheet {
+    id: string;
+    uid: string;
+    title: string;
+    data: any[];       // Stored as JSONB array of objects
+    columns: SheetColumn[]; // Stored as JSONB array of column objects
+    color: string;
+    createdAt: Date;
+    updatedAt: Date;
+}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-    LayoutDashboard, CheckSquare, FileText, Settings,
+    LayoutDashboard, CheckSquare, FileText, Settings, Grid,
     LogOut, LogIn, UserPlus, ChevronLeft, ChevronRight, X,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -14,6 +14,7 @@ const nav = [
     { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard", color: "#4f6ef7" },
     { icon: CheckSquare, label: "Tasks", href: "/dashboard/tasks", color: "#22c55e" },
     { icon: FileText, label: "Notes", href: "/dashboard/notes", color: "#a855f7" },
+    { icon: Grid, label: "Sheets", href: "/dashboard/sheets", color: "#ec4899" },
     { icon: Settings, label: "Settings", href: "/dashboard/settings", color: "#f59e0b" },
 ];
 

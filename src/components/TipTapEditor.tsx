@@ -4,14 +4,20 @@ import Placeholder from '@tiptap/extension-placeholder';
 import Underline from '@tiptap/extension-underline';
 import TextAlign from '@tiptap/extension-text-align';
 import Link from '@tiptap/extension-link';
+import { Table } from '@tiptap/extension-table';
+import { TableRow } from '@tiptap/extension-table-row';
+import { TableCell } from '@tiptap/extension-table-cell';
+import { TableHeader } from '@tiptap/extension-table-header';
 import { ResizableImage } from './ResizableImageExtension';
 import {
     Bold, Italic, Underline as UnderlineIcon, Strikethrough,
     List, ListOrdered, AlignLeft, AlignCenter, AlignRight,
     Heading1, Heading2, Link as LinkIcon, Image as ImageIcon,
-    Quote, Code, Trash2
+    Quote, Code, Trash2, Table as TableIcon,
+    Rows, Columns, Trash, Combine, Paperclip
 } from 'lucide-react';
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState } from 'react';
+import { useData } from '@/context/DataContext';
 
 interface TipTapEditorProps {
     content: string;
@@ -23,20 +29,24 @@ interface TipTapEditorProps {
 
 export const MenuBar = ({ editor }: { editor: any }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const attachmentInputRef = useRef<HTMLInputElement>(null);
+    const [isUploading, setIsUploading] = useState(false);
+    const { uploadAttachment } = useData();
 
     if (!editor) return null;
 
     const btnStyle = (isActive: boolean) => ({
-        padding: "6px",
+        padding: "7px",
         borderRadius: "8px",
-        background: isActive ? "rgba(168, 85, 247, 0.15)" : "transparent",
-        color: isActive ? "#9333ea" : "#5a6170",
+        background: isActive ? "rgba(168, 85, 247, 0.12)" : "transparent",
+        color: isActive ? "#9333ea" : "#64748b",
         border: "none",
         cursor: "pointer",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        transition: "all 0.2s"
+        display: "flex" as const,
+        alignItems: "center" as const,
+        justifyContent: "center" as const,
+        transition: "all 0.15s ease",
+        flexShrink: 0,
     });
 
     const addLink = () => {
@@ -67,6 +77,30 @@ export const MenuBar = ({ editor }: { editor: any }) => {
         }
     };
 
+    const handleAttachmentUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        setIsUploading(true);
+        try {
+            const publicUrl = await uploadAttachment(file);
+            if (publicUrl) {
+                // Insert a link to the uploaded file
+                editor.chain().focus()
+                    .insertContent(`<a href="${publicUrl}" target="_blank" rel="noopener noreferrer">📎 ${file.name}</a> `)
+                    .run();
+            } else {
+                alert("Only authenticated users can upload attachments.");
+            }
+        } catch (error) {
+            console.error("Upload failed", error);
+            alert("Failed to upload attachment.");
+        } finally {
+            setIsUploading(false);
+            if (attachmentInputRef.current) attachmentInputRef.current.value = "";
+        }
+    };
+
     // Delete the currently selected image node
     const deleteSelectedImage = () => {
         const { state } = editor;
@@ -81,10 +115,10 @@ export const MenuBar = ({ editor }: { editor: any }) => {
 
     return (
         <div style={{
-            display: "flex", flexWrap: "wrap", gap: 4, padding: "8px 12px",
+            display: "flex", flexWrap: "wrap", gap: 3, padding: "8px 14px",
             borderBottom: "1px solid rgba(229, 231, 238, 0.8)",
-            background: "#f8fafc", borderTopLeftRadius: 12, borderTopRightRadius: 12,
-            position: "sticky", top: 0, zIndex: 10
+            background: "linear-gradient(to bottom, #fafbfc, #f8fafc)", borderTopLeftRadius: 12, borderTopRightRadius: 12,
+            position: "sticky", top: 0, zIndex: 10, alignItems: "center",
         }}>
             <button style={btnStyle(editor.isActive('bold'))} onClick={() => editor.chain().focus().toggleBold().run()} title="Bold"><Bold size={16} /></button>
             <button style={btnStyle(editor.isActive('italic'))} onClick={() => editor.chain().focus().toggleItalic().run()} title="Italic"><Italic size={16} /></button>
@@ -113,10 +147,46 @@ export const MenuBar = ({ editor }: { editor: any }) => {
 
             <button style={btnStyle(editor.isActive('link'))} onClick={addLink} title="Add Link"><LinkIcon size={16} /></button>
 
+            {/* Table Controls */}
+            <div style={{ width: 1, background: "#e2e8f0", margin: "4px 6px" }} />
+            <button style={btnStyle(editor.isActive('table'))} onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()} title="Insert Table"><TableIcon size={16} /></button>
+
+            {editor.isActive('table') && (
+                <>
+                    <button style={btnStyle(false)} onClick={() => editor.chain().focus().addColumnAfter().run()} title="Add Column"><Columns size={16} /></button>
+                    <button style={btnStyle(false)} onClick={() => editor.chain().focus().addRowAfter().run()} title="Add Row"><Rows size={16} /></button>
+                    <button style={btnStyle(false)} onClick={() => editor.chain().focus().mergeCells().run()} title="Merge Cells"><Combine size={16} /></button>
+                    <button style={{ ...btnStyle(false), color: "#ef4444" }} onClick={() => editor.chain().focus().deleteTable().run()} title="Delete Table"><Trash size={16} /></button>
+                </>
+            )}
+
+            <div style={{ width: 1, background: "#e2e8f0", margin: "4px 6px" }} />
+
             {/* Image Upload */}
             <div style={{ display: "flex", gap: 2 }}>
                 <button style={btnStyle(false)} onClick={() => fileInputRef.current?.click()} title="Upload Image"><ImageIcon size={16} /></button>
                 <input type="file" ref={fileInputRef} onChange={handleImageUpload} accept="image/*" style={{ display: "none" }} />
+            </div>
+
+            {/* Document/File Attachment */}
+            <div style={{ display: "flex", gap: 2, alignItems: "center" }}>
+                <button
+                    style={{ ...btnStyle(false), opacity: isUploading ? 0.5 : 1, cursor: isUploading ? 'not-allowed' : 'pointer' }}
+                    onClick={() => !isUploading && attachmentInputRef.current?.click()}
+                    title={isUploading ? "Uploading..." : "Attach File"}
+                    disabled={isUploading}
+                >
+                    {isUploading ? (
+                        <span style={{ width: 16, height: 16, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <svg width="16" height="16" viewBox="0 0 24 24" style={{ animation: 'spin 1s linear infinite' }}>
+                                <circle cx="12" cy="12" r="10" stroke="#9333ea" strokeWidth="3" fill="none" strokeDasharray="16 48" strokeLinecap="round" />
+                            </svg>
+                        </span>
+                    ) : (
+                        <Paperclip size={16} />
+                    )}
+                </button>
+                <input type="file" ref={attachmentInputRef} onChange={handleAttachmentUpload} style={{ display: "none" }} />
             </div>
 
             {/* Delete selected image */}
@@ -148,7 +218,11 @@ export default function TipTapEditor({ content, onChange, placeholder = "Start t
             TextAlign.configure({ types: ['heading', 'paragraph'] }),
             Link.configure({ openOnClick: false }),
             ResizableImage.configure({ inline: false, allowBase64: true }),
-            Placeholder.configure({ placeholder })
+            Placeholder.configure({ placeholder }),
+            Table.configure({ resizable: true }),
+            TableRow,
+            TableHeader,
+            TableCell
         ],
         content: content,
         onUpdate: ({ editor }) => {
@@ -271,6 +345,57 @@ export default function TipTapEditor({ content, onChange, placeholder = "Start t
                     /* Drag-and-drop hint area */
                     .tiptap-editor-content .ProseMirror-gapcursor { position: relative; }
                     .tiptap-editor-content .ProseMirror-gapcursor:after { border-top: 2px solid #8b5cf6; }
+
+                    /* Table Styles */
+                    .tiptap-editor-content table {
+                        border-collapse: collapse;
+                        table-layout: fixed;
+                        width: 100%;
+                        margin: 1.5rem 0;
+                        overflow: hidden;
+                        border-radius: 8px;
+                        border: 1px solid #e2e8f0;
+                    }
+                    .tiptap-editor-content table td,
+                    .tiptap-editor-content table th {
+                        min-width: 1em;
+                        border: 1px solid #e2e8f0;
+                        padding: 10px 14px;
+                        vertical-align: top;
+                        box-sizing: border-box;
+                        position: relative;
+                        background: #ffffff;
+                    }
+                    .tiptap-editor-content table th {
+                        font-weight: 600;
+                        text-align: left;
+                        background-color: #f8fafc;
+                        color: #1e293b;
+                    }
+                    .tiptap-editor-content table .selectedCell:after {
+                        z-index: 2;
+                        position: absolute;
+                        content: "";
+                        left: 0; right: 0; top: 0; bottom: 0;
+                        background: rgba(168, 85, 247, 0.08);
+                        pointer-events: none;
+                    }
+                    .tiptap-editor-content table tr:nth-child(even) td {
+                        background: #fafbfc;
+                    }
+                    .tiptap-editor-content table tr:hover td {
+                        background: #f1f5f9;
+                    }
+                    .tiptap-editor-content table .column-resize-handle {
+                        position: absolute;
+                        right: -2px;
+                        top: 0;
+                        bottom: -2px;
+                        width: 4px;
+                        background-color: #a855f7;
+                        pointer-events: none;
+                    }
+                    p { margin: 0; }
                 `}</style>
             </div>
         </div>

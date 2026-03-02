@@ -5,7 +5,8 @@ A modern, fast, and feature-rich Task and Note Management application built with
 ## ✨ Features
 
 - **Advanced Task Management**: Create, edit, delete, and fluidly reorder tasks using drag-and-drop. Include priorities, deadlines, and markdown notes.
-- **Rich Text Notes**: Write and organize ideas in a powerful TipTap-based rich text editor with support for images, links, formatting, and a beautiful reading view.
+- **Rich Text Notes**: Write and organize ideas in a powerful TipTap-based rich text editor with support for robust formatting, interactive **Tables**, **Image/File Attachments**, and a beautiful reading view.
+- **Dedicated Sheets Feature**: A fast, fully-functional spreadsheet interface built into the app. Create multiple sheets, define custom columns, and export data directly to CSV with auto-saving built-in.
 - **Authentication**: Secure user authentication powered by Supabase.
 - **Guest Mode**: Try out the app instantly without logging in. Your data is safely stored in your browser's local storage.
 - **Real-time Sync**: Instant database synchronization across devices for authenticated users via Supabase Realtime.
@@ -17,9 +18,10 @@ A modern, fast, and feature-rich Task and Note Management application built with
 
 - **Framework**: [Next.js](https://nextjs.org/) (React)
 - **Styling**: Contextual Styles & Custom CSS for a highly polished, bespoke UI
-- **Backend & Database**: [Supabase](https://supabase.com/) (PostgreSQL & Auth)
+- **Backend & Database**: [Supabase](https://supabase.com/) (PostgreSQL, Storage & Auth)
 - **State Management**: React Context API
 - **Rich Text Editor**: [TipTap](https://tiptap.dev/)
+- **Data Grids**: [react-data-grid](https://adazzle.github.io/react-data-grid/)
 - **Animations**: [Framer Motion](https://www.framer.com/motion/)
 - **Icons**: [Lucide React](https://lucide.dev/)
 
