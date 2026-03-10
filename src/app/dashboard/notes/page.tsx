@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Plus, Trash2, Search, FileText, X, Loader2, Clock, Edit3, Eye, Sparkles, Image as ImageIcon, Link as LinkIcon, ExternalLink } from "lucide-react";
+import { Plus, Trash2, Search, FileText, X, Loader2, Clock, Edit3, Eye, Sparkles, Image as ImageIcon, Link as LinkIcon, ExternalLink, Maximize2, Minimize2, ZoomIn, ZoomOut, Minus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useData } from "@/context/DataContext";
 import { Note, RichNoteContent } from "@/types";
@@ -62,6 +62,8 @@ export default function NotesPage() {
     const [search, setSearch] = useState("");
     const [selected, setSelected] = useState<Note | null>(null);
     const [isEditing, setIsEditing] = useState(false);
+    const [isExpanded, setIsExpanded] = useState(false);
+    const [zoomLevel, setZoomLevel] = useState(100);
     const [saving, setSaving] = useState(false);
 
     // Create new note state
@@ -222,12 +224,30 @@ export default function NotesPage() {
     }, [isMobile, selected]);
 
     return (
-        <div style={{ maxWidth: (selected && !isMobile) ? 1400 : 900, margin: "0 auto", transition: "max-width 0.3s ease", width: "100%" }}>
+        <div style={{ maxWidth: (selected && !isMobile && !isExpanded) ? 1400 : (isExpanded ? "100%" : 900), margin: "0 auto", transition: "max-width 0.4s cubic-bezier(0.4, 0, 0.2, 1)", width: "100%" }}>
             <style>{`
                 @keyframes spin { to { transform: rotate(360deg); } }
                 .note-preview-text img { display: none !important; }
                 .note-preview-text p { margin: 0 !important; }
                 .note-preview-text h1, .note-preview-text h2, .note-preview-text h3 { margin: 0 !important; font-size: inherit !important; }
+
+                /* Smooth custom scrollbar for note editor/viewer */
+                .note-scroll-area {
+                    scroll-behavior: smooth;
+                }
+                .note-scroll-area::-webkit-scrollbar {
+                    width: 6px;
+                }
+                .note-scroll-area::-webkit-scrollbar-track {
+                    background: transparent;
+                }
+                .note-scroll-area::-webkit-scrollbar-thumb {
+                    background: rgba(148, 163, 184, 0.3);
+                    border-radius: 3px;
+                }
+                .note-scroll-area::-webkit-scrollbar-thumb:hover {
+                    background: rgba(148, 163, 184, 0.5);
+                }
 
                 /* View mode: proper image rendering with alignment and sizing */
                 .note-view-content img {
@@ -402,10 +422,10 @@ export default function NotesPage() {
                     <Loader2 size={40} color="#a855f7" style={{ animation: "spin 1s linear infinite" }} />
                 </div>
             ) : (
-                <div style={{ display: "grid", gridTemplateColumns: (selected && !isMobile && !isTablet) ? "380px 1fr" : "1fr", gap: isMobile ? 14 : 28, alignItems: "start" }}>
+                <div style={{ display: "grid", gridTemplateColumns: (selected && !isMobile && !isTablet && !isExpanded) ? "320px 1fr" : "1fr", gap: isMobile ? 14 : 20, alignItems: "start", transition: "grid-template-columns 0.4s cubic-bezier(0.4, 0, 0.2, 1)" }}>
 
-                    {/* Notes List Column */}
-                    <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+                    {/* Notes List Column — hidden when expanded */}
+                    <div style={{ display: (isExpanded && selected) ? "none" : "flex", flexDirection: "column", gap: 18 }}>
                         {/* Search */}
                         <div style={{ position: "relative" }}>
                             <Search size={17} style={{ position: "absolute", left: 18, top: "50%", transform: "translateY(-50%)", color: "#8b919e" }} />
@@ -497,126 +517,264 @@ export default function NotesPage() {
                                 position: "fixed", inset: 0, zIndex: 100,
                                 background: "rgba(0,0,0,0.4)", display: "flex",
                                 flexDirection: "column",
+                            } : isExpanded ? {
+                                position: "fixed", inset: 0, zIndex: 100,
+                                background: "linear-gradient(180deg, #f0f1f3 0%, #e4e6ea 100%)",
+                                display: "flex", flexDirection: "column",
                             } : {}}
                             onClick={isMobile ? () => { cancelAndFlush(); setSelected(null); setIsEditing(false); } : undefined}
                         >
                             <div
                                 style={{
-                                    ...card, padding: 0, background: selected.color,
+                                    ...card, padding: 0, background: isExpanded ? "transparent" : selected.color,
                                     ...(isMobile ? {
                                         flex: 1, borderRadius: 0, display: "flex",
                                         flexDirection: "column" as const, overflow: "hidden",
-                                    } : { display: "flex", flexDirection: "column" as const, maxHeight: "calc(100vh - 80px)", overflow: "hidden", position: "sticky" as const, top: 0 }),
+                                    } : isExpanded ? {
+                                        flex: 1, display: "flex", flexDirection: "column" as const,
+                                        overflow: "hidden", borderRadius: 0,
+                                        borderTop: "none", borderRight: "none", borderBottom: "none", borderLeft: "none",
+                                        boxShadow: "none", background: "transparent",
+                                    } : {
+                                        display: "flex", flexDirection: "column" as const,
+                                        height: "100dvh", overflow: "hidden",
+                                        position: "sticky" as const, top: 0,
+                                    }),
                                 }}
                                 onClick={isMobile ? (e: React.MouseEvent) => e.stopPropagation() : undefined}
                             >
-                                {/* Header — always shows title, color picker, formatting toolbar (sticky) */}
-                                <div style={{ padding: isMobile ? "12px 16px" : "24px 28px", background: "rgba(255, 255, 255, 0.95)", backdropFilter: "blur(10px)", borderBottom: "1px solid rgba(229, 231, 238, 0.6)", flexShrink: 0 }}>
-                                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: isMobile ? 10 : 16 }}>
+                                {/* Header — toolbar area */}
+                                <div style={{
+                                    padding: isMobile ? "12px 16px" : (isExpanded ? "10px 28px" : "16px 28px"),
+                                    background: isExpanded ? "#ffffff" : "rgba(255, 255, 255, 0.95)",
+                                    backdropFilter: isExpanded ? undefined : "blur(10px)",
+                                    borderBottom: isExpanded ? "1px solid #e1e3e6" : "1px solid rgba(229, 231, 238, 0.6)",
+                                    flexShrink: 0,
+                                    ...(isExpanded ? { boxShadow: "0 1px 3px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.03)" } : {}),
+                                }}>
+                                    {/* Top row: mode label + action buttons */}
+                                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: (isEditing && !isExpanded) ? (isMobile ? 8 : 10) : (isEditing && isExpanded ? 8 : (isMobile ? 8 : 12)) }}>
                                         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                                            {isEditing ? <Edit3 size={isMobile ? 16 : 20} color="#a855f7" /> : <Eye size={isMobile ? 16 : 20} color="#6b7280" />}
-                                            <span style={{ fontSize: isMobile ? 12 : 13, fontWeight: 700, color: "#6b7280", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                                                {isEditing ? "Editing" : "Reading"}
-                                            </span>
+                                            {isExpanded && (
+                                                <div style={{
+                                                    width: 24, height: 24, borderRadius: 6, flexShrink: 0,
+                                                    background: selected.color === "#ffffff" ? "linear-gradient(135deg, #f3f4f6, #e5e7eb)" : selected.color,
+                                                    border: "1.5px solid rgba(0,0,0,0.06)",
+                                                    boxShadow: "inset 0 1px 2px rgba(0,0,0,0.04)",
+                                                }} />
+                                            )}
+                                            <div style={{
+                                                display: "flex", alignItems: "center", gap: 6,
+                                                padding: "3px 10px 3px 8px", borderRadius: 6,
+                                                background: isEditing ? "rgba(168,85,247,0.08)" : "rgba(107,114,128,0.06)",
+                                            }}>
+                                                {isEditing ? <Edit3 size={14} color="#a855f7" /> : <Eye size={14} color="#6b7280" />}
+                                                <span style={{ fontSize: 11, fontWeight: 700, color: isEditing ? "#9333ea" : "#6b7280", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                                                    {isEditing ? "Editing" : "Reading"}
+                                                </span>
+                                            </div>
+                                            {isExpanded && (
+                                                <span style={{
+                                                    fontSize: 14, fontWeight: 700, color: "#374151",
+                                                    marginLeft: 4, maxWidth: 350, overflow: "hidden",
+                                                    textOverflow: "ellipsis", whiteSpace: "nowrap",
+                                                    fontFamily: "'Inter', system-ui, sans-serif",
+                                                }}>
+                                                    {selected.title}
+                                                </span>
+                                            )}
                                         </div>
                                         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                                            {saving && <span style={{ fontSize: 12, color: "#a855f7", fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}><Loader2 size={13} style={{ animation: "spin 1s linear infinite" }} /> Saving...</span>}
+                                            {saving && <span style={{ fontSize: 11, color: "#a855f7", fontWeight: 600, display: "flex", alignItems: "center", gap: 5, padding: "4px 10px", background: "rgba(168,85,247,0.06)", borderRadius: 6 }}><Loader2 size={12} style={{ animation: "spin 1s linear infinite" }} /> Saving</span>}
                                             <button onClick={() => { if (isEditing) cancelAndFlush(); setIsEditing(!isEditing); }} style={{
-                                                padding: isMobile ? "6px 12px" : "8px 16px", borderRadius: 10, border: "1.5px solid #e5e7ee",
-                                                background: isEditing ? "linear-gradient(135deg, #a855f7, #9333ea)" : "#ffffff",
-                                                cursor: "pointer", fontWeight: 600, fontSize: isMobile ? 12 : 13,
+                                                padding: isMobile ? "6px 12px" : "6px 14px", borderRadius: 8,
+                                                border: isEditing ? "1.5px solid #9333ea" : "1.5px solid #e5e7ee",
+                                                background: isEditing ? "linear-gradient(135deg, #a855f7, #8b5cf6)" : "#ffffff",
+                                                cursor: "pointer", fontWeight: 600, fontSize: 12,
                                                 color: isEditing ? "#fff" : "#5a6170",
-                                                display: "flex", alignItems: "center", gap: 6, fontFamily: "'Inter', sans-serif", transition: "all 0.2s"
+                                                display: "flex", alignItems: "center", gap: 6, fontFamily: "'Inter', sans-serif",
+                                                transition: "all 0.2s", boxShadow: isEditing ? "0 2px 8px rgba(139,92,246,0.25)" : "0 1px 2px rgba(0,0,0,0.04)",
                                             }}>
-                                                {isEditing ? <><Eye size={14} /> View</> : <><Edit3 size={14} /> Edit</>}
+                                                {isEditing ? <><Eye size={13} /> View</> : <><Edit3 size={13} /> Edit</>}
                                             </button>
-                                            <button onClick={() => { cancelAndFlush(); setSelected(null); }} style={{ padding: isMobile ? "6px 10px" : "8px 12px", borderRadius: 10, border: "1.5px solid #e5e7ee", background: "#ffffff", cursor: "pointer", color: "#5a6170" }}>
-                                                <X size={16} />
+                                            {!isMobile && (
+                                                <button
+                                                    onClick={() => { if (!isExpanded) { setZoomLevel(100); } setIsExpanded(!isExpanded); }}
+                                                    title={isExpanded ? "Collapse" : "Expand"}
+                                                    style={{
+                                                        padding: "6px 10px", borderRadius: 8,
+                                                        border: isExpanded ? "1.5px solid #2563eb" : "1.5px solid #e5e7ee",
+                                                        background: isExpanded ? "linear-gradient(135deg, #3b82f6, #2563eb)" : "#ffffff",
+                                                        cursor: "pointer", color: isExpanded ? "#fff" : "#5a6170",
+                                                        display: "flex", alignItems: "center", justifyContent: "center",
+                                                        transition: "all 0.2s",
+                                                        boxShadow: isExpanded ? "0 2px 8px rgba(37,99,235,0.3)" : "0 1px 2px rgba(0,0,0,0.04)",
+                                                    }}
+                                                >
+                                                    {isExpanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+                                                </button>
+                                            )}
+                                            <button onClick={() => { cancelAndFlush(); setSelected(null); setIsExpanded(false); setZoomLevel(100); }} style={{
+                                                padding: isMobile ? "6px 10px" : "6px 10px", borderRadius: 8,
+                                                border: "1.5px solid #e5e7ee", background: "#ffffff",
+                                                cursor: "pointer", color: "#9ca3af",
+                                                display: "flex", alignItems: "center", justifyContent: "center",
+                                                transition: "all 0.15s", boxShadow: "0 1px 2px rgba(0,0,0,0.04)",
+                                            }}>
+                                                <X size={15} />
                                             </button>
                                         </div>
                                     </div>
 
-                                    {/* Editing controls and view title — always in header (sticky) */}
+                                    {/* Editing controls: title, colors, formatting */}
                                     {isEditing ? (
-                                        <div style={{ display: "flex", flexDirection: "column", gap: isMobile ? 10 : 14 }}>
-                                            <input
-                                                style={{ ...inputStyle, fontSize: isMobile ? 18 : 24, fontWeight: 900, padding: isMobile ? "10px 14px" : "12px 16px", background: "rgba(255,255,255,0.9)" }}
-                                                value={selected.title}
-                                                onChange={(e) => handleTitleChange(e.target.value)}
-                                            />
-                                            <div>
-                                                <label style={{ fontSize: 11, fontWeight: 700, color: "#8b919e", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8, display: "block" }}>Background Color</label>
-                                                <div style={{ display: "flex", gap: isMobile ? 8 : 10, flexWrap: "wrap" }}>
+                                        isExpanded ? (
+                                            /* Expanded edit mode: single compact row with formatting toolbar */
+                                            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                                                <div style={{ display: "flex", gap: 5, alignItems: "center", flexShrink: 0, padding: "2px 0" }}>
                                                     {COLORS.map((c) => (
                                                         <button key={c.value} onClick={() => handleColorChange(c.value)} title={c.label} style={{
-                                                            width: isMobile ? 32 : 38, height: isMobile ? 32 : 38, borderRadius: isMobile ? 8 : 10, border: selected.color === c.value ? "3px solid #4f6ef7" : "2px solid rgba(229,231,238,0.8)",
-                                                            background: c.value === "#ffffff" ? "linear-gradient(135deg, #ffffff, #f9fafb)" : c.value, cursor: "pointer", transition: "all 0.2s ease",
-                                                            boxShadow: selected.color === c.value ? "0 0 0 4px rgba(79,110,247,0.15)" : "0 2px 4px rgba(0,0,0,0.05)",
-                                                            transform: selected.color === c.value ? "scale(1.1)" : "scale(1)", flexShrink: 0,
+                                                            width: 20, height: 20, borderRadius: 5,
+                                                            border: selected.color === c.value ? "2px solid #6366f1" : "1.5px solid rgba(229,231,238,0.7)",
+                                                            background: c.value === "#ffffff" ? "linear-gradient(135deg, #fff, #f5f5f5)" : c.value,
+                                                            cursor: "pointer", transition: "all 0.15s ease",
+                                                            boxShadow: selected.color === c.value ? "0 0 0 2px rgba(99,102,241,0.15)" : "0 1px 2px rgba(0,0,0,0.06)",
+                                                            transform: selected.color === c.value ? "scale(1.2)" : "scale(1)", flexShrink: 0,
                                                         }} />
                                                     ))}
                                                 </div>
-                                            </div>
-                                            <div>
-                                                <label style={{ fontSize: 11, fontWeight: 700, color: "#8b919e", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8, display: "block" }}>Formatting</label>
-                                                <div style={{ borderRadius: 12, border: "1.5px solid #e5e7ee", overflow: "hidden" }}>
+                                                <div style={{ height: 18, width: 1, background: "#e5e7ee", flexShrink: 0 }} />
+                                                <div style={{ flex: 1, minWidth: 0, borderRadius: 6, border: "1px solid #e8eaee", overflow: "hidden", background: "#fafbfc" }}>
                                                     <MenuBar editor={editorInstance} />
                                                 </div>
                                             </div>
-                                        </div>
+                                        ) : (
+                                            /* Normal edit mode: stacked layout */
+                                            <div style={{ display: "flex", flexDirection: "column", gap: isMobile ? 8 : 10 }}>
+                                                <input
+                                                    style={{ ...inputStyle, fontSize: isMobile ? 18 : 22, fontWeight: 900, padding: isMobile ? "10px 14px" : "10px 16px", background: "rgba(255,255,255,0.9)" }}
+                                                    value={selected.title}
+                                                    onChange={(e) => handleTitleChange(e.target.value)}
+                                                />
+                                                <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 12 : 16, flexWrap: "wrap" }}>
+                                                    <label style={{ fontSize: 11, fontWeight: 700, color: "#8b919e", textTransform: "uppercase", letterSpacing: "0.05em", flexShrink: 0 }}>Color</label>
+                                                    <div style={{ display: "flex", gap: isMobile ? 6 : 8, flexWrap: "wrap" }}>
+                                                        {COLORS.map((c) => (
+                                                            <button key={c.value} onClick={() => handleColorChange(c.value)} title={c.label} style={{
+                                                                width: isMobile ? 26 : 30, height: isMobile ? 26 : 30, borderRadius: isMobile ? 6 : 8, border: selected.color === c.value ? "2.5px solid #4f6ef7" : "1.5px solid rgba(229,231,238,0.8)",
+                                                                background: c.value === "#ffffff" ? "linear-gradient(135deg, #ffffff, #f9fafb)" : c.value, cursor: "pointer", transition: "all 0.2s ease",
+                                                                boxShadow: selected.color === c.value ? "0 0 0 3px rgba(79,110,247,0.15)" : "0 1px 3px rgba(0,0,0,0.05)",
+                                                                transform: selected.color === c.value ? "scale(1.1)" : "scale(1)", flexShrink: 0,
+                                                            }} />
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                                <div style={{ borderRadius: 10, border: "1.5px solid #e5e7ee", overflow: "hidden" }}>
+                                                    <MenuBar editor={editorInstance} />
+                                                </div>
+                                            </div>
+                                        )
                                     ) : (
-                                        <h2 style={{ fontSize: isMobile ? 20 : 28, fontWeight: 900, color: "#1e2330", lineHeight: 1.3 }}>{selected.title}</h2>
+                                        !isExpanded && <h2 style={{ fontSize: isMobile ? 20 : 28, fontWeight: 900, color: "#1e2330", lineHeight: 1.3 }}>{selected.title}</h2>
                                     )}
                                 </div>
 
-                                {/* Content — scrollable area (only editor/viewer content) */}
-                                <div style={{
-                                    padding: isMobile ? "14px 14px 32px" : "36px 40px",
-                                    flex: 1,
-                                    overflowY: "auto",
-                                    overflowX: "hidden",
-                                    WebkitOverflowScrolling: "touch",
-                                    minHeight: 0,
-                                    ...(isMobile ? {} : { display: "flex", flexDirection: "column" as const, alignItems: "center" as const }),
-                                }}>
-                                    {isEditing ? (
-                                        <div style={{
-                                            width: "100%", maxWidth: 850,
-                                            background: "#ffffff",
-                                            borderRadius: isMobile ? 12 : 16,
-                                            border: "1.5px solid #e2e8f0",
-                                            boxShadow: "0 4px 20px rgba(0, 0, 0, 0.03)",
-                                            overflow: isMobile ? "visible" : "hidden",
-                                        }}>
-                                            <TipTapEditor
-                                                content={parseContent(selected.content).text}
-                                                onChange={handleTextChange}
-                                                placeholder="Write your thoughts..."
-                                                hideToolbar
-                                                onEditorReady={handleEditorReady}
-                                            />
-                                        </div>
-                                    ) : (
-                                        <div style={{ width: "100%", maxWidth: 850 }}>
-                                            {parseContent(selected.content).text ? (
-                                                <div
-                                                    className="note-view-content"
-                                                    style={{
-                                                        fontSize: isMobile ? 15 : 16, color: "#1e2330", lineHeight: 1.8,
-                                                        padding: isMobile ? "18px 16px" : "40px 48px", background: "#ffffff",
-                                                        borderRadius: isMobile ? 12 : 16, border: "1.5px solid #e2e8f0",
-                                                        boxShadow: "0 4px 20px rgba(0, 0, 0, 0.03)",
-                                                        marginBottom: 20
-                                                    }}
-                                                    dangerouslySetInnerHTML={{ __html: parseContent(selected.content).text }}
+                                {/* Content — scrollable A4 document area */}
+                                <div
+                                    className="note-scroll-area"
+                                    style={{
+                                        flex: 1,
+                                        overflowY: "auto",
+                                        overflowX: "hidden",
+                                        WebkitOverflowScrolling: "touch",
+                                        minHeight: 0,
+                                        padding: isExpanded ? "28px 24px 60px" : (isMobile ? "14px 14px 32px" : "12px 16px 24px"),
+                                        background: isExpanded ? "transparent" : "transparent",
+                                        display: "flex", flexDirection: "column" as const, alignItems: "center" as const,
+                                    }}
+                                >
+                                    {/* A4-like document paper */}
+                                    <div style={{
+                                        width: "100%",
+                                        maxWidth: isExpanded ? Math.round(816 * (zoomLevel / 100)) : 850,
+                                        minHeight: isExpanded ? "calc(100vh - 140px)" : "calc(100dvh - 120px)",
+                                        background: "#ffffff",
+                                        borderRadius: isExpanded ? 3 : (isMobile ? 12 : 16),
+                                        border: isExpanded ? "1px solid rgba(0,0,0,0.06)" : "1.5px solid #e2e8f0",
+                                        boxShadow: isExpanded
+                                            ? "0 1px 2px rgba(0,0,0,0.06), 0 2px 8px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)"
+                                            : "0 4px 20px rgba(0, 0, 0, 0.03)",
+                                        overflow: "visible",
+                                        overflowX: "hidden" as const,
+                                        transition: isExpanded ? "max-width 0.25s cubic-bezier(0.4, 0, 0.2, 1)" : undefined,
+                                    }}>
+                                        {isEditing ? (
+                                            <>
+                                                {/* In expanded edit: show title input inside the paper */}
+                                                {isExpanded && (
+                                                    <div style={{ padding: `${Math.max(24, Math.round(48 * (zoomLevel / 100)))}px ${Math.max(32, Math.round(64 * (zoomLevel / 100)))}px 0` }}>
+                                                        <input
+                                                            style={{
+                                                                width: "100%", fontSize: Math.max(16, Math.round(28 * (zoomLevel / 100))), fontWeight: 900,
+                                                                padding: "0", background: "transparent",
+                                                                borderTop: "none", borderRight: "none", borderLeft: "none",
+                                                                borderBottom: "2px solid transparent",
+                                                                borderRadius: 0, color: "#1e2330",
+                                                                letterSpacing: "-0.02em", lineHeight: 1.3,
+                                                                outline: "none", transition: "border-color 0.2s",
+                                                                fontFamily: "'Inter', system-ui, sans-serif",
+                                                            }}
+                                                            value={selected.title}
+                                                            onChange={(e) => handleTitleChange(e.target.value)}
+                                                            onFocus={(e) => e.target.style.borderBottomColor = "#a855f7"}
+                                                            onBlur={(e) => e.target.style.borderBottomColor = "transparent"}
+                                                            placeholder="Untitled"
+                                                        />
+                                                    </div>
+                                                )}
+                                                <TipTapEditor
+                                                    content={parseContent(selected.content).text}
+                                                    onChange={handleTextChange}
+                                                    placeholder="Write your thoughts..."
+                                                    hideToolbar
+                                                    onEditorReady={handleEditorReady}
                                                 />
-                                            ) : (
-                                                <div style={{ textAlign: "center", padding: isMobile ? "50px 16px" : "80px 20px", color: "#9ca3af", background: "#f8fafc", borderRadius: isMobile ? 12 : 16, border: "2px dashed #e2e8f0" }}>
-                                                    <FileText size={isMobile ? 40 : 56} color="#cbd5e1" style={{ margin: "0 auto 20px" }} />
-                                                    <p style={{ fontSize: isMobile ? 14 : 16, fontWeight: 700, color: "#475569" }}>No content yet</p>
-                                                    <p style={{ fontSize: isMobile ? 12 : 14, marginTop: 8, color: "#64748b" }}>Click Edit to start writing and capturing your ideas.</p>
-                                                </div>
-                                            )}
+                                            </>
+                                        ) : (
+                                            <div style={{
+                                                padding: isExpanded ? `${Math.max(24, Math.round(48 * (zoomLevel / 100)))}px ${Math.max(32, Math.round(64 * (zoomLevel / 100)))}px` : (isMobile ? "18px 16px" : "40px 48px"),
+                                                transition: isExpanded ? "padding 0.2s ease" : undefined,
+                                            }}>
+                                                {/* View mode title inside paper for expanded */}
+                                                {isExpanded && (
+                                                    <h1 style={{
+                                                        fontSize: Math.max(18, Math.round(32 * (zoomLevel / 100))), fontWeight: 900, color: "#1e2330",
+                                                        lineHeight: 1.3, letterSpacing: "-0.02em",
+                                                        marginBottom: Math.max(16, Math.round(32 * (zoomLevel / 100))), paddingBottom: Math.max(10, Math.round(20 * (zoomLevel / 100))),
+                                                        borderBottom: "2px solid #f1f3f5",
+                                                        transition: "font-size 0.2s ease",
+                                                    }}>
+                                                        {selected.title}
+                                                    </h1>
+                                                )}
+                                                {parseContent(selected.content).text ? (
+                                                    <div
+                                                        className="note-view-content"
+                                                        style={{
+                                                            fontSize: isExpanded ? Math.max(10, Math.round(16 * (zoomLevel / 100))) : (isMobile ? 15 : 16), color: "#1e2330",
+                                                            lineHeight: 1.8,
+                                                            wordBreak: "break-word" as const, overflowWrap: "break-word" as const,
+                                                            transition: isExpanded ? "font-size 0.2s ease" : undefined,
+                                                        }}
+                                                        dangerouslySetInnerHTML={{ __html: parseContent(selected.content).text }}
+                                                    />
+                                                ) : (
+                                                    <div style={{ textAlign: "center", padding: isMobile ? "50px 16px" : "80px 20px", color: "#9ca3af" }}>
+                                                        <FileText size={isMobile ? 40 : 56} color="#cbd5e1" style={{ margin: "0 auto 20px" }} />
+                                                        <p style={{ fontSize: isMobile ? 14 : 16, fontWeight: 700, color: "#475569" }}>No content yet</p>
+                                                        <p style={{ fontSize: isMobile ? 12 : 14, marginTop: 8, color: "#64748b" }}>Click Edit to start writing and capturing your ideas.</p>
+                                                    </div>
+                                                )}
 
                                             {/* Images Section */}
                                             {parseContent(selected.content).images && parseContent(selected.content).images!.length > 0 && (
@@ -679,16 +837,93 @@ export default function NotesPage() {
                                             )}
                                         </div>
                                     )}
+                                    </div>
                                 </div>
 
                                 {/* Footer */}
-                                <div style={{ padding: isMobile ? "12px 16px" : "16px 28px", background: "rgba(255, 255, 255, 0.95)", backdropFilter: "blur(10px)", borderTop: "1px solid rgba(229, 231, 238, 0.6)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, flexShrink: 0 }}>
-                                    <div style={{ fontSize: 12, color: "#9ca3af", display: "flex", alignItems: "center", gap: 6 }}>
-                                        <Clock size={12} />
-                                        Last updated: {format(selected.updatedAt, "MMM d, yyyy 'at' h:mm a")}
+                                <div style={{
+                                    padding: isMobile ? "10px 16px" : (isExpanded ? "7px 28px" : "12px 28px"),
+                                    background: isExpanded ? "#ffffff" : "rgba(255, 255, 255, 0.95)",
+                                    backdropFilter: isExpanded ? undefined : "blur(10px)",
+                                    borderTop: isExpanded ? "1px solid #e1e3e6" : "1px solid rgba(229, 231, 238, 0.6)",
+                                    display: "flex", justifyContent: "space-between", alignItems: "center",
+                                    flexWrap: "wrap", gap: 10, flexShrink: 0,
+                                    fontSize: 11, color: "#9ca3af",
+                                    ...(isExpanded ? { boxShadow: "0 -1px 3px rgba(0,0,0,0.02)" } : {}),
+                                }}>
+                                    <div style={{ fontSize: 11, color: "#9ca3af", display: "flex", alignItems: "center", gap: 5, fontFamily: "'Inter', sans-serif" }}>
+                                        <Clock size={11} color="#b0b5c0" />
+                                        {format(selected.updatedAt, "MMM d, yyyy 'at' h:mm a")}
                                     </div>
-                                    <div style={{ fontSize: 12, color: "#9ca3af" }}>
-                                        Created: {format(selected.createdAt, "MMM d, yyyy")}
+
+                                    {/* Zoom controls — only in expanded mode */}
+                                    {isExpanded && (
+                                        <div style={{
+                                            display: "flex", alignItems: "center", gap: 4,
+                                            background: "#f4f5f7", borderRadius: 8,
+                                            padding: "3px 6px", border: "1px solid #e8eaee",
+                                        }}>
+                                            <button
+                                                onClick={() => setZoomLevel(Math.max(50, zoomLevel - 10))}
+                                                disabled={zoomLevel <= 50}
+                                                style={{
+                                                    background: "none", border: "none",
+                                                    cursor: zoomLevel <= 50 ? "not-allowed" : "pointer",
+                                                    color: zoomLevel <= 50 ? "#d1d5db" : "#6b7280",
+                                                    padding: "3px 4px", borderRadius: 4,
+                                                    display: "flex", alignItems: "center",
+                                                    transition: "all 0.15s",
+                                                }}
+                                                title="Zoom out (−10%)"
+                                            >
+                                                <Minus size={13} />
+                                            </button>
+                                            <input
+                                                type="range" min={50} max={200} step={5}
+                                                value={zoomLevel}
+                                                onChange={(e) => setZoomLevel(Number(e.target.value))}
+                                                style={{
+                                                    width: 90, height: 3, accentColor: "#6366f1",
+                                                    cursor: "pointer", margin: "0 2px",
+                                                }}
+                                                title={`Zoom: ${zoomLevel}%`}
+                                            />
+                                            <button
+                                                onClick={() => setZoomLevel(Math.min(200, zoomLevel + 10))}
+                                                disabled={zoomLevel >= 200}
+                                                style={{
+                                                    background: "none", border: "none",
+                                                    cursor: zoomLevel >= 200 ? "not-allowed" : "pointer",
+                                                    color: zoomLevel >= 200 ? "#d1d5db" : "#6b7280",
+                                                    padding: "3px 4px", borderRadius: 4,
+                                                    display: "flex", alignItems: "center",
+                                                    transition: "all 0.15s",
+                                                }}
+                                                title="Zoom in (+10%)"
+                                            >
+                                                <Plus size={13} />
+                                            </button>
+                                            <div style={{ width: 1, height: 14, background: "#dddfe3", margin: "0 2px", flexShrink: 0 }} />
+                                            <button
+                                                onClick={() => setZoomLevel(100)}
+                                                style={{
+                                                    background: zoomLevel !== 100 ? "#e0e7ff" : "transparent",
+                                                    border: "none", cursor: "pointer",
+                                                    color: zoomLevel !== 100 ? "#4338ca" : "#9ca3af",
+                                                    fontSize: 10, fontWeight: 700, fontFamily: "'Inter', sans-serif",
+                                                    padding: "2px 6px", borderRadius: 4,
+                                                    minWidth: 36, textAlign: "center" as const,
+                                                    transition: "all 0.15s", letterSpacing: "0.02em",
+                                                }}
+                                                title={zoomLevel !== 100 ? "Reset to 100%" : "Current zoom"}
+                                            >
+                                                {zoomLevel}%
+                                            </button>
+                                        </div>
+                                    )}
+
+                                    <div style={{ fontSize: 11, color: "#b0b5c0", fontFamily: "'Inter', sans-serif" }}>
+                                        Created {format(selected.createdAt, "MMM d, yyyy")}
                                     </div>
                                 </div>
                             </div>
