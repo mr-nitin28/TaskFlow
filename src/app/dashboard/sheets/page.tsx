@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Plus, Trash2, Search, X, Loader2, Clock, Edit3, Sparkles, Grid as GridIcon, Check, RowsIcon, ColumnsIcon, Download } from "lucide-react";
+import { Plus, Trash2, Search, X, Loader2, Clock, Edit3, Sparkles, Grid as GridIcon, Check, RowsIcon, ColumnsIcon, Download, Maximize2, Minimize2, Minus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useData } from "@/context/DataContext";
 import { Sheet } from "@/types";
@@ -57,6 +57,109 @@ const inputStyle: React.CSSProperties = {
     fontFamily: "'Inter', system-ui, sans-serif", transition: "all 0.2s ease"
 };
 
+// ───── Context Menu Component (Google Sheets style) ─────
+interface ContextMenuState {
+    x: number;
+    y: number;
+    type: 'row' | 'column' | 'cell';
+    rowIdx?: number;
+    colKey?: string;
+    colName?: string;
+}
+
+function ContextMenu({ menu, onClose, onAction }: {
+    menu: ContextMenuState;
+    onClose: () => void;
+    onAction: (action: string, payload?: any) => void;
+}) {
+    const menuRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const handler = (e: MouseEvent) => {
+            if (menuRef.current && !menuRef.current.contains(e.target as Node)) onClose();
+        };
+        document.addEventListener('mousedown', handler);
+        return () => document.removeEventListener('mousedown', handler);
+    }, [onClose]);
+
+    const itemStyle: React.CSSProperties = {
+        padding: '8px 16px', cursor: 'pointer', fontSize: 13, fontWeight: 500,
+        color: '#334155', display: 'flex', alignItems: 'center', gap: 8,
+        transition: 'background 0.1s', borderRadius: 6, margin: '1px 4px',
+        fontFamily: "'Inter', system-ui, sans-serif",
+    };
+    const dangerStyle: React.CSSProperties = { ...itemStyle, color: '#ef4444' };
+    const sepStyle: React.CSSProperties = { height: 1, background: '#f1f5f9', margin: '4px 8px' };
+
+    return (
+        <div
+            ref={menuRef}
+            style={{
+                position: 'fixed', left: menu.x, top: menu.y, zIndex: 9999,
+                background: '#fff', borderRadius: 10, padding: '6px 0',
+                border: '1px solid #e2e8f0',
+                boxShadow: '0 8px 30px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06)',
+                minWidth: 180, animation: 'fadeIn 0.12s ease',
+            }}
+        >
+            {menu.type === 'row' && (
+                <>
+                    <div style={itemStyle} onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'} onClick={() => { onAction('insertRowAbove', menu.rowIdx); onClose(); }}>
+                        <Plus size={14} /> Insert row above
+                    </div>
+                    <div style={itemStyle} onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'} onClick={() => { onAction('insertRowBelow', menu.rowIdx); onClose(); }}>
+                        <Plus size={14} /> Insert row below
+                    </div>
+                    <div style={sepStyle} />
+                    <div style={dangerStyle} onMouseEnter={e => e.currentTarget.style.background = 'rgba(239,68,68,0.06)'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'} onClick={() => { onAction('deleteRow', menu.rowIdx); onClose(); }}>
+                        <Trash2 size={14} /> Delete row {(menu.rowIdx ?? 0) + 1}
+                    </div>
+                </>
+            )}
+            {menu.type === 'column' && (
+                <>
+                    <div style={itemStyle} onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'} onClick={() => { onAction('renameColumn', menu.colKey); onClose(); }}>
+                        <Edit3 size={14} /> Rename "{menu.colName}"
+                    </div>
+                    <div style={sepStyle} />
+                    <div style={itemStyle} onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'} onClick={() => { onAction('insertColumnLeft', menu.colKey); onClose(); }}>
+                        <Plus size={14} /> Insert column left
+                    </div>
+                    <div style={itemStyle} onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'} onClick={() => { onAction('insertColumnRight', menu.colKey); onClose(); }}>
+                        <Plus size={14} /> Insert column right
+                    </div>
+                    <div style={sepStyle} />
+                    <div style={dangerStyle} onMouseEnter={e => e.currentTarget.style.background = 'rgba(239,68,68,0.06)'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'} onClick={() => { onAction('deleteColumn', menu.colKey); onClose(); }}>
+                        <Trash2 size={14} /> Delete column
+                    </div>
+                </>
+            )}
+            {menu.type === 'cell' && (
+                <>
+                    <div style={itemStyle} onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'} onClick={() => { onAction('insertRowAbove', menu.rowIdx); onClose(); }}>
+                        <Plus size={14} /> Insert row above
+                    </div>
+                    <div style={itemStyle} onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'} onClick={() => { onAction('insertRowBelow', menu.rowIdx); onClose(); }}>
+                        <Plus size={14} /> Insert row below
+                    </div>
+                    <div style={sepStyle} />
+                    <div style={dangerStyle} onMouseEnter={e => e.currentTarget.style.background = 'rgba(239,68,68,0.06)'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'} onClick={() => { onAction('deleteRow', menu.rowIdx); onClose(); }}>
+                        <Trash2 size={14} /> Delete row {(menu.rowIdx ?? 0) + 1}
+                    </div>
+                    {menu.colKey && menu.colKey !== 'id' && (
+                        <>
+                            <div style={sepStyle} />
+                            <div style={dangerStyle} onMouseEnter={e => e.currentTarget.style.background = 'rgba(239,68,68,0.06)'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'} onClick={() => { onAction('deleteColumn', menu.colKey); onClose(); }}>
+                                <Trash2 size={14} /> Delete column
+                            </div>
+                        </>
+                    )}
+                </>
+            )}
+        </div>
+    );
+}
+
+// ───── Main Component ─────
 export default function SheetsPage() {
     const { user } = useAuth();
     const isMobile = useIsMobile();
@@ -67,8 +170,16 @@ export default function SheetsPage() {
     const [selected, setSelected] = useState<Sheet | null>(null);
     const [saving, setSaving] = useState(false);
     const [autoSaveStatus, setAutoSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+    const [isExpanded, setIsExpanded] = useState(false);
 
-    // Delete confirmation
+    // Context menu state (Google Sheets-style right-click)
+    const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
+
+    // Inline column rename state
+    const [editingColumnKey, setEditingColumnKey] = useState<string | null>(null);
+    const [editingColumnName, setEditingColumnName] = useState("");
+
+    // Delete confirmation for sheets list
     const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
     // Create new sheet state
@@ -76,19 +187,25 @@ export default function SheetsPage() {
     const [newTitle, setNewTitle] = useState("");
     const [newColor, setNewColor] = useState("#ffffff");
 
-    // Grid State for Selected Sheet
+    // Grid State — stored as raw data (no render functions)
     const [gridRows, setGridRows] = useState<any[]>([]);
-    const [gridColumns, setGridColumns] = useState<any[]>([]);
+    const [rawColumns, setRawColumns] = useState<any[]>([]);
 
     const autoSaveTimer = useRef<NodeJS.Timeout | null>(null);
     const autoSaveStatusTimer = useRef<NodeJS.Timeout | null>(null);
 
+    // Refs for stable closure access in callbacks
+    const gridRowsRef = useRef(gridRows);
+    const rawColumnsRef = useRef(rawColumns);
+    useEffect(() => { gridRowsRef.current = gridRows; }, [gridRows]);
+    useEffect(() => { rawColumnsRef.current = rawColumns; }, [rawColumns]);
+
     // Initial setup of default grid columns
     const initialColumns = [
         { key: 'id', name: '#', width: 55, frozen: true, resizable: false },
-        { key: 'col1', name: 'Column 1', renderEditCell: TextEditor, resizable: true },
-        { key: 'col2', name: 'Column 2', renderEditCell: TextEditor, resizable: true },
-        { key: 'col3', name: 'Column 3', renderEditCell: TextEditor, resizable: true }
+        { key: 'col1', name: 'Column 1', minWidth: 150, resizable: true },
+        { key: 'col2', name: 'Column 2', minWidth: 150, resizable: true },
+        { key: 'col3', name: 'Column 3', minWidth: 150, resizable: true }
     ];
 
     const initialRows = [
@@ -120,28 +237,95 @@ export default function SheetsPage() {
         setDeleteConfirmId(null);
     };
 
-    // Load grid data when a sheet is selected
+    // ───── Build display columns with renderEditCell + renderHeaderCell ─────
+    // This is called on every render that needs columns — NOT stored in state
+    // to avoid stale closure issues
+    const getDisplayColumns = useCallback(() => {
+        return rawColumns.map((c: any) => ({
+            ...c,
+            minWidth: c.key === 'id' ? 55 : (c.minWidth || 150),
+            renderEditCell: c.key !== 'id' ? TextEditor : undefined,
+            resizable: c.key !== 'id',
+            renderHeaderCell: c.key !== 'id' ? () => {
+                if (editingColumnKey === c.key) {
+                    return (
+                        <input
+                            autoFocus
+                            value={editingColumnName}
+                            onChange={(e) => setEditingColumnName(e.target.value)}
+                            onBlur={() => {
+                                if (editingColumnName.trim()) {
+                                    const newCols = rawColumnsRef.current.map(col =>
+                                        col.key === editingColumnKey ? { ...col, name: editingColumnName.trim() } : col
+                                    );
+                                    setRawColumns(newCols);
+                                    triggerAutoSave(gridRowsRef.current, newCols);
+                                }
+                                setEditingColumnKey(null);
+                                setEditingColumnName("");
+                            }}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                    (e.target as HTMLInputElement).blur();
+                                }
+                                if (e.key === 'Escape') {
+                                    setEditingColumnKey(null);
+                                    setEditingColumnName("");
+                                }
+                            }}
+                            style={{
+                                width: '100%', border: 'none', outline: 'none',
+                                background: 'rgba(236,72,153,0.08)', borderRadius: 4,
+                                padding: '2px 6px', fontSize: 13, fontWeight: 700,
+                                color: '#1e293b', fontFamily: 'inherit',
+                            }}
+                            onClick={(e) => e.stopPropagation()}
+                        />
+                    );
+                }
+                return (
+                    <div
+                        style={{
+                            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                            width: '100%', gap: 4, cursor: 'default',
+                        }}
+                        onDoubleClick={() => {
+                            setEditingColumnKey(c.key);
+                            setEditingColumnName(c.name);
+                        }}
+                        onContextMenu={(e) => {
+                            e.preventDefault();
+                            setContextMenu({ x: e.clientX, y: e.clientY, type: 'column', colKey: c.key, colName: c.name });
+                        }}
+                        title="Double-click to rename • Right-click for options"
+                    >
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 700, color: '#1e293b', fontSize: 13 }}>
+                            {c.name}
+                        </span>
+                    </div>
+                );
+            } : undefined,
+        }));
+    }, [rawColumns, editingColumnKey, editingColumnName]);
+
+    // ───── Load grid data when a sheet is selected ─────
     useEffect(() => {
         if (selected) {
-            // Restore renderEditCell functions for columns loaded from DB
-            const restoredCols = selected.columns.map((c: any) => ({
-                ...c,
-                renderEditCell: c.key !== 'id' ? TextEditor : undefined,
-                resizable: c.key !== 'id',
-            }));
-            setGridColumns(restoredCols);
+            setRawColumns(selected.columns);
             setGridRows(selected.data);
         } else {
-            setGridColumns([]);
+            setRawColumns([]);
             setGridRows([]);
         }
+        setEditingColumnKey(null);
+        setEditingColumnName("");
+        setContextMenu(null);
     }, [selected?.id]);
 
-    // Core Data Auto-Save Logic with status indicator
+    // ───── Auto-Save Logic ─────
     const triggerAutoSave = (updatedRows: any[], updatedColumns: any[]) => {
         if (!selected) return;
 
-        // Visual Optimistic Update
         updateSheetOptimistic(selected.id, { data: updatedRows, columns: updatedColumns });
         setSelected(prev => prev ? { ...prev, data: updatedRows, columns: updatedColumns } : prev);
 
@@ -158,55 +342,110 @@ export default function SheetsPage() {
 
     const handleRowsChange = (rows: any[]) => {
         setGridRows(rows);
-        triggerAutoSave(rows, gridColumns);
+        triggerAutoSave(rows, rawColumnsRef.current);
     };
 
+    // ───── Row Operations ─────
     const addRow = () => {
         const newRow: any = { id: gridRows.length + 1 };
-        gridColumns.forEach(c => {
+        rawColumns.forEach(c => {
             if (c.key !== 'id') newRow[c.key] = '';
         });
         const newRows = [...gridRows, newRow];
         setGridRows(newRows);
-        triggerAutoSave(newRows, gridColumns);
+        triggerAutoSave(newRows, rawColumns);
+    };
+
+    const insertRowAt = (idx: number) => {
+        const newRow: any = { id: idx + 1 };
+        rawColumns.forEach(c => {
+            if (c.key !== 'id') newRow[c.key] = '';
+        });
+        const newRows = [...gridRows];
+        newRows.splice(idx, 0, newRow);
+        const reindexed = newRows.map((r, i) => ({ ...r, id: i + 1 }));
+        setGridRows(reindexed);
+        triggerAutoSave(reindexed, rawColumns);
     };
 
     const deleteRow = (rowIdx: number) => {
+        if (gridRows.length <= 1) return; // Keep at least 1 row
         const newRows = gridRows.filter((_, i) => i !== rowIdx).map((r, i) => ({ ...r, id: i + 1 }));
         setGridRows(newRows);
-        triggerAutoSave(newRows, gridColumns);
+        triggerAutoSave(newRows, rawColumns);
     };
 
+    // ───── Column Operations ─────
     const addColumn = () => {
-        const colCount = gridColumns.length;
-        const newColKey = `col${colCount}`;
-        const newCols = [...gridColumns, { key: newColKey, name: `Column ${colCount}`, renderEditCell: TextEditor, resizable: true }];
-
+        const colCount = rawColumns.filter(c => c.key !== 'id').length;
+        const newColKey = `col${Date.now()}`;
+        const newCols = [...rawColumns, { key: newColKey, name: `Column ${colCount + 1}`, minWidth: 150, resizable: true }];
         const newRows = gridRows.map(r => ({ ...r, [newColKey]: '' } as any));
-
-        setGridColumns(newCols);
+        setRawColumns(newCols);
         setGridRows(newRows);
         triggerAutoSave(newRows, newCols);
     };
 
-    const renameColumn = (colKey: string, newName: string) => {
-        const newCols = gridColumns.map(c => c.key === colKey ? { ...c, name: newName } : c);
-        setGridColumns(newCols);
-        triggerAutoSave(gridRows, newCols);
+    const insertColumnAt = (refKey: string, position: 'left' | 'right') => {
+        const idx = rawColumns.findIndex(c => c.key === refKey);
+        if (idx === -1) return;
+        const insertIdx = position === 'left' ? idx : idx + 1;
+        const newColKey = `col${Date.now()}`;
+        const existingDataCols = rawColumns.filter(c => c.key !== 'id').length;
+        const newCol = { key: newColKey, name: `Column ${existingDataCols + 1}`, minWidth: 150, resizable: true };
+        const newCols = [...rawColumns];
+        newCols.splice(insertIdx, 0, newCol);
+        const newRows = gridRows.map(r => ({ ...r, [newColKey]: '' }));
+        setRawColumns(newCols);
+        setGridRows(newRows);
+        triggerAutoSave(newRows, newCols);
     };
 
     const deleteColumn = (colKey: string) => {
         if (colKey === 'id') return;
-        const newCols = gridColumns.filter(c => c.key !== colKey);
+        const dataCols = rawColumns.filter(c => c.key !== 'id');
+        if (dataCols.length <= 1) return; // Keep at least 1 data column
+        const newCols = rawColumns.filter(c => c.key !== colKey);
         const newRows = gridRows.map(r => {
             const copy = { ...r };
             delete copy[colKey];
             return copy;
         });
-        setGridColumns(newCols);
+        setRawColumns(newCols);
         setGridRows(newRows);
         triggerAutoSave(newRows, newCols);
     };
+
+    // ───── Context Menu Action Handler ─────
+    const handleContextAction = useCallback((action: string, payload?: any) => {
+        switch (action) {
+            case 'insertRowAbove':
+                insertRowAt(payload as number);
+                break;
+            case 'insertRowBelow':
+                insertRowAt((payload as number) + 1);
+                break;
+            case 'deleteRow':
+                deleteRow(payload as number);
+                break;
+            case 'renameColumn':
+                const col = rawColumns.find(c => c.key === payload);
+                if (col) {
+                    setEditingColumnKey(col.key);
+                    setEditingColumnName(col.name);
+                }
+                break;
+            case 'insertColumnLeft':
+                insertColumnAt(payload as string, 'left');
+                break;
+            case 'insertColumnRight':
+                insertColumnAt(payload as string, 'right');
+                break;
+            case 'deleteColumn':
+                deleteColumn(payload as string);
+                break;
+        }
+    }, [gridRows, rawColumns]);
 
     const handleTitleChange = (title: string) => {
         if (!selected) return;
@@ -238,10 +477,10 @@ export default function SheetsPage() {
     // Export to CSV
     const exportToCSV = () => {
         if (!selected || gridRows.length === 0) return;
-        const headers = gridColumns.filter(c => c.key !== 'id').map(c => c.name);
+        const headers = rawColumns.filter(c => c.key !== 'id').map(c => c.name);
         const csvContent = [
             headers.join(','),
-            ...gridRows.map(row => gridColumns.filter(c => c.key !== 'id').map(c => `"${(row[c.key] || '').toString().replace(/"/g, '""')}"`).join(','))
+            ...gridRows.map(row => rawColumns.filter(c => c.key !== 'id').map(c => `"${(row[c.key] || '').toString().replace(/"/g, '""')}"`).join(','))
         ].join('\n');
 
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -264,8 +503,51 @@ export default function SheetsPage() {
         }
     }, [isMobile, selected]);
 
+    // Close context menu on Escape
+    useEffect(() => {
+        if (!contextMenu) return;
+        const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') setContextMenu(null); };
+        document.addEventListener('keydown', handler);
+        return () => document.removeEventListener('keydown', handler);
+    }, [contextMenu]);
+
+    // Get display columns (with render functions) on every render
+    const displayColumns = getDisplayColumns();
+
+    // Handle right-click on the DataGrid area
+    const handleGridContextMenu = (e: React.MouseEvent) => {
+        // Find the cell element from the click target
+        const cell = (e.target as HTMLElement).closest('.rdg-cell') as HTMLElement;
+        if (!cell) return;
+
+        const row = cell.closest('.rdg-row') as HTMLElement;
+        const isHeaderRow = cell.closest('.rdg-header-row');
+
+        // Get column index from aria-colindex
+        const ariaColIdx = cell.getAttribute('aria-colindex');
+        const colIdx = ariaColIdx ? parseInt(ariaColIdx, 10) - 1 : -1;
+        const colKey = colIdx >= 0 && colIdx < rawColumns.length ? rawColumns[colIdx].key : undefined;
+        const colName = colIdx >= 0 && colIdx < rawColumns.length ? rawColumns[colIdx].name : undefined;
+
+        if (isHeaderRow && colKey && colKey !== 'id') {
+            e.preventDefault();
+            setContextMenu({ x: e.clientX, y: e.clientY, type: 'column', colKey, colName });
+            return;
+        }
+
+        if (row && !isHeaderRow) {
+            const ariaRowIdx = row.getAttribute('aria-rowindex');
+            // aria-rowindex is 2-based (1 = header, 2 = first data row)
+            const rowIdx = ariaRowIdx ? parseInt(ariaRowIdx, 10) - 2 : -1;
+            if (rowIdx >= 0 && rowIdx < gridRows.length) {
+                e.preventDefault();
+                setContextMenu({ x: e.clientX, y: e.clientY, type: 'cell', rowIdx, colKey, colName });
+            }
+        }
+    };
+
     return (
-        <div style={{ maxWidth: (selected && !isMobile) ? '100%' : 900, margin: "0 auto", transition: "max-width 0.3s ease", width: "100%", paddingRight: (selected && !isMobile) ? 0 : undefined }}>
+        <div style={{ maxWidth: (selected && !isMobile && !isExpanded) ? '100%' : (isExpanded ? '100%' : 900), margin: "0 auto", transition: "max-width 0.3s ease", width: "100%", paddingRight: (selected && !isMobile) ? 0 : undefined }}>
             <style>{`
                 @keyframes spin { to { transform: rotate(360deg); } }
                 @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
@@ -286,10 +568,10 @@ export default function SheetsPage() {
                 }
                 .rdg-header-row {
                    font-weight: 700;
-                   color: #475569;
-                   font-size: 12px;
-                   text-transform: uppercase;
-                   letter-spacing: 0.06em;
+                   color: #1e293b;
+                   font-size: 13px;
+                   text-transform: none;
+                   letter-spacing: 0.01em;
                    background: #f8fafc;
                 }
                 .rdg-row {
@@ -418,10 +700,10 @@ export default function SheetsPage() {
                     <Loader2 size={40} color="#ec4899" style={{ animation: "spin 1s linear infinite" }} />
                 </div>
             ) : (
-                <div style={{ display: "grid", gridTemplateColumns: (selected && !isMobile && !isTablet) ? "320px 1fr" : "1fr", gap: isMobile ? 14 : 28, alignItems: "start" }}>
+                <div style={{ display: "grid", gridTemplateColumns: (selected && !isMobile && !isTablet && !isExpanded) ? "320px 1fr" : "1fr", gap: isMobile ? 14 : 28, alignItems: "start" }}>
 
-                    {/* Sheets List Column */}
-                    <div style={{ display: (isMobile && selected) ? "none" : "flex", flexDirection: "column", gap: 18 }}>
+                    {/* Sheets List Column — hidden when expanded */}
+                    <div style={{ display: (isMobile && selected) || (isExpanded && selected) ? "none" : "flex", flexDirection: "column", gap: 18 }}>
                         <div style={{ position: "relative" }}>
                             <Search size={17} style={{ position: "absolute", left: 18, top: "50%", transform: "translateY(-50%)", color: "#8b919e" }} />
                             <input style={{ ...inputStyle, paddingLeft: 48, borderRadius: 14, boxShadow: "0 2px 10px rgba(0,0,0,0.04)" }} placeholder="Search sheets..." value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -502,6 +784,10 @@ export default function SheetsPage() {
                                 background: "rgba(0,0,0,0.5)", display: "flex",
                                 flexDirection: "column",
                                 backdropFilter: "blur(4px)",
+                            } : isExpanded ? {
+                                position: "fixed", inset: 0, zIndex: 100,
+                                background: "linear-gradient(180deg, #f0f1f3 0%, #e8e9ec 100%)",
+                                display: "flex", flexDirection: "column",
                             } : {}}
                             onClick={isMobile ? () => { setSelected(null); } : undefined}
                         >
@@ -511,6 +797,10 @@ export default function SheetsPage() {
                                     ...(isMobile ? {
                                         flex: 1, borderRadius: 0, display: "flex",
                                         flexDirection: "column" as const, overflow: "hidden",
+                                    } : isExpanded ? {
+                                        flex: 1, display: "flex", flexDirection: "column" as const,
+                                        overflow: "hidden", borderRadius: 0,
+                                        border: "none", boxShadow: "none",
                                     } : { display: "flex", flexDirection: "column" as const, maxHeight: "calc(100vh - 80px)", height: "80vh", overflow: "hidden", position: "sticky" as const, top: 0 }),
                                 }}
                                 onClick={isMobile ? (e: React.MouseEvent) => e.stopPropagation() : undefined}
@@ -541,7 +831,25 @@ export default function SheetsPage() {
                                             <button onClick={exportToCSV} title="Export CSV" style={{ padding: isMobile ? "6px 10px" : "8px 12px", borderRadius: 10, border: "1.5px solid #e5e7ee", background: "#ffffff", cursor: "pointer", color: "#5a6170", display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, transition: "all 0.2s" }}>
                                                 <Download size={14} /> {!isMobile && "Export"}
                                             </button>
-                                            <button onClick={() => { setSelected(null); }} style={{ padding: isMobile ? "6px 10px" : "8px 12px", borderRadius: 10, border: "1.5px solid #e5e7ee", background: "#ffffff", cursor: "pointer", color: "#5a6170", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s" }}>
+                                            {!isMobile && (
+                                                <button
+                                                    onClick={() => setIsExpanded(!isExpanded)}
+                                                    title={isExpanded ? "Collapse" : "Expand Fullscreen"}
+                                                    style={{
+                                                        padding: "8px 12px", borderRadius: 10,
+                                                        border: isExpanded ? "1.5px solid #2563eb" : "1.5px solid #e5e7ee",
+                                                        background: isExpanded ? "linear-gradient(135deg, #3b82f6, #2563eb)" : "#ffffff",
+                                                        cursor: "pointer",
+                                                        color: isExpanded ? "#fff" : "#5a6170",
+                                                        display: "flex", alignItems: "center", justifyContent: "center",
+                                                        transition: "all 0.2s",
+                                                        boxShadow: isExpanded ? "0 2px 8px rgba(37,99,235,0.3)" : "none",
+                                                    }}
+                                                >
+                                                    {isExpanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+                                                </button>
+                                            )}
+                                            <button onClick={() => { setSelected(null); setIsExpanded(false); }} style={{ padding: isMobile ? "6px 10px" : "8px 12px", borderRadius: 10, border: "1.5px solid #e5e7ee", background: "#ffffff", cursor: "pointer", color: "#5a6170", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s" }}>
                                                 <X size={16} />
                                             </button>
                                         </div>
@@ -567,30 +875,40 @@ export default function SheetsPage() {
                                                 }} />
                                             ))}
                                             <div style={{ width: 1, height: 20, background: "#e5e7ee", margin: "0 4px" }} />
-                                            <button onClick={addColumn} style={{ padding: "7px 12px", borderRadius: 8, border: "1.5px solid #e5e7ee", background: "#fff", cursor: "pointer", fontWeight: 600, fontSize: 12, color: "#475569", display: "flex", alignItems: "center", gap: 4, transition: "all 0.15s" }}>
-                                                <ColumnsIcon size={13} /> Col
+                                            <button onClick={addColumn} title="Add Column" style={{ padding: "7px 12px", borderRadius: 8, border: "1.5px solid #e5e7ee", background: "#fff", cursor: "pointer", fontWeight: 600, fontSize: 12, color: "#475569", display: "flex", alignItems: "center", gap: 4, transition: "all 0.15s" }}>
+                                                <Plus size={12} /><ColumnsIcon size={13} />
                                             </button>
-                                            <button onClick={addRow} style={{ padding: "7px 12px", borderRadius: 8, border: "none", background: "linear-gradient(135deg, #ec4899, #d946ef)", color: "#fff", cursor: "pointer", fontWeight: 700, fontSize: 12, display: "flex", alignItems: "center", gap: 4, boxShadow: "0 2px 8px rgba(236,72,153,0.25)" }}>
-                                                <RowsIcon size={13} /> Row
+                                            <button onClick={addRow} title="Add Row" style={{ padding: "7px 12px", borderRadius: 8, border: "none", background: "linear-gradient(135deg, #ec4899, #d946ef)", color: "#fff", cursor: "pointer", fontWeight: 700, fontSize: 12, display: "flex", alignItems: "center", gap: 4, boxShadow: "0 2px 8px rgba(236,72,153,0.25)" }}>
+                                                <Plus size={12} /><RowsIcon size={13} />
                                             </button>
                                         </div>
+                                    </div>
+
+                                    {/* Hint bar */}
+                                    <div style={{ marginTop: 10, fontSize: 11, color: '#9ca3af', fontStyle: 'italic' }}>
+                                        💡 Right-click on rows or column headers for more options (insert, delete, rename)
                                     </div>
                                 </div>
 
                                 {/* Content Grid Area */}
-                                <div style={{
-                                    padding: isMobile ? "14px" : "20px 28px",
-                                    flex: 1,
-                                    overflow: "hidden",
-                                    display: "flex",
-                                    flexDirection: "column",
-                                }}>
-                                    <div style={{ flex: 1, borderRadius: 12, overflow: "hidden", background: "#ffffff", border: "1px solid #e2e8f0", boxShadow: "0 1px 3px rgba(0,0,0,0.04)" }}>
+                                <div
+                                    style={{
+                                        padding: isMobile ? "14px" : "20px 28px",
+                                        flex: 1,
+                                        overflow: "hidden",
+                                        display: "flex",
+                                        flexDirection: "column",
+                                    }}
+                                    onContextMenu={handleGridContextMenu}
+                                >
+                                    <div className="sheet-grid-container" style={{ flex: (isExpanded || isMobile) ? 1 : undefined, maxHeight: (isExpanded || isMobile) ? undefined : 740, minHeight: 300 }}>
                                         <DataGrid
-                                            columns={gridColumns}
+                                            columns={displayColumns}
                                             rows={gridRows}
                                             onRowsChange={handleRowsChange}
                                             className="rdg-light"
+                                            rowHeight={35}
+                                            headerRowHeight={40}
                                             style={{ height: '100%', border: "none" }}
                                         />
                                     </div>
@@ -607,13 +925,22 @@ export default function SheetsPage() {
                                     <div style={{ display: "flex", gap: 12, alignItems: "center", fontSize: 12, color: "#9ca3af" }}>
                                         <span style={{ fontWeight: 600 }}>{gridRows.length} rows</span>
                                         <span>•</span>
-                                        <span style={{ fontWeight: 600 }}>{gridColumns.filter(c => c.key !== 'id').length} columns</span>
+                                        <span style={{ fontWeight: 600 }}>{rawColumns.filter(c => c.key !== 'id').length} columns</span>
                                     </div>
                                 </div>
                             </div>
                         </motion.div>
                     )}
                 </div>
+            )}
+
+            {/* Context Menu Overlay */}
+            {contextMenu && (
+                <ContextMenu
+                    menu={contextMenu}
+                    onClose={() => setContextMenu(null)}
+                    onAction={handleContextAction}
+                />
             )}
         </div>
     );

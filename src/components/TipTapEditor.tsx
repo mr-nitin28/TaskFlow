@@ -8,16 +8,44 @@ import { Table } from '@tiptap/extension-table';
 import { TableRow } from '@tiptap/extension-table-row';
 import { TableCell } from '@tiptap/extension-table-cell';
 import { TableHeader } from '@tiptap/extension-table-header';
+import { Color } from '@tiptap/extension-color';
+import { TextStyle } from '@tiptap/extension-text-style';
 import { ResizableImage } from './ResizableImageExtension';
 import {
     Bold, Italic, Underline as UnderlineIcon, Strikethrough,
     List, ListOrdered, AlignLeft, AlignCenter, AlignRight,
     Heading1, Heading2, Link as LinkIcon, Image as ImageIcon,
     Quote, Code, Trash2, Table as TableIcon,
-    Rows, Columns, Trash, Combine, Paperclip
+    Rows, Columns, Trash, Combine, Paperclip,
+    SplitSquareHorizontal, Minus, Type, Palette
 } from 'lucide-react';
 import { useRef, useEffect, useState } from 'react';
 import { useData } from '@/context/DataContext';
+
+// ─── Cursor position persistence helpers ───
+export function saveCursorPosition(noteId: string, from: number, to: number) {
+    try { sessionStorage.setItem(`note_cursor_${noteId}`, JSON.stringify({ from, to })); } catch { /* ignore */ }
+}
+export function getCursorPosition(noteId: string): { from: number; to: number } | null {
+    try {
+        const raw = sessionStorage.getItem(`note_cursor_${noteId}`);
+        if (!raw) return null;
+        return JSON.parse(raw);
+    } catch { return null; }
+}
+
+// ─── Preset text colors ───
+const TEXT_COLORS = [
+    { value: '', label: 'Default', swatch: '#1e2330' },
+    { value: '#ef4444', label: 'Red', swatch: '#ef4444' },
+    { value: '#f97316', label: 'Orange', swatch: '#f97316' },
+    { value: '#eab308', label: 'Yellow', swatch: '#eab308' },
+    { value: '#22c55e', label: 'Green', swatch: '#22c55e' },
+    { value: '#3b82f6', label: 'Blue', swatch: '#3b82f6' },
+    { value: '#8b5cf6', label: 'Violet', swatch: '#8b5cf6' },
+    { value: '#ec4899', label: 'Pink', swatch: '#ec4899' },
+    { value: '#6b7280', label: 'Gray', swatch: '#6b7280' },
+];
 
 interface TipTapEditorProps {
     content: string;
@@ -25,28 +53,63 @@ interface TipTapEditorProps {
     placeholder?: string;
     hideToolbar?: boolean;
     onEditorReady?: (editor: any) => void;
+    backgroundColor?: string;
+    noteId?: string;
 }
 
 export const MenuBar = ({ editor }: { editor: any }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const attachmentInputRef = useRef<HTMLInputElement>(null);
     const [isUploading, setIsUploading] = useState(false);
+    const [showColorPicker, setShowColorPicker] = useState(false);
+    const colorPickerRef = useRef<HTMLDivElement>(null);
     const { uploadAttachment } = useData();
+
+    // Force re-render on every editor transaction so active-state indicators update
+    const [, setTick] = useState(0);
+    useEffect(() => {
+        if (!editor) return;
+        const handler = () => setTick((t) => t + 1);
+        editor.on('transaction', handler);
+        return () => { editor.off('transaction', handler); };
+    }, [editor]);
+
+    // Close color picker on outside click — MUST be before early return to preserve hook order
+    useEffect(() => {
+        const handleClickOutside = (e: MouseEvent) => {
+            if (colorPickerRef.current && !colorPickerRef.current.contains(e.target as Node)) {
+                setShowColorPicker(false);
+            }
+        };
+        if (showColorPicker) document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, [showColorPicker]);
 
     if (!editor) return null;
 
     const btnStyle = (isActive: boolean) => ({
         padding: "7px",
         borderRadius: "8px",
-        background: isActive ? "rgba(168, 85, 247, 0.12)" : "transparent",
-        color: isActive ? "#9333ea" : "#64748b",
-        border: "none",
+        background: isActive ? "linear-gradient(135deg, #a855f7, #8b5cf6)" : "transparent",
+        color: isActive ? "#ffffff" : "#64748b",
+        border: isActive ? "1px solid rgba(139, 92, 246, 0.3)" : "1px solid transparent",
         cursor: "pointer",
         display: "flex" as const,
         alignItems: "center" as const,
         justifyContent: "center" as const,
         transition: "all 0.15s ease",
         flexShrink: 0,
+        boxShadow: isActive ? "0 2px 6px rgba(139, 92, 246, 0.3)" : "none",
+        transform: isActive ? "scale(1.05)" : "scale(1)",
+    });
+
+    // Use onMouseDown + preventDefault to prevent editor from losing focus
+    // This eliminates the "delayed" feel — formatting applies instantly
+    const mkHandler = (action: () => void) => ({
+        onMouseDown: (e: React.MouseEvent) => {
+            e.preventDefault();
+            action();
+        },
     });
 
     const addLink = () => {
@@ -85,7 +148,6 @@ export const MenuBar = ({ editor }: { editor: any }) => {
         try {
             const publicUrl = await uploadAttachment(file);
             if (publicUrl) {
-                // Insert a link to the uploaded file
                 editor.chain().focus()
                     .insertContent(`<a href="${publicUrl}" target="_blank" rel="noopener noreferrer">📎 ${file.name}</a> `)
                     .run();
@@ -113,6 +175,9 @@ export const MenuBar = ({ editor }: { editor: any }) => {
 
     const isImageSelected = editor.isActive('image');
 
+    // Get current text color for the picker button indicator
+    const currentColor = editor.getAttributes('textStyle')?.color || '';
+
     return (
         <div style={{
             display: "flex", flexWrap: "wrap", gap: 3, padding: "8px 14px",
@@ -120,43 +185,112 @@ export const MenuBar = ({ editor }: { editor: any }) => {
             background: "linear-gradient(to bottom, #fafbfc, #f8fafc)", borderTopLeftRadius: 12, borderTopRightRadius: 12,
             position: "sticky", top: 0, zIndex: 10, alignItems: "center",
         }}>
-            <button style={btnStyle(editor.isActive('bold'))} onClick={() => editor.chain().focus().toggleBold().run()} title="Bold"><Bold size={16} /></button>
-            <button style={btnStyle(editor.isActive('italic'))} onClick={() => editor.chain().focus().toggleItalic().run()} title="Italic"><Italic size={16} /></button>
-            <button style={btnStyle(editor.isActive('underline'))} onClick={() => editor.chain().focus().toggleUnderline().run()} title="Underline"><UnderlineIcon size={16} /></button>
-            <button style={btnStyle(editor.isActive('strike'))} onClick={() => editor.chain().focus().toggleStrike().run()} title="Strikethrough"><Strikethrough size={16} /></button>
+            {/* Bold / Italic / Underline / Strikethrough — onMouseDown to avoid focus loss */}
+            <button style={btnStyle(editor.isActive('bold'))} {...mkHandler(() => editor.chain().focus().toggleBold().run())} title="Bold"><Bold size={16} /></button>
+            <button style={btnStyle(editor.isActive('italic'))} {...mkHandler(() => editor.chain().focus().toggleItalic().run())} title="Italic"><Italic size={16} /></button>
+            <button style={btnStyle(editor.isActive('underline'))} {...mkHandler(() => editor.chain().focus().toggleUnderline().run())} title="Underline"><UnderlineIcon size={16} /></button>
+            <button style={btnStyle(editor.isActive('strike'))} {...mkHandler(() => editor.chain().focus().toggleStrike().run())} title="Strikethrough"><Strikethrough size={16} /></button>
 
             <div style={{ width: 1, background: "#e2e8f0", margin: "4px 6px" }} />
 
-            <button style={btnStyle(editor.isActive('heading', { level: 1 }))} onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} title="Heading 1"><Heading1 size={16} /></button>
-            <button style={btnStyle(editor.isActive('heading', { level: 2 }))} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} title="Heading 2"><Heading2 size={16} /></button>
+            {/* Headings */}
+            <button style={btnStyle(editor.isActive('heading', { level: 1 }))} {...mkHandler(() => editor.chain().focus().toggleHeading({ level: 1 }).run())} title="Heading 1"><Heading1 size={16} /></button>
+            <button style={btnStyle(editor.isActive('heading', { level: 2 }))} {...mkHandler(() => editor.chain().focus().toggleHeading({ level: 2 }).run())} title="Heading 2"><Heading2 size={16} /></button>
 
             <div style={{ width: 1, background: "#e2e8f0", margin: "4px 6px" }} />
 
-            <button style={btnStyle(editor.isActive('bulletList'))} onClick={() => editor.chain().focus().toggleBulletList().run()} title="Bullet List"><List size={16} /></button>
-            <button style={btnStyle(editor.isActive('orderedList'))} onClick={() => editor.chain().focus().toggleOrderedList().run()} title="Ordered List"><ListOrdered size={16} /></button>
-            <button style={btnStyle(editor.isActive('blockquote'))} onClick={() => editor.chain().focus().toggleBlockquote().run()} title="Quote"><Quote size={16} /></button>
-            <button style={btnStyle(editor.isActive('codeBlock'))} onClick={() => editor.chain().focus().toggleCodeBlock().run()} title="Code Block"><Code size={16} /></button>
+            {/* Lists */}
+            <button style={btnStyle(editor.isActive('bulletList'))} {...mkHandler(() => editor.chain().focus().toggleBulletList().run())} title="Bullet List"><List size={16} /></button>
+            <button style={btnStyle(editor.isActive('orderedList'))} {...mkHandler(() => editor.chain().focus().toggleOrderedList().run())} title="Ordered List"><ListOrdered size={16} /></button>
+            <button style={btnStyle(editor.isActive('blockquote'))} {...mkHandler(() => editor.chain().focus().toggleBlockquote().run())} title="Quote"><Quote size={16} /></button>
+            <button style={btnStyle(editor.isActive('codeBlock'))} {...mkHandler(() => editor.chain().focus().toggleCodeBlock().run())} title="Code Block"><Code size={16} /></button>
 
             <div style={{ width: 1, background: "#e2e8f0", margin: "4px 6px" }} />
 
-            <button style={btnStyle(editor.isActive({ textAlign: 'left' }))} onClick={() => editor.chain().focus().setTextAlign('left').run()} title="Align Left"><AlignLeft size={16} /></button>
-            <button style={btnStyle(editor.isActive({ textAlign: 'center' }))} onClick={() => editor.chain().focus().setTextAlign('center').run()} title="Align Center"><AlignCenter size={16} /></button>
-            <button style={btnStyle(editor.isActive({ textAlign: 'right' }))} onClick={() => editor.chain().focus().setTextAlign('right').run()} title="Align Right"><AlignRight size={16} /></button>
+            {/* Text Alignment */}
+            <button style={btnStyle(editor.isActive({ textAlign: 'left' }))} {...mkHandler(() => editor.chain().focus().setTextAlign('left').run())} title="Align Left"><AlignLeft size={16} /></button>
+            <button style={btnStyle(editor.isActive({ textAlign: 'center' }))} {...mkHandler(() => editor.chain().focus().setTextAlign('center').run())} title="Align Center"><AlignCenter size={16} /></button>
+            <button style={btnStyle(editor.isActive({ textAlign: 'right' }))} {...mkHandler(() => editor.chain().focus().setTextAlign('right').run())} title="Align Right"><AlignRight size={16} /></button>
 
             <div style={{ width: 1, background: "#e2e8f0", margin: "4px 6px" }} />
 
-            <button style={btnStyle(editor.isActive('link'))} onClick={addLink} title="Add Link"><LinkIcon size={16} /></button>
+            {/* Text Color Picker */}
+            <div ref={colorPickerRef} style={{ position: "relative" }}>
+                <button
+                    style={{
+                        ...btnStyle(showColorPicker || !!currentColor),
+                        position: "relative",
+                    }}
+                    onMouseDown={(e) => { e.preventDefault(); setShowColorPicker(!showColorPicker); }}
+                    title="Text Color"
+                >
+                    <Type size={16} />
+                    {/* Color indicator bar under icon */}
+                    <div style={{
+                        position: "absolute", bottom: 2, left: "50%", transform: "translateX(-50%)",
+                        width: 12, height: 3, borderRadius: 2,
+                        background: currentColor || "#1e2330",
+                    }} />
+                </button>
+                {showColorPicker && (
+                    <div style={{
+                        position: "absolute", top: "100%", left: 0, marginTop: 6,
+                        background: "#fff", borderRadius: 10, padding: 8,
+                        border: "1.5px solid #e5e7ee",
+                        boxShadow: "0 8px 24px rgba(0,0,0,0.12), 0 2px 6px rgba(0,0,0,0.06)",
+                        display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 4,
+                        minWidth: 150, zIndex: 50,
+                    }}>
+                        {TEXT_COLORS.map((c) => (
+                            <button
+                                key={c.label}
+                                title={c.label}
+                                onMouseDown={(e) => {
+                                    e.preventDefault();
+                                    if (c.value === '') {
+                                        editor.chain().focus().unsetColor().run();
+                                    } else {
+                                        editor.chain().focus().setColor(c.value).run();
+                                    }
+                                    setShowColorPicker(false);
+                                }}
+                                style={{
+                                    width: 24, height: 24, borderRadius: 6,
+                                    background: c.swatch, border: currentColor === c.value ? "2.5px solid #6366f1" : "1.5px solid #e2e8f0",
+                                    cursor: "pointer", transition: "all 0.15s",
+                                    transform: currentColor === c.value ? "scale(1.15)" : "scale(1)",
+                                    boxShadow: currentColor === c.value ? "0 0 0 2px rgba(99,102,241,0.2)" : "0 1px 2px rgba(0,0,0,0.06)",
+                                }}
+                            />
+                        ))}
+                    </div>
+                )}
+            </div>
+
+            {/* Link */}
+            <button style={btnStyle(editor.isActive('link'))} {...mkHandler(addLink)} title="Add Link"><LinkIcon size={16} /></button>
 
             {/* Table Controls */}
             <div style={{ width: 1, background: "#e2e8f0", margin: "4px 6px" }} />
-            <button style={btnStyle(editor.isActive('table'))} onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()} title="Insert Table"><TableIcon size={16} /></button>
+            <button style={btnStyle(editor.isActive('table'))} {...mkHandler(() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run())} title="Insert Table"><TableIcon size={16} /></button>
 
             {editor.isActive('table') && (
                 <>
-                    <button style={btnStyle(false)} onClick={() => editor.chain().focus().addColumnAfter().run()} title="Add Column"><Columns size={16} /></button>
-                    <button style={btnStyle(false)} onClick={() => editor.chain().focus().addRowAfter().run()} title="Add Row"><Rows size={16} /></button>
-                    <button style={btnStyle(false)} onClick={() => editor.chain().focus().mergeCells().run()} title="Merge Cells"><Combine size={16} /></button>
-                    <button style={{ ...btnStyle(false), color: "#ef4444" }} onClick={() => editor.chain().focus().deleteTable().run()} title="Delete Table"><Trash size={16} /></button>
+                    <button style={btnStyle(false)} {...mkHandler(() => editor.chain().focus().addColumnAfter().run())} title="Add Column"><Columns size={16} /></button>
+                    <button style={btnStyle(false)} {...mkHandler(() => editor.chain().focus().addRowAfter().run())} title="Add Row"><Rows size={16} /></button>
+                    <button style={{ ...btnStyle(false), color: "#f97316" }} {...mkHandler(() => editor.chain().focus().deleteColumn().run())} title="Delete Column">
+                        <span style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                            <Columns size={14} /><Minus size={10} style={{ position: "absolute", bottom: -2, right: -4 }} />
+                        </span>
+                    </button>
+                    <button style={{ ...btnStyle(false), color: "#f97316" }} {...mkHandler(() => editor.chain().focus().deleteRow().run())} title="Delete Row">
+                        <span style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                            <Rows size={14} /><Minus size={10} style={{ position: "absolute", bottom: -2, right: -4 }} />
+                        </span>
+                    </button>
+                    <button style={btnStyle(false)} {...mkHandler(() => editor.chain().focus().mergeCells().run())} title="Merge Cells"><Combine size={16} /></button>
+                    <button style={btnStyle(false)} {...mkHandler(() => editor.chain().focus().splitCell().run())} title="Split Cell"><SplitSquareHorizontal size={16} /></button>
+                    <button style={{ ...btnStyle(false), color: "#ef4444" }} {...mkHandler(() => editor.chain().focus().deleteTable().run())} title="Delete Table"><Trash size={16} /></button>
                 </>
             )}
 
@@ -164,7 +298,7 @@ export const MenuBar = ({ editor }: { editor: any }) => {
 
             {/* Image Upload */}
             <div style={{ display: "flex", gap: 2 }}>
-                <button style={btnStyle(false)} onClick={() => fileInputRef.current?.click()} title="Upload Image"><ImageIcon size={16} /></button>
+                <button style={btnStyle(false)} onMouseDown={(e) => { e.preventDefault(); fileInputRef.current?.click(); }} title="Upload Image"><ImageIcon size={16} /></button>
                 <input type="file" ref={fileInputRef} onChange={handleImageUpload} accept="image/*" style={{ display: "none" }} />
             </div>
 
@@ -172,7 +306,7 @@ export const MenuBar = ({ editor }: { editor: any }) => {
             <div style={{ display: "flex", gap: 2, alignItems: "center" }}>
                 <button
                     style={{ ...btnStyle(false), opacity: isUploading ? 0.5 : 1, cursor: isUploading ? 'not-allowed' : 'pointer' }}
-                    onClick={() => !isUploading && attachmentInputRef.current?.click()}
+                    onMouseDown={(e) => { e.preventDefault(); if (!isUploading) attachmentInputRef.current?.click(); }}
                     title={isUploading ? "Uploading..." : "Attach File"}
                     disabled={isUploading}
                 >
@@ -193,14 +327,14 @@ export const MenuBar = ({ editor }: { editor: any }) => {
             {isImageSelected && (
                 <>
                     <div style={{ width: 1, background: "#e2e8f0", margin: "4px 6px" }} />
-                    <button style={{ ...btnStyle(false), color: "#ef4444" }} onClick={deleteSelectedImage} title="Delete Image"><Trash2 size={16} /></button>
+                    <button style={{ ...btnStyle(false), color: "#ef4444" }} {...mkHandler(deleteSelectedImage)} title="Delete Image"><Trash2 size={16} /></button>
                 </>
             )}
         </div>
     );
 };
 
-export default function TipTapEditor({ content, onChange, placeholder = "Start typing...", hideToolbar = false, onEditorReady }: TipTapEditorProps) {
+export default function TipTapEditor({ content, onChange, placeholder = "Start typing...", hideToolbar = false, onEditorReady, backgroundColor, noteId }: TipTapEditorProps) {
     // Track the last HTML emitted by the editor to prevent content sync loops
     const lastEmittedHTML = useRef<string>(content);
     const onChangeRef = useRef(onChange);
@@ -213,8 +347,15 @@ export default function TipTapEditor({ content, onChange, placeholder = "Start t
     const editor = useEditor({
         immediatelyRender: false,
         extensions: [
-            StarterKit,
+            StarterKit.configure({
+                bulletList: { keepMarks: true, keepAttributes: false },
+                orderedList: { keepMarks: true, keepAttributes: false },
+                // Disable built-in extensions we re-import standalone with custom config
+                link: false,
+            }),
             Underline,
+            TextStyle,
+            Color,
             TextAlign.configure({ types: ['heading', 'paragraph'] }),
             Link.configure({ openOnClick: false }),
             ResizableImage.configure({ inline: false, allowBase64: true }),
@@ -229,6 +370,19 @@ export default function TipTapEditor({ content, onChange, placeholder = "Start t
             const html = editor.getHTML();
             lastEmittedHTML.current = html;
             onChangeRef.current(html);
+
+            // Save cursor position on every update
+            if (noteId) {
+                const { from, to } = editor.state.selection;
+                saveCursorPosition(noteId, from, to);
+            }
+        },
+        onSelectionUpdate: ({ editor }) => {
+            // Also persist cursor on selection changes (clicks, arrow keys)
+            if (noteId) {
+                const { from, to } = editor.state.selection;
+                saveCursorPosition(noteId, from, to);
+            }
         },
         editorProps: {
             attributes: {
@@ -284,6 +438,24 @@ export default function TipTapEditor({ content, onChange, placeholder = "Start t
         }
     });
 
+    // Restore cursor position when editor is ready and we have a noteId
+    useEffect(() => {
+        if (editor && noteId) {
+            const saved = getCursorPosition(noteId);
+            if (saved) {
+                // Wait a tick for content to fully render
+                requestAnimationFrame(() => {
+                    try {
+                        const docSize = editor.state.doc.content.size;
+                        const safeFrom = Math.min(saved.from, docSize);
+                        const safeTo = Math.min(saved.to, docSize);
+                        editor.chain().focus().setTextSelection({ from: safeFrom, to: safeTo }).run();
+                    } catch { /* ignore if position is invalid */ }
+                });
+            }
+        }
+    }, [editor, noteId]);
+
     // Sync content only for external changes (e.g., switching notes), not for our own edits
     useEffect(() => {
         if (editor && content !== lastEmittedHTML.current && content !== editor.getHTML()) {
@@ -299,11 +471,15 @@ export default function TipTapEditor({ content, onChange, placeholder = "Start t
         }
     }, [editor]);
 
+    // Compute background — use the prop if provided (for real-time color preview)
+    const bgColor = backgroundColor && backgroundColor !== '#ffffff' ? backgroundColor : 'rgba(255, 255, 255, 0.9)';
+
     return (
         <div style={{
             border: hideToolbar ? "none" : "1.5px solid rgba(229, 231, 238, 0.8)",
             borderRadius: hideToolbar ? 0 : 12,
-            background: "rgba(255, 255, 255, 0.9)",
+            background: bgColor,
+            transition: "background 0.3s ease",
             overflow: hideToolbar ? "visible" : "hidden",
             display: "flex",
             flexDirection: "column"
@@ -326,9 +502,10 @@ export default function TipTapEditor({ content, onChange, placeholder = "Start t
                         transition: color 0.2s;
                     }
                     .tiptap-editor-content a:hover { color: #2563eb; }
-                    .tiptap-editor-content ul { list-style-type: disc; padding-left: 28px; margin: 12px 0; }
-                    .tiptap-editor-content ol { list-style-type: decimal; padding-left: 28px; margin: 12px 0; }
+                    .tiptap-editor-content ul { list-style-type: disc; padding-left: 28px; margin: 12px 0; list-style-position: outside; }
+                    .tiptap-editor-content ol { list-style-type: decimal; padding-left: 28px; margin: 12px 0; list-style-position: outside; }
                     .tiptap-editor-content li { margin-bottom: 6px; }
+                    .tiptap-editor-content li p { margin: 0; }
                     .tiptap-editor-content code { background: #f1f5f9; padding: 3px 6px; border-radius: 6px; font-family: 'Fira Code', monospace; font-size: 0.9em; color: #0ea5e9; }
                     .tiptap-editor-content pre { background: #0f172a; color: #f8fafc; padding: 16px; border-radius: 10px; overflow-x: auto; margin: 16px 0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
                     .tiptap-editor-content pre code { background: transparent; padding: 0; color: inherit; font-size: 0.9em; }

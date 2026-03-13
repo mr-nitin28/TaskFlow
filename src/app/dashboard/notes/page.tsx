@@ -6,7 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useData } from "@/context/DataContext";
 import { Note, RichNoteContent } from "@/types";
 import { AnimatePresence, motion } from "framer-motion";
-import TipTapEditor, { MenuBar } from "@/components/TipTapEditor";
+import TipTapEditor, { MenuBar, saveCursorPosition } from "@/components/TipTapEditor";
 import { format } from "date-fns";
 import { useIsMobile, useIsTablet } from "@/hooks/useMediaQuery";
 
@@ -270,9 +270,10 @@ export default function NotesPage() {
                 .note-view-content img[data-align="right"] { margin-left: auto; margin-right: 0; }
                 .note-view-content a { color: #3b82f6; text-decoration: underline; cursor: pointer; transition: color 0.15s; }
                 .note-view-content a:hover { color: #2563eb; }
-                .note-view-content ul { list-style-type: disc; padding-left: 28px; margin: 12px 0; }
-                .note-view-content ol { list-style-type: decimal; padding-left: 28px; margin: 12px 0; }
+                .note-view-content ul { list-style-type: disc; padding-left: 28px; margin: 12px 0; list-style-position: outside; }
+                .note-view-content ol { list-style-type: decimal; padding-left: 28px; margin: 12px 0; list-style-position: outside; }
                 .note-view-content li { margin-bottom: 6px; }
+                .note-view-content li p { margin: 0; }
                 .note-view-content code { background: #f1f5f9; padding: 3px 6px; border-radius: 6px; font-family: 'Fira Code', monospace; font-size: 0.9em; color: #0ea5e9; }
                 .note-view-content pre { background: #0f172a; color: #f8fafc; padding: 16px; border-radius: 10px; overflow-x: auto; margin: 16px 0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
                 .note-view-content pre code { background: transparent; padding: 0; color: inherit; font-size: 0.9em; }
@@ -395,6 +396,7 @@ export default function NotesPage() {
                                             placeholder="Start writing something brilliant..."
                                             hideToolbar
                                             onEditorReady={handleCreateEditorReady}
+                                            backgroundColor={newColor}
                                         />
                                     </div>
                                 </div>
@@ -738,6 +740,8 @@ export default function NotesPage() {
                                                     placeholder="Write your thoughts..."
                                                     hideToolbar
                                                     onEditorReady={handleEditorReady}
+                                                    backgroundColor={selected.color}
+                                                    noteId={selected.id}
                                                 />
                                             </>
                                         ) : (

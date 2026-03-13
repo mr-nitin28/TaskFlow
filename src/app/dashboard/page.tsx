@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo } from "react";
 import {
     CheckSquare, FileText, Clock, TrendingUp, Plus, ArrowRight,
     Sparkles, Zap, Bell, Calendar as CalendarIcon,
-    Circle, CheckCircle2, AlertTriangle, Flame
+    Circle, CheckCircle2, AlertTriangle, Flame, Lightbulb
 } from "lucide-react";
 import { format, isToday, isBefore, isAfter, startOfDay } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
@@ -15,20 +15,15 @@ import { useIsMobile, useIsTablet } from "@/hooks/useMediaQuery";
 import { Task, Note } from "@/types";
 import { useData } from "@/context/DataContext";
 import { useRouter } from "next/navigation";
+import "./dashboard.css";
 
-
-const cardBase: React.CSSProperties = {
-    background: "#ffffff", borderRadius: 16,
-    boxShadow: "0 1px 4px rgba(0,0,0,0.04), 0 4px 14px rgba(0,0,0,0.03)",
-};
-
+// ── Helpers ────────────────────────────────────────────
 const priorityConfig: Record<string, { label: string; color: string; bg: string }> = {
     low: { label: "Low", color: "#22c55e", bg: "#f0fdf4" },
     medium: { label: "Medium", color: "#f59e0b", bg: "#fffbeb" },
     high: { label: "High", color: "#ef4444", bg: "#fef2f2" },
 };
 
-// Map note background color → accent color for left border
 function getNoteAccent(color: string): string {
     const map: Record<string, string> = {
         "#ffffff": "#cbd5e1", "#fef3c7": "#f59e0b", "#dbeafe": "#3b82f6",
@@ -37,7 +32,6 @@ function getNoteAccent(color: string): string {
     return map[color] || "#a855f7";
 }
 
-// Extract plain-text preview from note content (JSON or HTML)
 function parseNotePreview(content: string): string {
     if (!content) return "";
     try {
@@ -49,8 +43,33 @@ function parseNotePreview(content: string): string {
     return content.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim().slice(0, 120);
 }
 
-// Priority sort helper (high → medium → low)
 const PRI_ORDER: Record<string, number> = { high: 0, medium: 1, low: 2 };
+
+// Motivational quotes
+const QUOTES = [
+    { text: "The secret of getting ahead is getting started.", author: "Mark Twain" },
+    { text: "Focus on being productive instead of busy.", author: "Tim Ferriss" },
+    { text: "Small steps every day lead to big results.", author: "Anonymous" },
+    { text: "Don't watch the clock; do what it does. Keep going.", author: "Sam Levenson" },
+    { text: "Productivity is never an accident. It is always the result of commitment.", author: "Paul J. Meyer" },
+    { text: "Action is the foundational key to all success.", author: "Pablo Picasso" },
+];
+
+// ── Framer Motion Variants ─────────────────────────────
+const containerVariants = {
+    hidden: {},
+    show: { transition: { staggerChildren: 0.08 } },
+};
+
+const cardVariants = {
+    hidden: { opacity: 0, y: 20 },
+    show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.4, 0, 0.2, 1] as const } },
+};
+
+const listItemVariants = {
+    hidden: { opacity: 0, x: -12 },
+    show: { opacity: 1, x: 0, transition: { duration: 0.35, ease: "easeOut" as const } },
+};
 
 export default function DashboardPage() {
     const { user } = useAuth();
@@ -58,6 +77,12 @@ export default function DashboardPage() {
     const isMobile = useIsMobile();
     const isTablet = useIsTablet();
     const { tasks, notes, loading, setTasks, saveTasksToLocal } = useData();
+
+    // Pick today's motivational quote (stable per day)
+    const dailyQuote = useMemo(() => {
+        const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000);
+        return QUOTES[dayOfYear % QUOTES.length];
+    }, []);
 
     // Stats
     const stats = {
@@ -67,13 +92,13 @@ export default function DashboardPage() {
         notes: notes.length,
     };
 
+    const completionPct = stats.tasks > 0 ? Math.round((stats.done / stats.tasks) * 100) : 0;
+
     // Quick-complete a task from the dashboard
     const quickComplete = async (taskId: string) => {
-        // Find task
         const task = tasks.find((t) => t.id === taskId);
         if (!task) return;
 
-        // Optimistic update
         setTasks(tasks.map((t) => t.id === taskId ? { ...t, status: "done" } : t));
 
         if (user) {
@@ -89,298 +114,295 @@ export default function DashboardPage() {
     const activeTasks = tasks.filter((t: Task) => t.status !== "done");
     const shownIds = new Set<string>();
 
-    // 1. Overdue – due date < today, sorted by priority then oldest first
     const overdueTasks = activeTasks
         .filter((t: Task) => t.dueDate && isBefore(startOfDay(new Date(`${t.dueDate} T00:00:00`)), today))
         .sort((a: Task, b: Task) => (PRI_ORDER[a.priority] ?? 1) - (PRI_ORDER[b.priority] ?? 1) || new Date(a.dueDate!).getTime() - new Date(b.dueDate!).getTime());
     overdueTasks.forEach((t: Task) => shownIds.add(t.id));
 
-    // 2. Due Today – sorted by priority then time
     const todayTasks = activeTasks
         .filter((t: Task) => !shownIds.has(t.id) && t.dueDate && isToday(new Date(`${t.dueDate} T00:00:00`)))
         .sort((a: Task, b: Task) => (PRI_ORDER[a.priority] ?? 1) - (PRI_ORDER[b.priority] ?? 1));
     todayTasks.forEach((t: Task) => shownIds.add(t.id));
 
-    // 3. High Priority – not yet shown, max 3
     const highPriorityTasks = activeTasks
         .filter((t: Task) => !shownIds.has(t.id) && t.priority === "high")
         .slice(0, 3);
     highPriorityTasks.forEach((t: Task) => shownIds.add(t.id));
 
-    // 4. In Progress – not yet shown, max 3
     const inProgressTasks = activeTasks
         .filter((t: Task) => !shownIds.has(t.id) && t.status === "in-progress")
         .slice(0, 3);
     inProgressTasks.forEach((t: Task) => shownIds.add(t.id));
 
-    // 5. Upcoming – future due date, not yet shown, max 5
     const upcomingTasks = activeTasks
         .filter((t: Task) => !shownIds.has(t.id) && t.dueDate && isAfter(startOfDay(new Date(`${t.dueDate} T00:00:00`)), today))
         .sort((a: Task, b: Task) => new Date(a.dueDate!).getTime() - new Date(b.dueDate!).getTime())
         .slice(0, 5);
 
-    // Recent notes (max 5)
     const recentNotes = notes.slice(0, 5);
-
     const hasTaskContent = overdueTasks.length + todayTasks.length + highPriorityTasks.length + inProgressTasks.length + upcomingTasks.length > 0;
 
-    // ── Greeting ──────────────────────────────────────────
+    // Greeting
     const hour = new Date().getHours();
     const greeting = hour < 12 ? "Good Morning" : hour < 18 ? "Good Afternoon" : "Good Evening";
 
-    const statCards = [
-        { icon: CheckSquare, label: "Total Tasks", value: stats.tasks, color: "#4f6ef7", bg: "linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%)", iconBg: "linear-gradient(135deg, #4f6ef7 0%, #6366f1 100%)" },
-        { icon: Clock, label: "In Progress", value: stats.progress, color: "#f59e0b", bg: "linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)", iconBg: "linear-gradient(135deg, #f59e0b 0%, #f97316 100%)" },
-        { icon: TrendingUp, label: "Completed", value: stats.done, color: "#22c55e", bg: "linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)", iconBg: "linear-gradient(135deg, #22c55e 0%, #16a34a 100%)" },
-        { icon: FileText, label: "Notes", value: stats.notes, color: "#a855f7", bg: "linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%)", iconBg: "linear-gradient(135deg, #a855f7 0%, #9333ea 100%)" },
-    ];
-
     // ── Render helpers ────────────────────────────────────
-    // Render a single task row in the roadmap
     const renderTaskItem = (task: any, accentColor: string, subtitle: string) => {
         const pi = priorityConfig[task.priority] || priorityConfig.medium;
         return (
             <motion.div
                 key={task.id}
-                initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, x: -20, height: 0 }}
-                layout
-                style={{
-                    padding: "12px 16px", background: "#fff", borderRadius: 10,
-                    borderTop: "1px solid #f3f4f6", borderRight: "1px solid #f3f4f6",
-                    borderBottom: "1px solid #f3f4f6", borderLeft: `3px solid ${accentColor} `,
-                    display: "flex", alignItems: "center", gap: 10,
-                    transition: "box-shadow 200ms ease",
-                }}
+                variants={listItemVariants}
+                className="task-item"
+                style={{ borderLeft: `3px solid ${accentColor}` }}
             >
-                {/* Quick complete button */}
-                <div
+                <button
                     onClick={(e) => { e.preventDefault(); quickComplete(task.id); }}
-                    style={{ cursor: "pointer", flexShrink: 0, display: "flex", alignItems: "center" }}
+                    className="task-check-btn"
                     title="Mark as done"
+                    aria-label={`Complete task: ${task.title}`}
                 >
                     <Circle size={18} color={accentColor} />
-                </div>
+                </button>
 
-                {/* Content */}
                 <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 600, fontSize: 14, color: "#1e2330", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {task.title}
-                    </div>
-                    <div style={{ fontSize: 12, color: "#8b919e", marginTop: 2, display: "flex", alignItems: "center", gap: 6 }}>
-                        {subtitle}
-                    </div>
+                    <div className="task-title">{task.title}</div>
+                    <div className="task-subtitle">{subtitle}</div>
                 </div>
 
-                {/* Priority badge */}
-                <span style={{
-                    padding: "2px 8px", borderRadius: 6, fontSize: 10, fontWeight: 700,
-                    background: pi.bg, color: pi.color, border: `1px solid ${pi.color} 20`,
-                    whiteSpace: "nowrap", flexShrink: 0,
-                }}>{pi.label}</span>
+                <span
+                    className="task-priority-badge"
+                    style={{
+                        background: pi.bg,
+                        color: pi.color,
+                        border: `1px solid ${pi.color}20`,
+                    }}
+                >
+                    {pi.label}
+                </span>
 
-                {/* Arrow link */}
-                <Link href="/dashboard/tasks" style={{ color: "#c8ccd8", flexShrink: 0, display: "flex" }}>
+                <Link href="/dashboard/tasks" className="task-arrow" aria-label="Go to tasks">
                     <ArrowRight size={15} />
                 </Link>
             </motion.div>
         );
     };
 
-    // Section header inside the roadmap
     const renderSectionHeader = (icon: React.ReactNode, label: string, count: number, color: string) => (
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, marginTop: 4 }}>
-            <div style={{
-                width: 24, height: 24, borderRadius: 7, display: "flex", alignItems: "center", justifyContent: "center",
-                background: `${color} 18`,
-            }}>
+        <div className="task-section-header">
+            <div className="task-section-icon" style={{ background: `${color}18` }}>
                 {icon}
             </div>
-            <span style={{ fontSize: 13, fontWeight: 700, color, letterSpacing: "-0.01em" }}>{label}</span>
-            <span style={{ fontSize: 11, fontWeight: 700, color: "#9ca3af", background: "#f3f4f6", padding: "1px 7px", borderRadius: 6 }}>{count}</span>
+            <span className="task-section-label" style={{ color }}>{label}</span>
+            <span className="task-section-count">{count}</span>
         </div>
     );
 
+    // Progress ring calculations
+    const circumference = 2 * Math.PI * 40; // radius = 40
+    const strokeOffset = circumference - (completionPct / 100) * circumference;
+
     return (
-        <div style={{ maxWidth: 1080, margin: "0 auto", width: "100%" }}>
+        <div className="dash-container">
+
             {/* ── Notification Banner ────────────────────── */}
             <AnimatePresence>
                 {(overdueTasks.length > 0 || todayTasks.length > 0) && (
-                    <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} layout style={{
-                        ...cardBase, border: "1.5px solid transparent", padding: "16px 20px", marginBottom: 20,
-                        background: overdueTasks.length > 0 ? "linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%)" : "linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)",
-                        borderColor: overdueTasks.length > 0 ? "#fca5a5" : "#bfdbfe",
-                        display: "flex", alignItems: "center", gap: 14,
-                    }}>
-                        <div style={{
-                            width: 40, height: 40, borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center",
-                            background: overdueTasks.length > 0 ? "#ef4444" : "#3b82f6",
-                            boxShadow: `0 4px 14px ${overdueTasks.length > 0 ? "rgba(239,68,68,0.3)" : "rgba(59,130,246,0.3)"} `,
-                        }}>
-                            <Bell size={18} color="#fff" />
+                    <motion.div
+                        initial={{ opacity: 0, y: -20, scale: 0.97 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.95 }}
+                        layout
+                        className={`notif-banner ${overdueTasks.length > 0 ? "notif-banner--overdue" : "notif-banner--today"}`}
+                    >
+                        <div className={`notif-icon ${overdueTasks.length > 0 ? "notif-icon--overdue" : "notif-icon--today"}`}>
+                            <Bell size={19} color="#fff" />
                         </div>
                         <div>
-                            <div style={{ fontWeight: 800, fontSize: 16, color: overdueTasks.length > 0 ? "#991b1b" : "#1e40af" }}>
+                            <div className={`notif-title ${overdueTasks.length > 0 ? "notif-title--overdue" : "notif-title--today"}`}>
                                 {overdueTasks.length > 0
-                                    ? `You have ${overdueTasks.length} overdue task${overdueTasks.length > 1 ? "s" : ""} !`
+                                    ? `You have ${overdueTasks.length} overdue task${overdueTasks.length > 1 ? "s" : ""}!`
                                     : `You have ${todayTasks.length} task${todayTasks.length > 1 ? "s" : ""} due today.`}
                             </div>
-                            <div style={{ fontSize: 13, color: overdueTasks.length > 0 ? "#b91c1c" : "#1d4ed8", marginTop: 2 }}>
+                            <div className={`notif-sub ${overdueTasks.length > 0 ? "notif-sub--overdue" : "notif-sub--today"}`}>
                                 {overdueTasks.length > 0 && todayTasks.length > 0
-                                    ? `Plus ${todayTasks.length} due today.Let's get to work!`
+                                    ? `Plus ${todayTasks.length} due today. Let's get to work!`
                                     : "Stay on top of your schedule."}
-                            </div >
-                        </div >
-                    </motion.div >
+                            </div>
+                        </div>
+                    </motion.div>
                 )}
-            </AnimatePresence >
+            </AnimatePresence>
 
             {/* ── Greeting ────────────────────────────────── */}
-            < div style={{ marginBottom: isMobile ? 20 : 28 }}>
-                <h1 style={{ fontSize: isMobile ? 22 : 30, fontWeight: 800, color: "#1e2330", letterSpacing: "-0.02em", lineHeight: 1.3 }}>
+            <div className="greeting-section">
+                <h1 className="greeting-title">
                     {greeting},&nbsp;
                     <span className="gradient-text">{user ? user.user_metadata?.display_name || "there" : "Guest"}!</span>
                 </h1>
-                <p style={{ fontSize: isMobile ? 13 : 15, color: "#6b7280", marginTop: 6 }}>
+                <p className="greeting-sub">
                     {user ? "Here's your productivity overview for today." : "Start working right away — sign up anytime to save your data."}
                 </p>
-            </div >
+            </div>
 
             {/* ── Guest Banner ────────────────────────────── */}
-            {
-                !user && (
-                    <div style={{
-                        ...cardBase, border: "1.5px solid #d8d5f0",
-                        padding: isMobile ? "16px" : "18px 24px", marginBottom: isMobile ? 20 : 28,
-                        background: "linear-gradient(135deg, #eef2ff 0%, #f3eeff 100%)",
-                        display: "flex", alignItems: isMobile ? "flex-start" : "center",
-                        justifyContent: "space-between",
-                        flexWrap: "wrap", gap: 14,
-                        flexDirection: isMobile ? "column" : "row",
-                    }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                            <div style={{
-                                width: 44, height: 44, borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center",
-                                background: "linear-gradient(135deg, #4f6ef7, #a855f7)", boxShadow: "0 4px 14px rgba(79,110,247,0.3)",
-                            }}>
-                                <Zap size={20} color="#fff" />
-                            </div>
-                            <div>
-                                <p style={{ fontWeight: 700, fontSize: 15, color: "#1e2330" }}>Welcome to TaskFlow!</p>
-                                <p style={{ fontSize: 13, color: "#6b7280", marginTop: 2 }}>Your data is stored locally. Create an account to sync everywhere.</p>
-                            </div>
+            {!user && (
+                <div className="guest-banner">
+                    <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                        <div className="guest-banner-icon">
+                            <Zap size={21} color="#fff" />
                         </div>
-                        <Link href="/signup" style={{
-                            display: "inline-flex", alignItems: "center", gap: 7, padding: "11px 24px", borderRadius: 12,
-                            fontWeight: 700, fontSize: 14, color: "#fff", textDecoration: "none",
-                            background: "linear-gradient(135deg, #4f6ef7 0%, #6366f1 100%)",
-                            boxShadow: "0 4px 14px rgba(79,110,247,0.35)",
-                        }}>
-                            Create Free Account <ArrowRight size={15} />
-                        </Link>
+                        <div>
+                            <p style={{ fontWeight: 700, fontSize: 15, color: "#1e2330" }}>Welcome to TaskFlow!</p>
+                            <p style={{ fontSize: 13, color: "#6b7280", marginTop: 2 }}>Your data is stored locally. Create an account to sync everywhere.</p>
+                        </div>
                     </div>
-                )
-            }
+                    <Link href="/signup" className="guest-banner-cta">
+                        Create Free Account <ArrowRight size={15} />
+                    </Link>
+                </div>
+            )}
+
+            {/* ── Productivity Progress Ring ─────────────── */}
+            {stats.tasks > 0 && (
+                <div className="progress-ring-container">
+                    <svg className="progress-ring-svg" viewBox="0 0 100 100">
+                        <defs>
+                            <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stopColor="#4f6ef7" />
+                                <stop offset="100%" stopColor="#06b6d4" />
+                            </linearGradient>
+                        </defs>
+                        <circle className="progress-ring-bg" cx="50" cy="50" r="40" />
+                        <circle
+                            className="progress-ring-fg"
+                            cx="50" cy="50" r="40"
+                            strokeDasharray={circumference}
+                            strokeDashoffset={strokeOffset}
+                        />
+                        <text className="progress-ring-text" x="50" y="50" textAnchor="middle" dominantBaseline="central">
+                            {completionPct}%
+                        </text>
+                    </svg>
+                    <div className="progress-info">
+                        <div className="progress-label">Completion Rate</div>
+                        <div className="progress-detail">
+                            {stats.done} of {stats.tasks} tasks completed · {stats.progress} in progress
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* ── Stats Grid ─────────────────────────────── */}
-            <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, 1fr)" : isTablet ? "repeat(2, 1fr)" : "repeat(4, 1fr)", gap: isMobile ? 10 : 16, marginBottom: isMobile ? 24 : 32 }}>
-                {statCards.map(c => (
-                    <div key={c.label} style={{
-                        ...cardBase, border: `1.5px solid ${c.color}20`, padding: isMobile ? "16px 14px" : "22px 20px", background: c.bg,
-                        transition: "transform 200ms ease, box-shadow 200ms ease",
-                    }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+            <motion.div
+                className="stats-grid"
+                variants={containerVariants}
+                initial="hidden"
+                animate="show"
+            >
+                {[
+                    { icon: CheckSquare, label: "Total Tasks", value: stats.tasks, theme: "tasks" },
+                    { icon: Clock, label: "In Progress", value: stats.progress, theme: "progress" },
+                    { icon: TrendingUp, label: "Completed", value: stats.done, theme: "done" },
+                    { icon: FileText, label: "Notes", value: stats.notes, theme: "notes" },
+                ].map((c) => (
+                    <motion.div
+                        key={c.label}
+                        variants={cardVariants}
+                        className={`stat-card stat-card--${c.theme}`}
+                    >
+                        <div className="stat-card-inner">
                             <div>
-                                <div style={{ fontSize: isMobile ? 10 : 11, fontWeight: 700, color: "#8b919e", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: isMobile ? 6 : 8 }}>{c.label}</div>
-                                <div style={{ fontSize: isMobile ? 26 : 36, fontWeight: 800, color: "#1e2330", lineHeight: 1, letterSpacing: "-0.02em" }}>{c.value}</div>
+                                <div className="stat-label">{c.label}</div>
+                                <div className="stat-value">{c.value}</div>
                             </div>
-                            <div style={{
-                                width: isMobile ? 36 : 46, height: isMobile ? 36 : 46, borderRadius: isMobile ? 10 : 14, background: c.iconBg,
-                                display: "flex", alignItems: "center", justifyContent: "center",
-                                boxShadow: `0 4px 14px ${c.color}40`,
-                            }}>
-                                <c.icon size={isMobile ? 17 : 22} color="#fff" />
+                            <div className="stat-icon-box">
+                                <c.icon size={isMobile ? 18 : 22} color="#fff" />
                             </div>
                         </div>
-                    </div>
+                    </motion.div>
                 ))}
-            </div>
+            </motion.div>
 
             {/* ── Quick Actions ───────────────────────────── */}
-            <div style={{ marginBottom: isMobile ? 24 : 32 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 18 }}>
-                    <div style={{
-                        width: 32, height: 32, borderRadius: 9, display: "flex", alignItems: "center", justifyContent: "center",
-                        background: "linear-gradient(135deg, #4f6ef7 0%, #6366f1 100%)",
-                    }}>
-                        <Sparkles size={16} color="#fff" />
+            <motion.div
+                style={{ marginBottom: isMobile ? 24 : 32 }}
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.35, duration: 0.45 }}
+            >
+                <div className="section-header">
+                    <div className="section-header-icon" style={{ background: "linear-gradient(135deg, #4f6ef7, #6366f1)" }}>
+                        <Sparkles size={17} color="#fff" />
                     </div>
-                    <h2 style={{ fontSize: 18, fontWeight: 800, color: "#1e2330", letterSpacing: "-0.01em" }}>Quick Actions</h2>
+                    <h2 className="section-header-title">Quick Actions</h2>
                 </div>
-                <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: isMobile ? 10 : 16 }}>
-                    {[
-                        { icon: Plus, label: "New Task", desc: "Create and track a new task", href: "/dashboard/tasks", color: "#4f6ef7", iconBg: "linear-gradient(135deg, #4f6ef7 0%, #6366f1 100%)" },
-                        { icon: FileText, label: "New Note", desc: "Write a quick note or idea", href: "/dashboard/notes", color: "#a855f7", iconBg: "linear-gradient(135deg, #a855f7 0%, #9333ea 100%)" },
-                    ].map(a => (
-                        <Link key={a.label} href={a.href} style={{ textDecoration: "none" }}>
-                            <div style={{
-                                ...cardBase, border: "1.5px solid #e5e7ee", padding: "20px 22px",
-                                display: "flex", alignItems: "center", gap: 16,
-                                cursor: "pointer", transition: "all 200ms ease",
-                            }}>
-                                <div style={{
-                                    width: 50, height: 50, borderRadius: 14, background: a.iconBg, flexShrink: 0,
-                                    display: "flex", alignItems: "center", justifyContent: "center",
-                                    boxShadow: `0 4px 14px ${a.color}30`,
-                                }}>
-                                    <a.icon size={22} color="#fff" />
-                                </div>
-                                <div style={{ flex: 1, minWidth: 0 }}>
-                                    <div style={{ fontWeight: 700, fontSize: 16, color: "#1e2330" }}>{a.label}</div>
-                                    <div style={{ fontSize: 13, color: "#8b919e", marginTop: 3 }}>{a.desc}</div>
-                                </div>
-                                <ArrowRight size={18} color="#c8ccd8" />
+                <div className="qa-grid">
+                    <Link href="/dashboard/tasks" style={{ textDecoration: "none" }}>
+                        <div className="qa-card qa-card--task">
+                            <div className="qa-icon-box qa-icon-box--task">
+                                <Plus size={22} color="#fff" />
                             </div>
-                        </Link>
-                    ))}
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                                <div className="qa-title">New Task</div>
+                                <div className="qa-desc">Create and track a new task</div>
+                            </div>
+                            <ArrowRight size={18} className="qa-arrow" />
+                        </div>
+                    </Link>
+                    <Link href="/dashboard/notes" style={{ textDecoration: "none" }}>
+                        <div className="qa-card qa-card--note">
+                            <div className="qa-icon-box qa-icon-box--note">
+                                <FileText size={22} color="#fff" />
+                            </div>
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                                <div className="qa-title">New Note</div>
+                                <div className="qa-desc">Write a quick note or idea</div>
+                            </div>
+                            <ArrowRight size={18} className="qa-arrow" />
+                        </div>
+                    </Link>
                 </div>
-            </div>
+            </motion.div>
 
             {/* ── Roadmap: two-column grid ────────────────── */}
-            <div style={{ display: "grid", gridTemplateColumns: isTablet ? "1fr" : "1fr 1fr", gap: isMobile ? 16 : 20, alignItems: "start" }}>
+            <div className="roadmap-grid">
 
                 {/* ── Left: Task Focus ────────────────────── */}
-                <div style={{ ...cardBase, border: "1.5px solid #e5e7ee", padding: "24px 22px", overflow: "hidden" }}>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
-                            <div style={{
-                                width: 32, height: 32, borderRadius: 9, display: "flex", alignItems: "center", justifyContent: "center",
-                                background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
-                            }}>
-                                <CalendarIcon size={16} color="#fff" />
+                <motion.div
+                    className="content-card"
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.4, duration: 0.5 }}
+                >
+                    <div className="content-card-header">
+                        <div className="section-header" style={{ marginBottom: 0 }}>
+                            <div className="section-header-icon" style={{ background: "linear-gradient(135deg, #10b981, #059669)" }}>
+                                <CalendarIcon size={17} color="#fff" />
                             </div>
-                            <h2 style={{ fontSize: 17, fontWeight: 800, color: "#1e2330", letterSpacing: "-0.01em" }}>Task Focus</h2>
+                            <h2 className="section-header-title">Task Focus</h2>
                         </div>
-                        <Link href="/dashboard/tasks" style={{ fontSize: 12, fontWeight: 600, color: "#4f6ef7", textDecoration: "none" }}>
-                            View all →
+                        <Link href="/dashboard/tasks" className="content-card-link" style={{ color: "#4f6ef7" }}>
+                            View all <ArrowRight size={13} />
                         </Link>
                     </div>
 
                     {!hasTaskContent ? (
-                        <div style={{ textAlign: "center", padding: "36px 0" }}>
-                            <div style={{
-                                width: 52, height: 52, borderRadius: 14, margin: "0 auto 14px",
-                                background: "#f7f8fb", display: "flex", alignItems: "center", justifyContent: "center",
-                                border: "1.5px solid #e5e7ee",
-                            }}>
-                                <CheckCircle2 size={22} color="#c8ccd8" />
+                        <div className="empty-state">
+                            <div className="empty-state-icon">
+                                <CheckCircle2 size={24} color="#c8ccd8" />
                             </div>
-                            <p style={{ fontSize: 14, fontWeight: 600, color: "#5a6170" }}>All clear!</p>
-                            <p style={{ fontSize: 12, color: "#8b919e", marginTop: 4 }}>No active tasks right now.</p>
+                            <p className="empty-state-title">All clear!</p>
+                            <p className="empty-state-sub">No active tasks right now.</p>
                         </div>
                     ) : (
                         <AnimatePresence>
-                            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                            <motion.div
+                                style={{ display: "flex", flexDirection: "column", gap: 14 }}
+                                variants={containerVariants}
+                                initial="hidden"
+                                animate="show"
+                            >
                                 {/* Overdue */}
                                 {overdueTasks.length > 0 && (
                                     <div>
@@ -455,80 +477,85 @@ export default function DashboardPage() {
                                         </div>
                                     </div>
                                 )}
-                            </div>
+                            </motion.div>
                         </AnimatePresence>
                     )}
-                </div>
+                </motion.div>
 
                 {/* ── Right: Recent Notes ─────────────────── */}
-                <div style={{ ...cardBase, border: "1.5px solid #e5e7ee", padding: "24px 22px", overflow: "hidden" }}>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
-                            <div style={{
-                                width: 32, height: 32, borderRadius: 9, display: "flex", alignItems: "center", justifyContent: "center",
-                                background: "linear-gradient(135deg, #a855f7 0%, #9333ea 100%)",
-                            }}>
-                                <FileText size={16} color="#fff" />
+                <motion.div
+                    className="content-card"
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.5, duration: 0.5 }}
+                >
+                    <div className="content-card-header">
+                        <div className="section-header" style={{ marginBottom: 0 }}>
+                            <div className="section-header-icon" style={{ background: "linear-gradient(135deg, #a855f7, #9333ea)" }}>
+                                <FileText size={17} color="#fff" />
                             </div>
-                            <h2 style={{ fontSize: 17, fontWeight: 800, color: "#1e2330", letterSpacing: "-0.01em" }}>Recent Notes</h2>
+                            <h2 className="section-header-title">Recent Notes</h2>
                         </div>
-                        <Link href="/dashboard/notes" style={{ fontSize: 12, fontWeight: 600, color: "#a855f7", textDecoration: "none" }}>
-                            View all →
+                        <Link href="/dashboard/notes" className="content-card-link" style={{ color: "#a855f7" }}>
+                            View all <ArrowRight size={13} />
                         </Link>
                     </div>
 
                     {recentNotes.length === 0 ? (
-                        <div style={{ textAlign: "center", padding: "36px 0" }}>
-                            <div style={{
-                                width: 52, height: 52, borderRadius: 14, margin: "0 auto 14px",
-                                background: "#f7f8fb", display: "flex", alignItems: "center", justifyContent: "center",
-                                border: "1.5px solid #e5e7ee",
-                            }}>
-                                <FileText size={22} color="#c8ccd8" />
+                        <div className="empty-state">
+                            <div className="empty-state-icon">
+                                <FileText size={24} color="#c8ccd8" />
                             </div>
-                            <p style={{ fontSize: 14, fontWeight: 600, color: "#5a6170" }}>No notes yet</p>
-                            <p style={{ fontSize: 12, color: "#8b919e", marginTop: 4 }}>Capture your first idea!</p>
+                            <p className="empty-state-title">No notes yet</p>
+                            <p className="empty-state-sub">Capture your first idea!</p>
                         </div>
                     ) : (
-                        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        <motion.div
+                            style={{ display: "flex", flexDirection: "column", gap: 8 }}
+                            variants={containerVariants}
+                            initial="hidden"
+                            animate="show"
+                        >
                             {recentNotes.map((note: Note) => {
                                 const preview = parseNotePreview(note.content);
                                 const accent = getNoteAccent(note.color);
                                 return (
-                                    <Link key={note.id} href="/dashboard/notes" style={{ textDecoration: "none" }}>
-                                        <div style={{
-                                            padding: "14px 16px", borderRadius: 10, cursor: "pointer",
-                                            borderTop: "1px solid #f3f4f6", borderRight: "1px solid #f3f4f6",
-                                            borderBottom: "1px solid #f3f4f6", borderLeft: `3px solid ${accent}`,
-                                            background: "#fff",
-                                            transition: "box-shadow 200ms ease, transform 200ms ease",
-                                        }}>
+                                    <motion.div key={note.id} variants={listItemVariants}>
+                                        <Link href="/dashboard/notes" className="note-item" style={{ borderLeft: `3px solid ${accent}` }}>
                                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
-                                                <div style={{ fontWeight: 700, fontSize: 14, color: "#1e2330", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>
-                                                    {note.title}
-                                                </div>
-                                                <ArrowRight size={14} color="#c8ccd8" style={{ flexShrink: 0, marginTop: 2 }} />
+                                                <div className="note-title">{note.title}</div>
+                                                <ArrowRight size={14} className="note-arrow" style={{ marginTop: 2 }} />
                                             </div>
-                                            {preview && (
-                                                <div style={{
-                                                    fontSize: 12, color: "#8b919e", marginTop: 4, lineHeight: 1.5,
-                                                    overflow: "hidden", display: "-webkit-box",
-                                                    WebkitLineClamp: 2, WebkitBoxOrient: "vertical",
-                                                }}>
-                                                    {preview}
-                                                </div>
-                                            )}
-                                            <div style={{ fontSize: 11, color: "#b0b5be", marginTop: 6 }}>
+                                            {preview && <div className="note-preview">{preview}</div>}
+                                            <div className="note-date">
                                                 {note.updatedAt ? format(new Date(note.updatedAt), "MMM d, h:mm a") : ""}
                                             </div>
-                                        </div>
-                                    </Link>
+                                        </Link>
+                                    </motion.div>
                                 );
                             })}
-                        </div>
+                        </motion.div>
                     )}
-                </div>
+                </motion.div>
             </div>
-        </div >
+
+            {/* ── Motivational Quote ─────────────────────── */}
+            <motion.div
+                className="motivation-card"
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.65, duration: 0.5 }}
+            >
+                <div className="motivation-icon">
+                    <Lightbulb size={20} color="#fff" />
+                </div>
+                <div className="motivation-text">
+                    <strong>&ldquo;{dailyQuote.text}&rdquo;</strong>
+                    <span style={{ display: "block", marginTop: 4, fontSize: 12, opacity: 0.75 }}>
+                        — {dailyQuote.author}
+                    </span>
+                </div>
+            </motion.div>
+        </div>
     );
 }

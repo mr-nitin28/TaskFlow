@@ -46,8 +46,26 @@ body {
   background-clip: text;
 }
 
+/* ── Global Utilities ──────────────────────────── */
+::selection {
+  background: rgba(79, 110, 247, 0.15);
+  color: #1e2330;
+}
+
+a {
+  transition: color 0.2s ease;
+}
+
+/* Smooth focus ring */
+:focus-visible {
+  outline: 2px solid #4f6ef7;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 /* ── Responsive overrides ──────────────────────── */
 @media (max-width: 768px) {
+
   /* Hide scrollbar on mobile for cleaner look */
   ::-webkit-scrollbar {
     width: 0;
@@ -55,7 +73,9 @@ body {
   }
 
   /* Ensure inputs don't zoom on iOS */
-  input, select, textarea {
+  input,
+  select,
+  textarea {
     font-size: 16px !important;
   }
 
