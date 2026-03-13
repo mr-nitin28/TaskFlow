@@ -203,9 +203,9 @@ export default function SheetsPage() {
     // Initial setup of default grid columns
     const initialColumns = [
         { key: 'id', name: '#', width: 55, frozen: true, resizable: false },
-        { key: 'col1', name: 'Column 1', minWidth: 150, resizable: true },
-        { key: 'col2', name: 'Column 2', minWidth: 150, resizable: true },
-        { key: 'col3', name: 'Column 3', minWidth: 150, resizable: true }
+        { key: 'col1', name: 'Column 1', minWidth: 120, resizable: true },
+        { key: 'col2', name: 'Column 2', minWidth: 120, resizable: true },
+        { key: 'col3', name: 'Column 3', minWidth: 120, resizable: true }
     ];
 
     const initialRows = [
@@ -241,9 +241,11 @@ export default function SheetsPage() {
     // This is called on every render that needs columns — NOT stored in state
     // to avoid stale closure issues
     const getDisplayColumns = useCallback(() => {
+        // Preserve user-defined insertion order — no alphabetical sort
+        // The 'id' column is always first by convention (set in initialColumns)
         return rawColumns.map((c: any) => ({
             ...c,
-            minWidth: c.key === 'id' ? 55 : (c.minWidth || 150),
+            minWidth: c.key === 'id' ? 55 : (c.minWidth || 120),
             renderEditCell: c.key !== 'id' ? TextEditor : undefined,
             resizable: c.key !== 'id',
             renderHeaderCell: c.key !== 'id' ? () => {
@@ -254,9 +256,12 @@ export default function SheetsPage() {
                             value={editingColumnName}
                             onChange={(e) => setEditingColumnName(e.target.value)}
                             onBlur={() => {
-                                if (editingColumnName.trim()) {
+                                const trimmed = editingColumnName.trim();
+                                // Validate column name: alphanumeric with basic chars, avoid empty
+                                const isValid = trimmed.length > 0 && trimmed.length <= 40 && /^[a-zA-Z0-9\s_\-&()]+$/.test(trimmed);
+                                if (isValid) {
                                     const newCols = rawColumnsRef.current.map(col =>
-                                        col.key === editingColumnKey ? { ...col, name: editingColumnName.trim() } : col
+                                        col.key === editingColumnKey ? { ...col, name: trimmed } : col
                                     );
                                     setRawColumns(newCols);
                                     triggerAutoSave(gridRowsRef.current, newCols);
@@ -379,7 +384,7 @@ export default function SheetsPage() {
     const addColumn = () => {
         const colCount = rawColumns.filter(c => c.key !== 'id').length;
         const newColKey = `col${Date.now()}`;
-        const newCols = [...rawColumns, { key: newColKey, name: `Column ${colCount + 1}`, minWidth: 150, resizable: true }];
+        const newCols = [...rawColumns, { key: newColKey, name: `Column ${colCount + 1}`, minWidth: 120, resizable: true }];
         const newRows = gridRows.map(r => ({ ...r, [newColKey]: '' } as any));
         setRawColumns(newCols);
         setGridRows(newRows);
@@ -392,7 +397,7 @@ export default function SheetsPage() {
         const insertIdx = position === 'left' ? idx : idx + 1;
         const newColKey = `col${Date.now()}`;
         const existingDataCols = rawColumns.filter(c => c.key !== 'id').length;
-        const newCol = { key: newColKey, name: `Column ${existingDataCols + 1}`, minWidth: 150, resizable: true };
+        const newCol = { key: newColKey, name: `Column ${existingDataCols + 1}`, minWidth: 120, resizable: true };
         const newCols = [...rawColumns];
         newCols.splice(insertIdx, 0, newCol);
         const newRows = gridRows.map(r => ({ ...r, [newColKey]: '' }));
@@ -523,11 +528,12 @@ export default function SheetsPage() {
         const row = cell.closest('.rdg-row') as HTMLElement;
         const isHeaderRow = cell.closest('.rdg-header-row');
 
-        // Get column index from aria-colindex
+        // Map aria-colindex to displayed column order (displayColumns matches rawColumns after sort removal)
         const ariaColIdx = cell.getAttribute('aria-colindex');
         const colIdx = ariaColIdx ? parseInt(ariaColIdx, 10) - 1 : -1;
-        const colKey = colIdx >= 0 && colIdx < rawColumns.length ? rawColumns[colIdx].key : undefined;
-        const colName = colIdx >= 0 && colIdx < rawColumns.length ? rawColumns[colIdx].name : undefined;
+        const col = colIdx >= 0 && colIdx < displayColumns.length ? displayColumns[colIdx] : undefined;
+        const colKey = col?.key;
+        const colName = col?.name;
 
         if (isHeaderRow && colKey && colKey !== 'id') {
             e.preventDefault();
@@ -547,7 +553,13 @@ export default function SheetsPage() {
     };
 
     return (
-        <div style={{ maxWidth: (selected && !isMobile && !isExpanded) ? '100%' : (isExpanded ? '100%' : 900), margin: "0 auto", transition: "max-width 0.3s ease", width: "100%", paddingRight: (selected && !isMobile) ? 0 : undefined }}>
+        <div style={{
+            maxWidth: isExpanded ? '100%' : (selected ? '100%' : 900),
+            margin: "0 auto",
+            transition: "max-width 0.3s ease",
+            width: "100%",
+            boxSizing: 'border-box'
+        }}>
             <style>{`
                 @keyframes spin { to { transform: rotate(360deg); } }
                 @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
@@ -564,7 +576,7 @@ export default function SheetsPage() {
                    --rdg-header-background-color: #f8fafc;
                    --rdg-color: #1e293b;
                    box-shadow: none;
-                   overflow: hidden;
+                   /* Let react-data-grid handle its own scroll virtualization */
                 }
                 .rdg-header-row {
                    font-weight: 700;
@@ -597,6 +609,12 @@ export default function SheetsPage() {
                 .rdg-cell[aria-selected="true"] {
                     box-shadow: inset 0 0 0 2px var(--rdg-selection-color);
                     background: rgba(236, 72, 153, 0.03);
+                }
+                
+                /* Smooth touch scroll for the grid */
+                .sheet-grid-container {
+                    -webkit-overflow-scrolling: touch;
+                    overscroll-behavior: contain;
                 }
                 
                 @media (max-width: 768px) {
@@ -794,13 +812,16 @@ export default function SheetsPage() {
                             <div
                                 style={{
                                     ...card, padding: 0, background: selected.color === '#ffffff' ? '#fafbfc' : selected.color,
+                                    maxWidth: "100%",
                                     ...(isMobile ? {
                                         flex: 1, borderRadius: 0, display: "flex",
                                         flexDirection: "column" as const, overflow: "hidden",
+                                        minHeight: 0,
                                     } : isExpanded ? {
                                         flex: 1, display: "flex", flexDirection: "column" as const,
                                         overflow: "hidden", borderRadius: 0,
                                         border: "none", boxShadow: "none",
+                                        minHeight: 0,
                                     } : { display: "flex", flexDirection: "column" as const, maxHeight: "calc(100vh - 80px)", height: "80vh", overflow: "hidden", position: "sticky" as const, top: 0 }),
                                 }}
                                 onClick={isMobile ? (e: React.MouseEvent) => e.stopPropagation() : undefined}
@@ -893,23 +914,33 @@ export default function SheetsPage() {
                                 {/* Content Grid Area */}
                                 <div
                                     style={{
-                                        padding: isMobile ? "14px" : "20px 28px",
+                                        padding: isMobile ? "8px" : "20px 28px",
                                         flex: 1,
                                         overflow: "hidden",
                                         display: "flex",
                                         flexDirection: "column",
+                                        width: "100%",
+                                        minHeight: 0, // Flexbox shrink fix
                                     }}
                                     onContextMenu={handleGridContextMenu}
                                 >
-                                    <div className="sheet-grid-container" style={{ flex: (isExpanded || isMobile) ? 1 : undefined, maxHeight: (isExpanded || isMobile) ? undefined : 740, minHeight: 300 }}>
+                                    <div
+                                        className="sheet-grid-container"
+                                        style={{
+                                            flex: 1,
+                                            minHeight: 200,
+                                            width: "100%",
+                                            overflow: "auto",
+                                        }}
+                                    >
                                         <DataGrid
                                             columns={displayColumns}
                                             rows={gridRows}
                                             onRowsChange={handleRowsChange}
                                             className="rdg-light"
-                                            rowHeight={35}
-                                            headerRowHeight={40}
-                                            style={{ height: '100%', border: "none" }}
+                                            rowHeight={isMobile ? 38 : 35}
+                                            headerRowHeight={isMobile ? 42 : 40}
+                                            style={{ height: '100%', minWidth: isMobile ? rawColumns.length * 120 : undefined, border: "none" }}
                                         />
                                     </div>
                                 </div>

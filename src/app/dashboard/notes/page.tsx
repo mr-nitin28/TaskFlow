@@ -651,13 +651,8 @@ export default function NotesPage() {
                                                 </div>
                                             </div>
                                         ) : (
-                                            /* Normal edit mode: stacked layout */
+                                            /* Normal edit mode: color + toolbar only (title moved inside paper) */
                                             <div style={{ display: "flex", flexDirection: "column", gap: isMobile ? 8 : 10 }}>
-                                                <input
-                                                    style={{ ...inputStyle, fontSize: isMobile ? 18 : 22, fontWeight: 900, padding: isMobile ? "10px 14px" : "10px 16px", background: "rgba(255,255,255,0.9)" }}
-                                                    value={selected.title}
-                                                    onChange={(e) => handleTitleChange(e.target.value)}
-                                                />
                                                 <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 12 : 16, flexWrap: "wrap" }}>
                                                     <label style={{ fontSize: 11, fontWeight: 700, color: "#8b919e", textTransform: "uppercase", letterSpacing: "0.05em", flexShrink: 0 }}>Color</label>
                                                     <div style={{ display: "flex", gap: isMobile ? 6 : 8, flexWrap: "wrap" }}>
@@ -677,7 +672,8 @@ export default function NotesPage() {
                                             </div>
                                         )
                                     ) : (
-                                        !isExpanded && <h2 style={{ fontSize: isMobile ? 20 : 28, fontWeight: 900, color: "#1e2330", lineHeight: 1.3 }}>{selected.title}</h2>
+                                        /* Title moved inside the A4 paper for a cleaner look */
+                                        null
                                     )}
                                 </div>
 
@@ -700,7 +696,7 @@ export default function NotesPage() {
                                         width: "100%",
                                         maxWidth: isExpanded ? Math.round(816 * (zoomLevel / 100)) : 850,
                                         minHeight: isExpanded ? "calc(100vh - 140px)" : "calc(100dvh - 120px)",
-                                        background: "#ffffff",
+                                        background: selected.color === "#ffffff" ? "#ffffff" : selected.color,
                                         borderRadius: isExpanded ? 3 : (isMobile ? 12 : 16),
                                         border: isExpanded ? "1px solid rgba(0,0,0,0.06)" : "1.5px solid #e2e8f0",
                                         boxShadow: isExpanded
@@ -712,28 +708,35 @@ export default function NotesPage() {
                                     }}>
                                         {isEditing ? (
                                             <>
-                                                {/* In expanded edit: show title input inside the paper */}
-                                                {isExpanded && (
-                                                    <div style={{ padding: `${Math.max(24, Math.round(48 * (zoomLevel / 100)))}px ${Math.max(32, Math.round(64 * (zoomLevel / 100)))}px 0` }}>
-                                                        <input
-                                                            style={{
-                                                                width: "100%", fontSize: Math.max(16, Math.round(28 * (zoomLevel / 100))), fontWeight: 900,
-                                                                padding: "0", background: "transparent",
-                                                                borderTop: "none", borderRight: "none", borderLeft: "none",
-                                                                borderBottom: "2px solid transparent",
-                                                                borderRadius: 0, color: "#1e2330",
-                                                                letterSpacing: "-0.02em", lineHeight: 1.3,
-                                                                outline: "none", transition: "border-color 0.2s",
-                                                                fontFamily: "'Inter', system-ui, sans-serif",
-                                                            }}
-                                                            value={selected.title}
-                                                            onChange={(e) => handleTitleChange(e.target.value)}
-                                                            onFocus={(e) => e.target.style.borderBottomColor = "#a855f7"}
-                                                            onBlur={(e) => e.target.style.borderBottomColor = "transparent"}
-                                                            placeholder="Untitled"
-                                                        />
-                                                    </div>
-                                                )}
+                                                {/* Edit mode: title input inside the paper, centered */}
+                                                <div style={{
+                                                    padding: isExpanded
+                                                        ? `${Math.max(24, Math.round(48 * (zoomLevel / 100)))}px ${Math.max(32, Math.round(64 * (zoomLevel / 100)))}px 0`
+                                                        : (isMobile ? "18px 16px 0" : "40px 48px 0"),
+                                                }}>
+                                                    <input
+                                                        style={{
+                                                            width: "100%",
+                                                            fontSize: isExpanded ? Math.max(16, Math.round(28 * (zoomLevel / 100))) : (isMobile ? 22 : 30),
+                                                            fontWeight: 500,
+                                                            padding: "0", background: "transparent",
+                                                            borderTop: "none", borderRight: "none", borderLeft: "none",
+                                                            borderBottom: "2px solid #f1f3f5",
+                                                            borderRadius: 0, color: "#1e2330",
+                                                            letterSpacing: "-0.015em", lineHeight: 1.3,
+                                                            outline: "none", transition: "border-color 0.2s",
+                                                            fontFamily: "'Inter', system-ui, sans-serif",
+                                                            textAlign: "center" as const,
+                                                            paddingBottom: isMobile ? 12 : 20,
+                                                            marginBottom: isMobile ? 4 : 8,
+                                                        }}
+                                                        value={selected.title}
+                                                        onChange={(e) => handleTitleChange(e.target.value)}
+                                                        onFocus={(e) => e.target.style.borderBottomColor = "#a855f7"}
+                                                        onBlur={(e) => e.target.style.borderBottomColor = "#f1f3f5"}
+                                                        placeholder="Untitled"
+                                                    />
+                                                </div>
                                                 <TipTapEditor
                                                     content={parseContent(selected.content).text}
                                                     onChange={handleTextChange}
@@ -749,18 +752,21 @@ export default function NotesPage() {
                                                 padding: isExpanded ? `${Math.max(24, Math.round(48 * (zoomLevel / 100)))}px ${Math.max(32, Math.round(64 * (zoomLevel / 100)))}px` : (isMobile ? "18px 16px" : "40px 48px"),
                                                 transition: isExpanded ? "padding 0.2s ease" : undefined,
                                             }}>
-                                                {/* View mode title inside paper for expanded */}
-                                                {isExpanded && (
-                                                    <h1 style={{
-                                                        fontSize: Math.max(18, Math.round(32 * (zoomLevel / 100))), fontWeight: 900, color: "#1e2330",
-                                                        lineHeight: 1.3, letterSpacing: "-0.02em",
-                                                        marginBottom: Math.max(16, Math.round(32 * (zoomLevel / 100))), paddingBottom: Math.max(10, Math.round(20 * (zoomLevel / 100))),
-                                                        borderBottom: "2px solid #f1f3f5",
-                                                        transition: "font-size 0.2s ease",
-                                                    }}>
-                                                        {selected.title}
-                                                    </h1>
-                                                )}
+                                                {/* View mode title — centered, standard weight for clean professional look */}
+                                                <h1 style={{
+                                                    fontSize: isExpanded ? Math.max(18, Math.round(32 * (zoomLevel / 100))) : (isMobile ? 22 : 30),
+                                                    fontWeight: 500, color: "#1e2330",
+                                                    lineHeight: 1.3, letterSpacing: "-0.015em",
+                                                    textAlign: "center" as const,
+                                                    marginBottom: isExpanded ? Math.max(16, Math.round(32 * (zoomLevel / 100))) : (isMobile ? 16 : 28),
+                                                    paddingBottom: isExpanded ? Math.max(10, Math.round(20 * (zoomLevel / 100))) : (isMobile ? 12 : 20),
+                                                    borderBottom: "2px solid #f1f3f5",
+                                                    transition: "font-size 0.2s ease",
+                                                    fontFamily: "'Inter', system-ui, sans-serif",
+                                                    wordBreak: "break-word" as const,
+                                                }}>
+                                                    {selected.title}
+                                                </h1>
                                                 {parseContent(selected.content).text ? (
                                                     <div
                                                         className="note-view-content"

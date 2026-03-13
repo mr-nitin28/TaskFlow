@@ -10,7 +10,6 @@ import { format } from "date-fns";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/context/AuthContext";
-import { supabase } from "@/lib/supabase";
 import { useData } from "@/context/DataContext";
 import { Task } from "@/types";
 import { useIsMobile, useIsTablet, useIsSmallMobile } from "@/hooks/useMediaQuery";
@@ -169,7 +168,13 @@ export default function TasksPage() {
 
     return (
         <div style={{ maxWidth: (selected && !isMobile) ? 1320 : 920, margin: "0 auto", transition: "max-width 0.3s ease", width: "100%", overflowX: "hidden" }}>
-            <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+            <style>{`
+                @keyframes spin { to { transform: rotate(360deg); } }
+                .task-card .task-delete { opacity: 0; transition: opacity 0.2s ease; }
+                .task-card:hover .task-delete { opacity: 1; }
+                .task-card:hover .task-delete:hover { color: #ef4444 !important; background: #fef2f2 !important; }
+                input:focus, select:focus, textarea:focus { border-color: #4f6ef7 !important; box-shadow: 0 0 0 3px rgba(79,110,247,0.08) !important; }
+            `}</style>
 
             {/* ── Header ───────────────────────────────── */}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: isMobile ? "stretch" : "flex-start", marginBottom: isSmallMobile ? 14 : isMobile ? 20 : 28, flexDirection: isMobile ? "column" : "row", gap: isMobile ? 12 : 0 }}>
@@ -197,13 +202,13 @@ export default function TasksPage() {
                                 <span style={{ fontSize: isSmallMobile ? 10 : 11, fontWeight: 700, color: "#6b7280" }}>Progress</span>
                                 <span style={{ fontSize: isSmallMobile ? 10 : 11, fontWeight: 800, color: progressPercent === 100 ? "#22c55e" : "#4f6ef7" }}>{progressPercent}%</span>
                             </div>
-                            <div style={{ width: "100%", height: 5, background: "#e5e7ee", borderRadius: 3, overflow: "hidden" }}>
+                            <div style={{ width: "100%", height: 6, background: "#e5e7ee", borderRadius: 4, overflow: "hidden" }}>
                                 <motion.div
                                     initial={{ width: 0 }}
                                     animate={{ width: `${progressPercent}%` }}
                                     transition={{ duration: 0.6, ease: "easeOut" }}
                                     style={{
-                                        height: "100%", borderRadius: 3,
+                                        height: "100%", borderRadius: 4,
                                         background: progressPercent === 100 ? "#22c55e" : "linear-gradient(90deg, #4f6ef7, #6366f1)",
                                     }}
                                 />
@@ -249,83 +254,154 @@ export default function TasksPage() {
                         transition={{ duration: 0.3, ease: "easeInOut" }}
                         style={{ overflow: "hidden", marginBottom: 22 }}
                     >
-                        <div style={{ ...cardBase, border: "1.5px solid #e5e7ee", padding: isMobile ? 16 : 24 }}>
-                            <h3 style={{ fontSize: 16, fontWeight: 700, color: "#1e2330", marginBottom: 18, display: "flex", alignItems: "center", gap: 8 }}>
-                                <Sparkles size={18} color="#4f6ef7" /> Create New Task
+                        <div style={{ ...cardBase, border: "1.5px solid #e5e7ee", padding: isMobile ? 18 : 28 }}>
+                            <h3 style={{ fontSize: isMobile ? 16 : 18, fontWeight: 800, color: "#1e2330", marginBottom: isMobile ? 18 : 24, display: "flex", alignItems: "center", gap: 10 }}>
+                                <Sparkles size={isMobile ? 16 : 20} color="#4f6ef7" /> Create New Task
                             </h3>
-                            <form onSubmit={handleSubmit(onSubmitCreate)} style={{ display: "grid", gap: 16 }}>
+                            <form onSubmit={handleSubmit(onSubmitCreate)} style={{ display: "grid", gap: isMobile ? 14 : 18 }}>
+                                {/* Title */}
                                 <div>
-                                    <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#1e2330", marginBottom: 6 }}>Title *</label>
+                                    <label style={labelStyle}>Title *</label>
                                     <input
-                                        style={{ ...inputStyle, borderColor: errors.title ? "#ef4444" : "#e5e7ee" }}
+                                        style={{
+                                            ...inputStyle,
+                                            fontSize: isMobile ? 15 : 16, fontWeight: 600,
+                                            padding: isMobile ? "12px 14px" : "13px 16px",
+                                            borderColor: errors.title ? "#ef4444" : "#e5e7ee",
+                                        }}
                                         placeholder="What needs to be done?"
                                         {...register("title")}
                                         autoFocus
                                     />
                                     {errors.title && <span style={{ fontSize: 11, color: "#ef4444", marginTop: 4, display: "block" }}>{errors.title.message}</span>}
                                 </div>
+
+                                {/* Due Date & Time */}
                                 <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 14 }}>
                                     <div>
-                                        <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#1e2330", marginBottom: 6 }}>Due Date</label>
+                                        <label style={labelStyle}>Due Date</label>
                                         <div style={{ position: "relative" }}>
-                                            <Calendar size={15} style={{ position: "absolute", left: 13, top: "50%", transform: "translateY(-50%)", color: "#8b919e" }} />
-                                            <input type="date" style={{ ...inputStyle, paddingLeft: 38 }} {...register("dueDate")} />
+                                            <Calendar size={15} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "#8b919e", pointerEvents: "none" }} />
+                                            <input
+                                                type="date"
+                                                style={{ ...inputStyle, paddingLeft: 40 }}
+                                                {...register("dueDate")}
+                                            />
                                         </div>
                                     </div>
                                     <div>
-                                        <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#1e2330", marginBottom: 6 }}>Due Time</label>
+                                        <label style={labelStyle}>Due Time</label>
                                         <div style={{ position: "relative" }}>
-                                            <Clock size={15} style={{ position: "absolute", left: 13, top: "50%", transform: "translateY(-50%)", color: "#8b919e" }} />
-                                            <input type="time" style={{ ...inputStyle, paddingLeft: 38 }} {...register("dueTime")} />
+                                            <Clock size={15} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "#8b919e", pointerEvents: "none" }} />
+                                            <input
+                                                type="time"
+                                                style={{ ...inputStyle, paddingLeft: 40 }}
+                                                {...register("dueTime")}
+                                            />
                                         </div>
                                     </div>
                                 </div>
+
+                                {/* Recurrence — shown when due date is set */}
                                 {watchDueDate && (
                                     <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} style={{ overflow: "hidden" }}>
                                         <div>
-                                            <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#1e2330", marginBottom: 6 }}>Recurrence</label>
+                                            <label style={labelStyle}>Recurrence</label>
                                             <div style={{ position: "relative" }}>
-                                                <Repeat size={15} style={{ position: "absolute", left: 13, top: "50%", transform: "translateY(-50%)", color: "#8b919e" }} />
-                                                <select style={{ ...inputStyle, paddingLeft: 38, cursor: "pointer", appearance: "none" }} {...register("recurrence")}>
+                                                <Repeat size={15} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "#8b919e", pointerEvents: "none" }} />
+                                                <select
+                                                    style={{ ...inputStyle, paddingLeft: 40, cursor: "pointer", appearance: "none" as const }}
+                                                    {...register("recurrence")}
+                                                >
                                                     <option value="none">Does not repeat</option>
                                                     <option value="daily">Daily</option>
                                                     <option value="weekdays">Weekdays (Mon-Fri)</option>
                                                     <option value="weekly">Weekly</option>
                                                 </select>
+                                                <ArrowUpDown size={13} style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", color: "#b0b5c0", pointerEvents: "none" }} />
                                             </div>
                                         </div>
                                     </motion.div>
                                 )}
+
+                                {/* Priority & Status */}
                                 <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 14 }}>
                                     <div>
-                                        <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#1e2330", marginBottom: 6 }}>Priority</label>
-                                        <select style={{ ...inputStyle, cursor: "pointer", appearance: "none" }} {...register("priority")}>
-                                            <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
-                                        </select>
+                                        <label style={labelStyle}>Priority</label>
+                                        <div style={{ position: "relative" }}>
+                                            <select
+                                                style={{ ...inputStyle, cursor: "pointer", appearance: "none" as const }}
+                                                {...register("priority")}
+                                            >
+                                                <option value="low">🟢 Low</option>
+                                                <option value="medium">🟡 Medium</option>
+                                                <option value="high">🔴 High</option>
+                                            </select>
+                                            <ArrowUpDown size={13} style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", color: "#b0b5c0", pointerEvents: "none" }} />
+                                        </div>
                                     </div>
                                     <div>
-                                        <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#1e2330", marginBottom: 6 }}>Status</label>
-                                        <select style={{ ...inputStyle, cursor: "pointer", appearance: "none" }} {...register("status")}>
-                                            <option value="todo">To Do</option><option value="in-progress">In Progress</option><option value="done">Done</option>
-                                        </select>
+                                        <label style={labelStyle}>Status</label>
+                                        <div style={{ position: "relative" }}>
+                                            <select
+                                                style={{ ...inputStyle, cursor: "pointer", appearance: "none" as const }}
+                                                {...register("status")}
+                                            >
+                                                <option value="todo">⭕ To Do</option>
+                                                <option value="in-progress">🕐 In Progress</option>
+                                                <option value="done">✅ Done</option>
+                                            </select>
+                                            <ArrowUpDown size={13} style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", color: "#b0b5c0", pointerEvents: "none" }} />
+                                        </div>
                                     </div>
                                 </div>
+
+                                {/* Description */}
                                 <div>
-                                    <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#1e2330", marginBottom: 6 }}>Description</label>
-                                    <textarea style={{ ...inputStyle, minHeight: 80, resize: "vertical", lineHeight: 1.6 }} placeholder="Add details..." {...register("description")} />
+                                    <label style={labelStyle}>Description</label>
+                                    <textarea
+                                        style={{
+                                            ...inputStyle,
+                                            minHeight: isMobile ? 80 : 100,
+                                            resize: "vertical" as const,
+                                            lineHeight: 1.7,
+                                        }}
+                                        placeholder="Add details, context, or notes..."
+                                        {...register("description")}
+                                    />
                                 </div>
-                                <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", paddingTop: 4 }}>
-                                    <button type="button" onClick={() => setShowForm(false)} style={{
-                                        padding: "10px 18px", borderRadius: 10, border: "1.5px solid #e5e7ee",
-                                        background: "#fff", cursor: "pointer", fontWeight: 600, fontSize: 13,
-                                        color: "#5a6170", fontFamily: "'Inter', sans-serif",
-                                    }}>Cancel</button>
-                                    <button type="submit" disabled={saving} style={{
-                                        padding: "10px 20px", borderRadius: 10, border: "none", cursor: "pointer",
-                                        fontWeight: 700, fontSize: 13, background: "linear-gradient(135deg, #4f6ef7, #6366f1)",
-                                        color: "#fff", boxShadow: "0 3px 10px rgba(79,110,247,0.3)",
-                                        opacity: saving ? 0.6 : 1, fontFamily: "'Inter', sans-serif",
-                                    }}>
+
+                                {/* Actions */}
+                                <div style={{ display: "flex", gap: 10, justifyContent: isMobile ? "stretch" : "flex-end", paddingTop: 8, borderTop: "1px solid #f3f4f6", flexDirection: isMobile ? "column-reverse" : "row" }}>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowForm(false)}
+                                        style={{
+                                            padding: "11px 22px", borderRadius: 12,
+                                            border: "1.5px solid #e5e7ee", background: "#ffffff",
+                                            cursor: "pointer", fontWeight: 600, fontSize: 13,
+                                            color: "#5a6170", fontFamily: "'Inter', sans-serif",
+                                            transition: "all 0.2s ease",
+                                            width: isMobile ? "100%" : "auto",
+                                        }}
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        disabled={saving}
+                                        style={{
+                                            padding: "11px 28px", borderRadius: 12,
+                                            border: "none", cursor: saving ? "not-allowed" : "pointer",
+                                            fontWeight: 700, fontSize: 13,
+                                            background: "linear-gradient(135deg, #4f6ef7, #6366f1)",
+                                            color: "#fff", fontFamily: "'Inter', sans-serif",
+                                            boxShadow: "0 4px 14px rgba(79,110,247,0.3)",
+                                            opacity: saving ? 0.6 : 1,
+                                            transition: "all 0.2s ease",
+                                            width: isMobile ? "100%" : "auto",
+                                        }}
+                                    >
                                         {saving ? "Creating..." : "Create Task"}
                                     </button>
                                 </div>
@@ -445,21 +521,22 @@ export default function TasksPage() {
                                     <motion.div
                                         key={task.id}
                                         layout
+                                        className="task-card"
                                         initial={{ opacity: 0, y: 10 }}
                                         animate={{ opacity: 1, y: 0 }}
-                                        whileHover={isMobile ? undefined : { scale: 1.01, boxShadow: "0 6px 24px rgba(0,0,0,0.08)" }}
+                                        whileHover={isMobile ? undefined : { boxShadow: "0 2px 12px rgba(79,110,247,0.08), 0 1px 4px rgba(0,0,0,0.04)" }}
                                         onClick={() => setSelected(task)}
                                         style={{
                                             ...cardBase,
                                             borderTop: `1.5px solid ${isSelected ? "#c4b5fd" : "#e5e7ee"}`,
                                             borderRight: `1.5px solid ${isSelected ? "#c4b5fd" : "#e5e7ee"}`,
                                             borderBottom: `1.5px solid ${isSelected ? "#c4b5fd" : "#e5e7ee"}`,
-                                            borderLeft: `3px solid ${si.color}`,
-                                            padding: isSmallMobile ? "8px 8px" : isMobile ? "10px 10px" : "16px 20px",
-                                            display: "flex", alignItems: "flex-start", gap: isSmallMobile ? 6 : isMobile ? 8 : 14,
+                                            borderLeft: `3.5px solid ${si.color}`,
+                                            padding: isSmallMobile ? "10px 10px" : isMobile ? "12px 14px" : "16px 20px",
+                                            display: "flex", alignItems: "flex-start", gap: isSmallMobile ? 8 : isMobile ? 10 : 14,
                                             cursor: "pointer",
                                             background: isSelected ? "#f8f7ff" : "#ffffff",
-                                            transition: "background 200ms ease, border-color 200ms ease",
+                                            transition: "background 200ms ease, border-color 200ms ease, box-shadow 200ms ease",
                                             width: "100%", boxSizing: "border-box" as const,
                                         }}
                                     >
@@ -521,15 +598,16 @@ export default function TasksPage() {
                                             )}
                                         </div>
 
-                                        {/* Delete - hidden on mobile (accessible from detail panel) */}
+                                        {/* Delete — hidden by default, revealed on card hover (desktop only) */}
                                         {!isMobile && (
                                             <button
+                                                className="task-delete"
                                                 onClick={e => { e.stopPropagation(); handleDelete(task.id); }}
                                                 style={{
                                                     width: 32, height: 32, borderRadius: 8, border: "none", cursor: "pointer",
-                                                    background: "transparent", color: "#d1d5db", display: "flex",
+                                                    background: "transparent", color: "#c8ccd8", display: "flex",
                                                     alignItems: "center", justifyContent: "center", flexShrink: 0,
-                                                    transition: "all 150ms ease",
+                                                    transition: "color 0.15s ease, background 0.15s ease",
                                                 }}
                                                 title="Delete task"
                                             >
