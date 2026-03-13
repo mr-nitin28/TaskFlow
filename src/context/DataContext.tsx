@@ -1,71 +1,32 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
+import React, { createContext, useContext, useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "./AuthContext";
 import { Task, Note, Sheet } from "@/types";
+import useSWR from "swr";
 
 const GUEST_TASKS_KEY = "taskflow_guest_tasks";
 const GUEST_NOTES_KEY = "taskflow_guest_notes";
 const GUEST_SHEETS_KEY = "taskflow_guest_sheets";
 
-function getGuestTasks(): Task[] {
+function getGuestData<T>(key: string): T[] {
     if (typeof window === "undefined") return [];
     try {
-        const tasks = JSON.parse(localStorage.getItem(GUEST_TASKS_KEY) || "[]");
-        return tasks.map((t: any) => ({
-            ...t,
-            createdAt: new Date(t.createdAt),
-            updatedAt: new Date(t.updatedAt),
+        const data = JSON.parse(localStorage.getItem(key) || "[]");
+        return data.map((item: any) => ({
+            ...item,
+            createdAt: new Date(item.createdAt),
+            updatedAt: new Date(item.updatedAt),
         }));
     } catch {
         return [];
     }
 }
 
-function saveGuestTasks(tasks: Task[]) {
+function saveGuestData<T>(key: string, data: T[]) {
     if (typeof window !== "undefined") {
-        localStorage.setItem(GUEST_TASKS_KEY, JSON.stringify(tasks));
-    }
-}
-
-function getGuestNotes(): Note[] {
-    if (typeof window === "undefined") return [];
-    try {
-        const notes = JSON.parse(localStorage.getItem(GUEST_NOTES_KEY) || "[]");
-        return notes.map((n: any) => ({
-            ...n,
-            createdAt: new Date(n.createdAt),
-            updatedAt: new Date(n.updatedAt),
-        }));
-    } catch {
-        return [];
-    }
-}
-
-function saveGuestNotes(notes: Note[]) {
-    if (typeof window !== "undefined") {
-        localStorage.setItem(GUEST_NOTES_KEY, JSON.stringify(notes));
-    }
-}
-
-function getGuestSheets(): Sheet[] {
-    if (typeof window === "undefined") return [];
-    try {
-        const sheets = JSON.parse(localStorage.getItem(GUEST_SHEETS_KEY) || "[]");
-        return sheets.map((s: any) => ({
-            ...s,
-            createdAt: new Date(s.createdAt),
-            updatedAt: new Date(s.updatedAt),
-        }));
-    } catch {
-        return [];
-    }
-}
-
-function saveGuestSheets(sheets: Sheet[]) {
-    if (typeof window !== "undefined") {
-        localStorage.setItem(GUEST_SHEETS_KEY, JSON.stringify(sheets));
+        localStorage.setItem(key, JSON.stringify(data));
     }
 }
 
@@ -74,15 +35,14 @@ interface DataContextType {
     notes: Note[];
     sheets: Sheet[];
     loading: boolean;
-    setTasks: React.Dispatch<React.SetStateAction<Task[]>>;
-    setNotes: React.Dispatch<React.SetStateAction<Note[]>>;
-    setSheets: React.Dispatch<React.SetStateAction<Sheet[]>>;
+    setTasks: (tasks: Task[]) => void;
+    setNotes: (notes: Note[]) => void;
+    setSheets: (sheets: Sheet[]) => void;
     saveTasksToLocal: (tasks: Task[]) => void;
     saveNotesToLocal: (notes: Note[]) => void;
     saveSheetsToLocal: (sheets: Sheet[]) => void;
     refreshData: () => Promise<void>;
 
-    // Mutation helpers
     createTask: (task: Partial<Task>) => Promise<Task | null>;
     updateTask: (id: string, updates: Partial<Task>) => Promise<void>;
     updateTaskOptimistic: (id: string, updates: Partial<Task>) => void;
@@ -105,182 +65,134 @@ const DataContext = createContext<DataContextType | undefined>(undefined);
 
 export function DataProvider({ children }: { children: React.ReactNode }) {
     const { user, loading: authLoading } = useAuth();
-    const [tasks, setTasks] = useState<Task[]>([]);
-    const [notes, setNotes] = useState<Note[]>([]);
-    const [sheets, setSheets] = useState<Sheet[]>([]);
-    const [loading, setLoading] = useState(true);
-
-    // Cooldown ref to suppress real-time refetch after our own saves
     const realtimeCooldown = useRef<number>(0);
 
-    const fetchData = useCallback(async () => {
-        if (authLoading) return;
+    // --- SWR Fetchers ---
+    const fetchTasks = async (): Promise<Task[]> => {
+        if (!user) return getGuestData<Task>(GUEST_TASKS_KEY);
+        const { data } = await supabase.from("tasks").select("*").eq("uid", user.id).order("task_order", { ascending: true });
+        return (data || []).map((t: any) => ({
+            id: t.id, uid: t.uid, title: t.title, description: t.description, status: t.status, priority: t.priority,
+            order: t.task_order, dueDate: t.due_date, dueTime: t.due_time, recurrence: t.recurrence,
+            createdAt: new Date(t.created_at), updatedAt: new Date(t.updated_at),
+        }));
+    };
 
-        setLoading(true);
-        if (user) {
-            // Fetch Tasks
-            const { data: tasksData } = await supabase
-                .from("tasks")
-                .select("*")
-                .eq("uid", user.id)
-                .order("task_order", { ascending: true });
+    const fetchNotes = async (): Promise<Note[]> => {
+        if (!user) return getGuestData<Note>(GUEST_NOTES_KEY).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+        const { data } = await supabase.from("notes").select("*").eq("uid", user.id);
+        return (data || []).map((d: any) => ({
+            id: d.id, uid: d.uid, title: d.title, content: d.content, color: d.color || "#ffffff",
+            createdAt: new Date(d.created_at), updatedAt: new Date(d.updated_at)
+        })).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    };
 
-            if (tasksData) {
-                setTasks(tasksData.map((t: any) => ({
-                    id: t.id,
-                    uid: t.uid,
-                    title: t.title,
-                    description: t.description,
-                    status: t.status,
-                    priority: t.priority,
-                    order: t.task_order,
-                    createdAt: new Date(t.created_at),
-                    updatedAt: new Date(t.updated_at),
-                })));
-            } else {
-                setTasks([]);
-            }
+    const fetchSheets = async (): Promise<Sheet[]> => {
+        if (!user) return getGuestData<Sheet>(GUEST_SHEETS_KEY).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+        const { data } = await supabase.from("sheets").select("*").eq("uid", user.id);
+        return (data || []).map((d: any) => ({
+            id: d.id, uid: d.uid, title: d.title, data: d.data || [], columns: d.columns || [], color: d.color || "#ffffff",
+            createdAt: new Date(d.created_at), updatedAt: new Date(d.updated_at)
+        })).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    };
 
-            // Fetch Notes
-            const { data: notesData } = await supabase
-                .from("notes")
-                .select("*")
-                .eq("uid", user.id);
+    // --- SWR Hooks ---
+    // Only fetch if auth loading is complete
+    const { data: tasks = [], mutate: mutateTasks, isLoading: tasksLoading } = useSWR(
+        authLoading ? null : (user ? `tasks-${user.id}` : 'tasks-guest'), fetchTasks, { fallbackData: [] }
+    );
+    const { data: notes = [], mutate: mutateNotes, isLoading: notesLoading } = useSWR(
+        authLoading ? null : (user ? `notes-${user.id}` : 'notes-guest'), fetchNotes, { fallbackData: [] }
+    );
+    const { data: sheets = [], mutate: mutateSheets, isLoading: sheetsLoading } = useSWR(
+        authLoading ? null : (user ? `sheets-${user.id}` : 'sheets-guest'), fetchSheets, { fallbackData: [] }
+    );
 
-            if (notesData) {
-                setNotes(notesData.map((d: any) => ({
-                    id: d.id,
-                    uid: d.uid,
-                    title: d.title,
-                    content: d.content,
-                    color: d.color || "#ffffff",
-                    createdAt: new Date(d.created_at),
-                    updatedAt: new Date(d.updated_at)
-                })).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
-            } else {
-                setNotes([]);
-            }
-            // Fetch Sheets
-            const { data: sheetsData } = await supabase
-                .from("sheets")
-                .select("*")
-                .eq("uid", user.id);
+    const loading = authLoading || tasksLoading || notesLoading || sheetsLoading;
 
-            if (sheetsData) {
-                setSheets(sheetsData.map((d: any) => ({
-                    id: d.id,
-                    uid: d.uid,
-                    title: d.title,
-                    data: d.data || [],
-                    columns: d.columns || [],
-                    color: d.color || "#ffffff",
-                    createdAt: new Date(d.created_at),
-                    updatedAt: new Date(d.updated_at)
-                })).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
-            } else {
-                setSheets([]);
-            }
-        } else {
-            // Guest mode
-            setTasks(getGuestTasks());
-            setNotes(getGuestNotes().sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
-            setSheets(getGuestSheets().sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
-        }
-        setLoading(false);
-    }, [user, authLoading]);
+    const refreshData = async () => {
+        await Promise.all([mutateTasks(), mutateNotes(), mutateSheets()]);
+    };
 
+    // --- Realtime Subscriptions ---
     useEffect(() => {
-        fetchData();
+        if (!user) return;
+        const tasksSub = supabase.channel("global-tasks-rt").on("postgres_changes", { event: "*", schema: "public", table: "tasks", filter: `uid=eq.${user.id}` }, () => {
+            if (Date.now() >= realtimeCooldown.current) mutateTasks();
+        }).subscribe();
+        const notesSub = supabase.channel("global-notes-rt").on("postgres_changes", { event: "*", schema: "public", table: "notes", filter: `uid=eq.${user.id}` }, () => {
+            if (Date.now() >= realtimeCooldown.current) mutateNotes();
+        }).subscribe();
+        const sheetsSub = supabase.channel("global-sheets-rt").on("postgres_changes", { event: "*", schema: "public", table: "sheets", filter: `uid=eq.${user.id}` }, () => {
+            if (Date.now() >= realtimeCooldown.current) mutateSheets();
+        }).subscribe();
 
-        if (user) {
-            // Listen for changes on tasks
-            const tasksSub = supabase.channel("global-tasks-rt")
-                .on("postgres_changes", { event: "*", schema: "public", table: "tasks", filter: `uid=eq.${user.id}` }, () => {
-                    if (Date.now() < realtimeCooldown.current) return;
-                    fetchData();
-                }).subscribe();
+        return () => {
+            supabase.removeChannel(tasksSub);
+            supabase.removeChannel(notesSub);
+            supabase.removeChannel(sheetsSub);
+        };
+    }, [user, mutateTasks, mutateNotes, mutateSheets]);
 
-            // Listen for changes on notes
-            const notesSub = supabase.channel("global-notes-rt")
-                .on("postgres_changes", { event: "*", schema: "public", table: "notes", filter: `uid=eq.${user.id}` }, () => {
-                    if (Date.now() < realtimeCooldown.current) return;
-                    fetchData();
-                }).subscribe();
+    // --- Legacy Local Save Helpers ---
+    const saveTasksToLocal = (newTasks: Task[]) => { if (!user) saveGuestData(GUEST_TASKS_KEY, newTasks); };
+    const saveNotesToLocal = (newNotes: Note[]) => { if (!user) saveGuestData(GUEST_NOTES_KEY, newNotes); };
+    const saveSheetsToLocal = (newSheets: Sheet[]) => { if (!user) saveGuestData(GUEST_SHEETS_KEY, newSheets); };
 
-            // Listen for changes on sheets
-            const sheetsSub = supabase.channel("global-sheets-rt")
-                .on("postgres_changes", { event: "*", schema: "public", table: "sheets", filter: `uid=eq.${user.id}` }, () => {
-                    if (Date.now() < realtimeCooldown.current) return;
-                    fetchData();
-                }).subscribe();
-
-            return () => {
-                supabase.removeChannel(tasksSub);
-                supabase.removeChannel(notesSub);
-                supabase.removeChannel(sheetsSub);
-            };
-        }
-    }, [user, fetchData]);
-
-    const saveTasksToLocal = (newTasks: Task[]) => {
-        if (!user) {
-            saveGuestTasks(newTasks);
-        }
+    // --- Backward Compatibility Setters ---
+    const setTasks = (newTasks: Task[] | ((prev: Task[]) => Task[])) => {
+        const next = typeof newTasks === 'function' ? newTasks(tasks) : newTasks;
+        mutateTasks(next, false);
+        saveTasksToLocal(next);
+    };
+    const setNotes = (newNotes: Note[] | ((prev: Note[]) => Note[])) => {
+        const next = typeof newNotes === 'function' ? newNotes(notes) : newNotes;
+        mutateNotes(next, false);
+        saveNotesToLocal(next);
+    };
+    const setSheets = (newSheets: Sheet[] | ((prev: Sheet[]) => Sheet[])) => {
+        const next = typeof newSheets === 'function' ? newSheets(sheets) : newSheets;
+        mutateSheets(next, false);
+        saveSheetsToLocal(next);
     };
 
-    const saveNotesToLocal = (newNotes: Note[]) => {
-        if (!user) {
-            saveGuestNotes(newNotes);
-        }
-    };
-
-    const saveSheetsToLocal = (newSheets: Sheet[]) => {
-        if (!user) {
-            saveGuestSheets(newSheets);
-        }
-    };
-
+    // --- Mutations: Tasks ---
     const createTask = async (task: Partial<Task>): Promise<Task | null> => {
         if (user) {
             const { data, error } = await supabase.from("tasks").insert({
-                uid: user.id,
-                title: task.title,
-                description: task.description,
-                status: task.status || "todo",
-                priority: task.priority || "medium",
-                due_date: task.dueDate || null,
-                due_time: task.dueTime || null,
-                recurrence: task.recurrence || null,
-                task_order: tasks.length,
+                uid: user.id, title: task.title, description: task.description, status: task.status || "todo",
+                priority: task.priority || "medium", due_date: task.dueDate || null, due_time: task.dueTime || null,
+                recurrence: task.recurrence || null, task_order: tasks.length,
             }).select().single();
             if (!error && data) {
-                const newTask: Task = {
-                    id: data.id, uid: data.uid, title: data.title,
-                    description: data.description, status: data.status, priority: data.priority,
-                    dueDate: data.due_date, dueTime: data.due_time, recurrence: data.recurrence,
+                const nt: Task = {
+                    id: data.id, uid: data.uid, title: data.title, description: data.description, status: data.status,
+                    priority: data.priority, dueDate: data.due_date, dueTime: data.due_time, recurrence: data.recurrence,
                     order: data.task_order, createdAt: new Date(data.created_at), updatedAt: new Date(data.updated_at)
                 };
-                return newTask;
+                mutateTasks([...tasks, nt], false);
+                return nt;
             }
             return null;
         } else {
             const nt: Task = {
-                id: crypto.randomUUID(), uid: "guest", title: task.title || "",
-                description: task.description, status: task.status as any || "todo", priority: task.priority as any || "medium",
-                dueDate: task.dueDate, dueTime: task.dueTime,
-                recurrence: task.recurrence as any,
-                order: tasks.length, createdAt: new Date(), updatedAt: new Date(),
+                id: crypto.randomUUID(), uid: "guest", title: task.title || "", description: task.description,
+                status: (task.status as any) || "todo", priority: (task.priority as any) || "medium", dueDate: task.dueDate, dueTime: task.dueTime,
+                recurrence: task.recurrence as any, order: tasks.length, createdAt: new Date(), updatedAt: new Date(),
             };
-            const u = [...tasks, nt]; setTasks(u); saveGuestTasks(u);
+            const next = [...tasks, nt];
+            mutateTasks(next, false);
+            saveGuestData(GUEST_TASKS_KEY, next);
             return nt;
         }
     };
 
     const updateTaskOptimistic = (id: string, updates: Partial<Task>) => {
-        setTasks(prev => prev.map(t => t.id === id ? { ...t, ...updates, updatedAt: new Date() } : t));
+        mutateTasks(tasks.map(t => t.id === id ? { ...t, ...updates, updatedAt: new Date() } : t), false);
     };
 
     const updateTask = async (id: string, updates: Partial<Task>) => {
+        updateTaskOptimistic(id, updates);
         if (user) {
             realtimeCooldown.current = Date.now() + 3000;
             const db: Record<string, any> = { updated_at: new Date().toISOString() };
@@ -293,59 +205,53 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             if ("recurrence" in updates) db.recurrence = updates.recurrence || null;
             if ("order" in updates) db.task_order = updates.order;
             await supabase.from("tasks").update(db).eq("id", id);
+            mutateTasks(); // Revalidate
         } else {
-            setTasks(prev => {
-                const next = prev.map(t => t.id === id ? { ...t, ...updates, updatedAt: new Date() } : t);
-                saveGuestTasks(next);
-                return next;
-            });
+            saveGuestData(GUEST_TASKS_KEY, tasks.map(t => t.id === id ? { ...t, ...updates, updatedAt: new Date() } : t));
         }
     };
 
     const deleteTask = async (id: string) => {
+        const next = tasks.filter(t => t.id !== id);
+        mutateTasks(next, false);
         if (user) {
             await supabase.from("tasks").delete().eq("id", id);
+            mutateTasks(); // Revalidate
         } else {
-            setTasks(prev => {
-                const next = prev.filter(t => t.id !== id);
-                saveGuestTasks(next);
-                return next;
-            });
+            saveGuestData(GUEST_TASKS_KEY, next);
         }
     };
 
+    // --- Mutations: Notes ---
     const createNote = async (note: Partial<Note>): Promise<Note | null> => {
         if (user) {
             const { data, error } = await supabase.from("notes").insert({
-                uid: user.id,
-                title: note.title,
-                content: note.content || "",
-                color: note.color || "#ffffff"
+                uid: user.id, title: note.title, content: note.content || "", color: note.color || "#ffffff"
             }).select().single();
             if (!error && data) {
-                const newNote: Note = {
-                    id: data.id, uid: data.uid, title: data.title, content: data.content,
-                    color: data.color || "#ffffff", createdAt: new Date(data.created_at), updatedAt: new Date(data.updated_at)
+                const nn: Note = {
+                    id: data.id, uid: data.uid, title: data.title, content: data.content, color: data.color || "#ffffff",
+                    createdAt: new Date(data.created_at), updatedAt: new Date(data.updated_at)
                 };
-                return newNote;
+                mutateNotes([nn, ...notes], false);
+                return nn;
             }
             return null;
         } else {
-            const nn: Note = {
-                id: crypto.randomUUID(), uid: "guest", title: note.title || "",
-                content: note.content || "", color: note.color || "#ffffff",
-                createdAt: new Date(), updatedAt: new Date(),
-            };
-            const u = [nn, ...notes]; setNotes(u); saveGuestNotes(u);
+            const nn: Note = { id: crypto.randomUUID(), uid: "guest", title: note.title || "", content: note.content || "", color: note.color || "#ffffff", createdAt: new Date(), updatedAt: new Date() };
+            const next = [nn, ...notes];
+            mutateNotes(next, false);
+            saveGuestData(GUEST_NOTES_KEY, next);
             return nn;
         }
     };
 
     const updateNoteOptimistic = (id: string, updates: Partial<Note>) => {
-        setNotes(prev => prev.map(n => n.id === id ? { ...n, ...updates, updatedAt: new Date() } : n));
+        mutateNotes(notes.map(n => n.id === id ? { ...n, ...updates, updatedAt: new Date() } : n), false);
     };
 
     const updateNote = async (id: string, updates: Partial<Note>) => {
+        updateNoteOptimistic(id, updates);
         if (user) {
             realtimeCooldown.current = Date.now() + 3000;
             const db: Record<string, any> = { updated_at: new Date().toISOString() };
@@ -353,61 +259,53 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             if ("content" in updates) db.content = updates.content;
             if ("color" in updates) db.color = updates.color;
             await supabase.from("notes").update(db).eq("id", id);
+            mutateNotes(); // Revalidate
         } else {
-            setNotes(prev => {
-                const next = prev.map(n => n.id === id ? { ...n, ...updates, updatedAt: new Date() } : n);
-                saveGuestNotes(next);
-                return next;
-            });
+            saveGuestData(GUEST_NOTES_KEY, notes.map(n => n.id === id ? { ...n, ...updates, updatedAt: new Date() } : n));
         }
     };
 
     const deleteNote = async (id: string) => {
+        const next = notes.filter(n => n.id !== id);
+        mutateNotes(next, false);
         if (user) {
             await supabase.from("notes").delete().eq("id", id);
+            mutateNotes();
         } else {
-            setNotes(prev => {
-                const next = prev.filter(n => n.id !== id);
-                saveGuestNotes(next);
-                return next;
-            });
+            saveGuestData(GUEST_NOTES_KEY, next);
         }
     };
 
+    // --- Mutations: Sheets ---
     const createSheet = async (sheet: Partial<Sheet>): Promise<Sheet | null> => {
         if (user) {
             const { data, error } = await supabase.from("sheets").insert({
-                uid: user.id,
-                title: sheet.title || "Untitled Sheet",
-                data: sheet.data || [],
-                columns: sheet.columns || [],
-                color: sheet.color || "#ffffff"
+                uid: user.id, title: sheet.title || "Untitled Sheet", data: sheet.data || [], columns: sheet.columns || [], color: sheet.color || "#ffffff"
             }).select().single();
             if (!error && data) {
-                const newSheet: Sheet = {
-                    id: data.id, uid: data.uid, title: data.title, data: data.data,
-                    columns: data.columns, color: data.color || "#ffffff",
+                const ns: Sheet = {
+                    id: data.id, uid: data.uid, title: data.title, data: data.data, columns: data.columns, color: data.color || "#ffffff",
                     createdAt: new Date(data.created_at), updatedAt: new Date(data.updated_at)
                 };
-                return newSheet;
+                mutateSheets([ns, ...sheets], false);
+                return ns;
             }
             return null;
         } else {
-            const ns: Sheet = {
-                id: crypto.randomUUID(), uid: "guest", title: sheet.title || "Untitled Sheet",
-                data: sheet.data || [], columns: sheet.columns || [], color: sheet.color || "#ffffff",
-                createdAt: new Date(), updatedAt: new Date(),
-            };
-            const u = [ns, ...sheets]; setSheets(u); saveGuestSheets(u);
+            const ns: Sheet = { id: crypto.randomUUID(), uid: "guest", title: sheet.title || "Untitled Sheet", data: sheet.data || [], columns: sheet.columns || [], color: sheet.color || "#ffffff", createdAt: new Date(), updatedAt: new Date() };
+            const next = [ns, ...sheets];
+            mutateSheets(next, false);
+            saveGuestData(GUEST_SHEETS_KEY, next);
             return ns;
         }
     };
 
     const updateSheetOptimistic = (id: string, updates: Partial<Sheet>) => {
-        setSheets(prev => prev.map(s => s.id === id ? { ...s, ...updates, updatedAt: new Date() } : s));
+        mutateSheets(sheets.map(s => s.id === id ? { ...s, ...updates, updatedAt: new Date() } : s), false);
     };
 
     const updateSheet = async (id: string, updates: Partial<Sheet>) => {
+        updateSheetOptimistic(id, updates);
         if (user) {
             realtimeCooldown.current = Date.now() + 3000;
             const db: Record<string, any> = { updated_at: new Date().toISOString() };
@@ -416,53 +314,37 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             if ("columns" in updates) db.columns = updates.columns;
             if ("color" in updates) db.color = updates.color;
             await supabase.from("sheets").update(db).eq("id", id);
+            mutateSheets();
         } else {
-            setSheets(prev => {
-                const next = prev.map(s => s.id === id ? { ...s, ...updates, updatedAt: new Date() } : s);
-                saveGuestSheets(next);
-                return next;
-            });
+            saveGuestData(GUEST_SHEETS_KEY, sheets.map(s => s.id === id ? { ...s, ...updates, updatedAt: new Date() } : s));
         }
     };
 
     const deleteSheet = async (id: string) => {
+        const next = sheets.filter(s => s.id !== id);
+        mutateSheets(next, false);
         if (user) {
             await supabase.from("sheets").delete().eq("id", id);
+            mutateSheets();
         } else {
-            setSheets(prev => {
-                const next = prev.filter(s => s.id !== id);
-                saveGuestSheets(next);
-                return next;
-            });
+            saveGuestData(GUEST_SHEETS_KEY, next);
         }
     };
 
     const uploadAttachment = async (file: File): Promise<string | null> => {
-        if (!user) return null; // Only authenticated users can upload
-
+        if (!user) return null;
         const fileExt = file.name.split('.').pop();
         const fileName = `${Math.random().toString(36).substring(2)}_${Date.now()}.${fileExt}`;
         const filePath = `${user.id}/${fileName}`;
-
-        const { error: uploadError } = await supabase.storage
-            .from('attachments')
-            .upload(filePath, file);
-
-        if (uploadError) {
-            console.error('Error uploading file:', uploadError);
-            return null;
-        }
-
-        const { data } = supabase.storage
-            .from('attachments')
-            .getPublicUrl(filePath);
-
+        const { error } = await supabase.storage.from('attachments').upload(filePath, file);
+        if (error) return null;
+        const { data } = supabase.storage.from('attachments').getPublicUrl(filePath);
         return data.publicUrl;
     };
 
     return (
         <DataContext.Provider value={{
-            tasks, notes, sheets, loading, setTasks, setNotes, setSheets, saveTasksToLocal, saveNotesToLocal, saveSheetsToLocal, refreshData: fetchData,
+            tasks, notes, sheets, loading, setTasks, setNotes, setSheets, saveTasksToLocal, saveNotesToLocal, saveSheetsToLocal, refreshData,
             createTask, updateTask, updateTaskOptimistic, deleteTask,
             createNote, updateNote, updateNoteOptimistic, deleteNote,
             createSheet, updateSheet, updateSheetOptimistic, deleteSheet,
@@ -475,8 +357,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
 export function useData() {
     const context = useContext(DataContext);
-    if (context === undefined) {
-        throw new Error("useData must be used within a DataProvider");
-    }
+    if (context === undefined) throw new Error("useData must be used within a DataProvider");
     return context;
 }

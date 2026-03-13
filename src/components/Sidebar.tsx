@@ -7,8 +7,9 @@ import {
     LogOut, LogIn, UserPlus, ChevronLeft, ChevronRight, X,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { useIsMobile } from "@/hooks/useMediaQuery";
+import { useAppStore } from "@/store/useAppStore";
 
 const nav = [
     { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard", color: "#4f6ef7" },
@@ -28,7 +29,8 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
     const router = useRouter();
     const { user, logout } = useAuth();
     const isMobile = useIsMobile();
-    const [desktopOpen, setDesktopOpen] = useState(true);
+    const desktopOpen = useAppStore((state) => state.isSidebarOpen);
+    const toggleDesktopOpen = useAppStore((state) => state.toggleSidebar);
 
     // On mobile, always render expanded; close drawer on nav
     const open = isMobile ? true : desktopOpen;
@@ -81,7 +83,7 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
                         <X size={15} />
                     </button>
                 ) : (
-                    <button onClick={() => setDesktopOpen(!desktopOpen)} style={{
+                    <button onClick={toggleDesktopOpen} style={{
                         width: 30, height: 30, borderRadius: 8, border: "1.5px solid #e5e7ee",
                         background: "#f7f8fb", display: "flex", alignItems: "center",
                         justifyContent: "center", cursor: "pointer", color: "#8b919e", flexShrink: 0,

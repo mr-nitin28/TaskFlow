@@ -7,11 +7,14 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { useData } from "@/context/DataContext";
 import { Task } from "@/types";
 import { useIsMobile, useIsTablet, useIsSmallMobile } from "@/hooks/useMediaQuery";
+import { TaskSchema, TaskFormValues } from "@/lib/validations";
 
 // Status and priority display configuration
 const statusConfig: Record<string, { label: string; color: string; bg: string; icon: typeof Circle }> = {
@@ -44,13 +47,12 @@ export default function TasksPage() {
 
     // Create form state
     const [showForm, setShowForm] = useState(false);
-    const [title, setTitle] = useState("");
-    const [desc, setDesc] = useState("");
-    const [priority, setPriority] = useState<"low" | "medium" | "high">("medium");
-    const [status, setStatus] = useState<"todo" | "in-progress" | "done">("todo");
-    const [dueDate, setDueDate] = useState("");
-    const [dueTime, setDueTime] = useState("");
-    const [recurrence, setRecurrence] = useState<"none" | "daily" | "weekly" | "weekdays">("none");
+    
+    const { register, handleSubmit, reset, watch, formState: { errors } } = useForm<TaskFormValues>({
+        resolver: zodResolver(TaskSchema),
+        defaultValues: { title: "", description: "", priority: "medium", status: "todo", dueDate: "", dueTime: "", recurrence: "none" }
+    });
+    const watchDueDate = watch("dueDate");
 
     const autoSaveTimer = useRef<NodeJS.Timeout | null>(null);
 
@@ -67,21 +69,19 @@ export default function TasksPage() {
     }, [tasks, selected]);
 
     // Create a new task
-    const handleCreate = async () => {
-        if (!title.trim()) return;
+    const onSubmitCreate = async (data: TaskFormValues) => {
         setSaving(true);
 
         await createTask({
-            title: title.trim(),
-            description: desc.trim() || undefined,
-            status, priority,
-            dueDate: dueDate || undefined,
-            dueTime: dueTime || undefined,
-            recurrence: recurrence !== "none" ? recurrence : undefined
+            title: data.title.trim(),
+            description: data.description?.trim() || undefined,
+            status: data.status, priority: data.priority,
+            dueDate: data.dueDate || undefined,
+            dueTime: data.dueTime || undefined,
+            recurrence: (data.recurrence && data.recurrence !== "none") ? data.recurrence : undefined
         });
 
-        setTitle(""); setDesc(""); setPriority("medium"); setStatus("todo");
-        setDueDate(""); setDueTime(""); setRecurrence("none");
+        reset();
         setShowForm(false); setSaving(false);
     };
 
@@ -253,39 +253,40 @@ export default function TasksPage() {
                             <h3 style={{ fontSize: 16, fontWeight: 700, color: "#1e2330", marginBottom: 18, display: "flex", alignItems: "center", gap: 8 }}>
                                 <Sparkles size={18} color="#4f6ef7" /> Create New Task
                             </h3>
-                            <div style={{ display: "grid", gap: 16 }}>
+                            <form onSubmit={handleSubmit(onSubmitCreate)} style={{ display: "grid", gap: 16 }}>
                                 <div>
                                     <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#1e2330", marginBottom: 6 }}>Title *</label>
                                     <input
-                                        style={inputStyle} placeholder="What needs to be done?"
-                                        value={title} onChange={e => setTitle(e.target.value)}
-                                        onKeyDown={e => { if (e.key === "Enter" && title.trim()) handleCreate(); }}
+                                        style={{ ...inputStyle, borderColor: errors.title ? "#ef4444" : "#e5e7ee" }}
+                                        placeholder="What needs to be done?"
+                                        {...register("title")}
                                         autoFocus
                                     />
+                                    {errors.title && <span style={{ fontSize: 11, color: "#ef4444", marginTop: 4, display: "block" }}>{errors.title.message}</span>}
                                 </div>
                                 <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 14 }}>
                                     <div>
                                         <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#1e2330", marginBottom: 6 }}>Due Date</label>
                                         <div style={{ position: "relative" }}>
                                             <Calendar size={15} style={{ position: "absolute", left: 13, top: "50%", transform: "translateY(-50%)", color: "#8b919e" }} />
-                                            <input type="date" style={{ ...inputStyle, paddingLeft: 38 }} value={dueDate} onChange={e => setDueDate(e.target.value)} />
+                                            <input type="date" style={{ ...inputStyle, paddingLeft: 38 }} {...register("dueDate")} />
                                         </div>
                                     </div>
                                     <div>
                                         <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#1e2330", marginBottom: 6 }}>Due Time</label>
                                         <div style={{ position: "relative" }}>
                                             <Clock size={15} style={{ position: "absolute", left: 13, top: "50%", transform: "translateY(-50%)", color: "#8b919e" }} />
-                                            <input type="time" style={{ ...inputStyle, paddingLeft: 38 }} value={dueTime} onChange={e => setDueTime(e.target.value)} />
+                                            <input type="time" style={{ ...inputStyle, paddingLeft: 38 }} {...register("dueTime")} />
                                         </div>
                                     </div>
                                 </div>
-                                {dueDate && (
+                                {watchDueDate && (
                                     <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} style={{ overflow: "hidden" }}>
                                         <div>
                                             <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#1e2330", marginBottom: 6 }}>Recurrence</label>
                                             <div style={{ position: "relative" }}>
                                                 <Repeat size={15} style={{ position: "absolute", left: 13, top: "50%", transform: "translateY(-50%)", color: "#8b919e" }} />
-                                                <select style={{ ...inputStyle, paddingLeft: 38, cursor: "pointer", appearance: "none" }} value={recurrence} onChange={e => setRecurrence(e.target.value as typeof recurrence)}>
+                                                <select style={{ ...inputStyle, paddingLeft: 38, cursor: "pointer", appearance: "none" }} {...register("recurrence")}>
                                                     <option value="none">Does not repeat</option>
                                                     <option value="daily">Daily</option>
                                                     <option value="weekdays">Weekdays (Mon-Fri)</option>
@@ -298,37 +299,37 @@ export default function TasksPage() {
                                 <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 14 }}>
                                     <div>
                                         <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#1e2330", marginBottom: 6 }}>Priority</label>
-                                        <select style={{ ...inputStyle, cursor: "pointer", appearance: "none" }} value={priority} onChange={e => setPriority(e.target.value as typeof priority)}>
+                                        <select style={{ ...inputStyle, cursor: "pointer", appearance: "none" }} {...register("priority")}>
                                             <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
                                         </select>
                                     </div>
                                     <div>
                                         <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#1e2330", marginBottom: 6 }}>Status</label>
-                                        <select style={{ ...inputStyle, cursor: "pointer", appearance: "none" }} value={status} onChange={e => setStatus(e.target.value as typeof status)}>
+                                        <select style={{ ...inputStyle, cursor: "pointer", appearance: "none" }} {...register("status")}>
                                             <option value="todo">To Do</option><option value="in-progress">In Progress</option><option value="done">Done</option>
                                         </select>
                                     </div>
                                 </div>
                                 <div>
                                     <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#1e2330", marginBottom: 6 }}>Description</label>
-                                    <textarea style={{ ...inputStyle, minHeight: 80, resize: "vertical", lineHeight: 1.6 }} placeholder="Add details..." value={desc} onChange={e => setDesc(e.target.value)} />
+                                    <textarea style={{ ...inputStyle, minHeight: 80, resize: "vertical", lineHeight: 1.6 }} placeholder="Add details..." {...register("description")} />
                                 </div>
                                 <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", paddingTop: 4 }}>
-                                    <button onClick={() => setShowForm(false)} style={{
+                                    <button type="button" onClick={() => setShowForm(false)} style={{
                                         padding: "10px 18px", borderRadius: 10, border: "1.5px solid #e5e7ee",
                                         background: "#fff", cursor: "pointer", fontWeight: 600, fontSize: 13,
                                         color: "#5a6170", fontFamily: "'Inter', sans-serif",
                                     }}>Cancel</button>
-                                    <button onClick={handleCreate} disabled={saving || !title.trim()} style={{
+                                    <button type="submit" disabled={saving} style={{
                                         padding: "10px 20px", borderRadius: 10, border: "none", cursor: "pointer",
                                         fontWeight: 700, fontSize: 13, background: "linear-gradient(135deg, #4f6ef7, #6366f1)",
                                         color: "#fff", boxShadow: "0 3px 10px rgba(79,110,247,0.3)",
-                                        opacity: saving || !title.trim() ? 0.6 : 1, fontFamily: "'Inter', sans-serif",
+                                        opacity: saving ? 0.6 : 1, fontFamily: "'Inter', sans-serif",
                                     }}>
                                         {saving ? "Creating..." : "Create Task"}
                                     </button>
                                 </div>
-                            </div>
+                            </form>
                         </div>
                     </motion.div>
                 )}
