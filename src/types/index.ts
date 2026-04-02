@@ -13,13 +13,18 @@ export interface Task {
     updatedAt: Date;
 }
 
+export type NoteStatus = "active" | "archived" | "draft";
+
 export interface Note {
     id: string;
     uid: string;
     title: string;
-    content: string; // We will store JSON stringified data here to avoid DB migration: { text: string, images: string[], links: {title, url}[], order: number }
+    content: string; // JSON stringified: { text: string, images: string[], links: {title, url}[], order: number }
     taskId?: string;
     color: string;
+    status: NoteStatus;
+    isPinned: boolean;
+    isFavorite: boolean;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -42,10 +47,13 @@ export interface SheetColumn {
 export interface Sheet {
     id: string;
     uid: string;
-    title: string;
+    title: string; // The title of the entire sheet document
     data: any[];       // Stored as JSONB array of objects
     columns: SheetColumn[]; // Stored as JSONB array of column objects
     color: string;
+    status: NoteStatus; // Sharing the NoteStatus type ("active" | "archived" | "draft")
+    isPinned: boolean;
+    isFavorite: boolean;
     createdAt: Date;
     updatedAt: Date;
 }

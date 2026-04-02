@@ -1,2 +1,0 @@
-﻿src/app/dashboard/tasks/page.tsx(81,13): error TS2322: Type '"daily" | "weekly" | "weekdays" | null | undefined' is not assignable to type '"none" | "daily" | "weekly" | "weekdays" | undefined'.
-  Type 'null' is not assignable to type '"none" | "daily" | "weekly" | "weekdays" | undefined'.

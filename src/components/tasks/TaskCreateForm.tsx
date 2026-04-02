@@ -1,0 +1,150 @@
+"use client";
+
+import { Calendar, Clock, Repeat, ArrowUpDown, Sparkles } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { TaskSchema, TaskFormValues } from "@/lib/validations";
+import Button from "@/components/ui/Button";
+
+// Shared Tailwind classes for form inputs
+const inputCls = "w-full rounded-xl border border-border-default bg-surface px-3.5 py-2.5 text-sm font-medium text-text-primary outline-none transition-colors focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/10";
+const labelCls = "block text-xs font-bold text-text-muted uppercase tracking-wider mb-2";
+const selectCls = `${inputCls} cursor-pointer appearance-none`;
+const iconCls = "absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none";
+
+interface TaskCreateFormProps {
+  visible: boolean;
+  saving: boolean;
+  onSubmit: (data: TaskFormValues) => Promise<void>;
+  onCancel: () => void;
+}
+
+export default function TaskCreateForm({ visible, saving, onSubmit, onCancel }: TaskCreateFormProps) {
+  const { register, handleSubmit, reset, watch, formState: { errors } } = useForm<TaskFormValues>({
+    resolver: zodResolver(TaskSchema),
+    defaultValues: { title: "", description: "", priority: "medium", status: "todo", dueDate: "", dueTime: "", recurrence: "none" },
+  });
+
+  const watchDueDate = watch("dueDate");
+
+  const handleFormSubmit = async (data: TaskFormValues) => {
+    await onSubmit(data);
+    reset();
+  };
+
+  return (
+    <AnimatePresence>
+      {visible && (
+        <motion.div
+          initial={{ opacity: 0, height: 0, y: -20 }}
+          animate={{ opacity: 1, height: "auto", y: 0 }}
+          exit={{ opacity: 0, height: 0, y: -20 }}
+          transition={{ duration: 0.3, ease: "easeInOut" }}
+          className="overflow-hidden mb-5"
+        >
+          <div className="rounded-2xl border border-border-default bg-surface p-5 md:p-7 shadow-sm">
+            <h3 className="flex items-center gap-2.5 text-base md:text-lg font-extrabold text-text-primary mb-5">
+              <Sparkles size={18} className="text-brand-accent" /> Create New Task
+            </h3>
+
+            <form onSubmit={handleSubmit(handleFormSubmit)} className="grid gap-4 md:gap-5">
+              {/* Title */}
+              <div>
+                <label className={labelCls}>Title *</label>
+                <input
+                  className={`${inputCls} text-base font-semibold ${errors.title ? "!border-brand-danger" : ""}`}
+                  placeholder="What needs to be done?"
+                  {...register("title")}
+                  autoFocus
+                />
+                {errors.title && <span className="block mt-1 text-[11px] text-brand-danger">{errors.title.message}</span>}
+              </div>
+
+              {/* Due Date & Time */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <div>
+                  <label className={labelCls}>Due Date</label>
+                  <div className="relative">
+                    <Calendar size={15} className={iconCls} />
+                    <input type="date" className={`${inputCls} pl-10`} {...register("dueDate")} />
+                  </div>
+                </div>
+                <div>
+                  <label className={labelCls}>Due Time</label>
+                  <div className="relative">
+                    <Clock size={15} className={iconCls} />
+                    <input type="time" className={`${inputCls} pl-10`} {...register("dueTime")} />
+                  </div>
+                </div>
+              </div>
+
+              {/* Recurrence (visible when due date is set) */}
+              {watchDueDate && (
+                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="overflow-hidden">
+                  <label className={labelCls}>Recurrence</label>
+                  <div className="relative">
+                    <Repeat size={15} className={iconCls} />
+                    <select className={`${selectCls} pl-10`} {...register("recurrence")}>
+                      <option value="none">Does not repeat</option>
+                      <option value="daily">Daily</option>
+                      <option value="weekdays">Weekdays (Mon-Fri)</option>
+                      <option value="weekly">Weekly</option>
+                    </select>
+                    <ArrowUpDown size={13} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-primary-300 pointer-events-none" />
+                  </div>
+                </motion.div>
+              )}
+
+              {/* Priority & Status */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <div>
+                  <label className={labelCls}>Priority</label>
+                  <div className="relative">
+                    <select className={selectCls} {...register("priority")}>
+                      <option value="low">🟢 Low</option>
+                      <option value="medium">🟡 Medium</option>
+                      <option value="high">🔴 High</option>
+                    </select>
+                    <ArrowUpDown size={13} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-primary-300 pointer-events-none" />
+                  </div>
+                </div>
+                <div>
+                  <label className={labelCls}>Status</label>
+                  <div className="relative">
+                    <select className={selectCls} {...register("status")}>
+                      <option value="todo">⭕ To Do</option>
+                      <option value="in-progress">🕐 In Progress</option>
+                      <option value="done">✅ Done</option>
+                    </select>
+                    <ArrowUpDown size={13} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-primary-300 pointer-events-none" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Description */}
+              <div>
+                <label className={labelCls}>Description</label>
+                <textarea
+                  className={`${inputCls} min-h-[80px] md:min-h-[100px] resize-y leading-relaxed`}
+                  placeholder="Add details, context, or notes..."
+                  {...register("description")}
+                />
+              </div>
+
+              {/* Actions */}
+              <div className="flex flex-col-reverse md:flex-row gap-2.5 md:justify-end pt-2 border-t border-border-light">
+                <Button variant="secondary" size="md" type="button" onClick={onCancel} className="w-full md:w-auto">
+                  Cancel
+                </Button>
+                <Button variant="primary" size="md" type="submit" loading={saving} className="w-full md:w-auto bg-gradient-to-r from-brand-accent to-accent-500 shadow-md">
+                  Create Task
+                </Button>
+              </div>
+            </form>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

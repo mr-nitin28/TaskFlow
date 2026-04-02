@@ -79,19 +79,25 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     };
 
     const fetchNotes = async (): Promise<Note[]> => {
-        if (!user) return getGuestData<Note>(GUEST_NOTES_KEY).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+        if (!user) return getGuestData<Note>(GUEST_NOTES_KEY).map(n => ({
+            ...n, status: n.status || "active", isPinned: n.isPinned ?? false, isFavorite: n.isFavorite ?? false,
+        })).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
         const { data } = await supabase.from("notes").select("*").eq("uid", user.id);
         return (data || []).map((d: any) => ({
             id: d.id, uid: d.uid, title: d.title, content: d.content, color: d.color || "#ffffff",
+            status: d.status || "active", isPinned: d.is_pinned ?? false, isFavorite: d.is_favorite ?? false,
             createdAt: new Date(d.created_at), updatedAt: new Date(d.updated_at)
         })).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
     };
 
     const fetchSheets = async (): Promise<Sheet[]> => {
-        if (!user) return getGuestData<Sheet>(GUEST_SHEETS_KEY).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+        if (!user) return getGuestData<Sheet>(GUEST_SHEETS_KEY).map(s => ({
+            ...s, status: s.status || "active", isPinned: s.isPinned ?? false, isFavorite: s.isFavorite ?? false,
+        })).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
         const { data } = await supabase.from("sheets").select("*").eq("uid", user.id);
         return (data || []).map((d: any) => ({
             id: d.id, uid: d.uid, title: d.title, data: d.data || [], columns: d.columns || [], color: d.color || "#ffffff",
+            status: d.status || "active", isPinned: d.is_pinned ?? false, isFavorite: d.is_favorite ?? false,
             createdAt: new Date(d.created_at), updatedAt: new Date(d.updated_at)
         })).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
     };
@@ -226,11 +232,13 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     const createNote = async (note: Partial<Note>): Promise<Note | null> => {
         if (user) {
             const { data, error } = await supabase.from("notes").insert({
-                uid: user.id, title: note.title, content: note.content || "", color: note.color || "#ffffff"
+                uid: user.id, title: note.title, content: note.content || "", color: note.color || "#ffffff",
+                status: note.status || "active", is_pinned: note.isPinned ?? false, is_favorite: note.isFavorite ?? false,
             }).select().single();
             if (!error && data) {
                 const nn: Note = {
                     id: data.id, uid: data.uid, title: data.title, content: data.content, color: data.color || "#ffffff",
+                    status: data.status || "active", isPinned: data.is_pinned ?? false, isFavorite: data.is_favorite ?? false,
                     createdAt: new Date(data.created_at), updatedAt: new Date(data.updated_at)
                 };
                 mutateNotes([nn, ...notes], false);
@@ -238,7 +246,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             }
             return null;
         } else {
-            const nn: Note = { id: crypto.randomUUID(), uid: "guest", title: note.title || "", content: note.content || "", color: note.color || "#ffffff", createdAt: new Date(), updatedAt: new Date() };
+            const nn: Note = {
+                id: crypto.randomUUID(), uid: "guest", title: note.title || "", content: note.content || "",
+                color: note.color || "#ffffff", status: note.status || "active",
+                isPinned: note.isPinned ?? false, isFavorite: note.isFavorite ?? false,
+                createdAt: new Date(), updatedAt: new Date(),
+            };
             const next = [nn, ...notes];
             mutateNotes(next, false);
             saveGuestData(GUEST_NOTES_KEY, next);
@@ -258,6 +271,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             if ("title" in updates) db.title = updates.title;
             if ("content" in updates) db.content = updates.content;
             if ("color" in updates) db.color = updates.color;
+            if ("status" in updates) db.status = updates.status;
+            if ("isPinned" in updates) db.is_pinned = updates.isPinned;
+            if ("isFavorite" in updates) db.is_favorite = updates.isFavorite;
             await supabase.from("notes").update(db).eq("id", id);
             mutateNotes(); // Revalidate
         } else {
@@ -280,11 +296,13 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     const createSheet = async (sheet: Partial<Sheet>): Promise<Sheet | null> => {
         if (user) {
             const { data, error } = await supabase.from("sheets").insert({
-                uid: user.id, title: sheet.title || "Untitled Sheet", data: sheet.data || [], columns: sheet.columns || [], color: sheet.color || "#ffffff"
+                uid: user.id, title: sheet.title || "Untitled Sheet", data: sheet.data || [], columns: sheet.columns || [], color: sheet.color || "#ffffff",
+                status: sheet.status || "active", is_pinned: sheet.isPinned ?? false, is_favorite: sheet.isFavorite ?? false
             }).select().single();
             if (!error && data) {
                 const ns: Sheet = {
                     id: data.id, uid: data.uid, title: data.title, data: data.data, columns: data.columns, color: data.color || "#ffffff",
+                    status: data.status, isPinned: data.is_pinned, isFavorite: data.is_favorite,
                     createdAt: new Date(data.created_at), updatedAt: new Date(data.updated_at)
                 };
                 mutateSheets([ns, ...sheets], false);
@@ -292,7 +310,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             }
             return null;
         } else {
-            const ns: Sheet = { id: crypto.randomUUID(), uid: "guest", title: sheet.title || "Untitled Sheet", data: sheet.data || [], columns: sheet.columns || [], color: sheet.color || "#ffffff", createdAt: new Date(), updatedAt: new Date() };
+            const ns: Sheet = { 
+                id: crypto.randomUUID(), uid: "guest", title: sheet.title || "Untitled Sheet", data: sheet.data || [], columns: sheet.columns || [], color: sheet.color || "#ffffff", 
+                status: sheet.status || "active", isPinned: sheet.isPinned ?? false, isFavorite: sheet.isFavorite ?? false,
+                createdAt: new Date(), updatedAt: new Date() 
+            };
             const next = [ns, ...sheets];
             mutateSheets(next, false);
             saveGuestData(GUEST_SHEETS_KEY, next);
@@ -313,6 +335,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             if ("data" in updates) db.data = updates.data;
             if ("columns" in updates) db.columns = updates.columns;
             if ("color" in updates) db.color = updates.color;
+            if ("status" in updates) db.status = updates.status;
+            if ("isPinned" in updates) db.is_pinned = updates.isPinned;
+            if ("isFavorite" in updates) db.is_favorite = updates.isFavorite;
             await supabase.from("sheets").update(db).eq("id", id);
             mutateSheets();
         } else {

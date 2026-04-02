@@ -1,18 +1,30 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
-import { Plus, Trash2, Search, X, Loader2, Clock, Edit3, Sparkles, Grid as GridIcon, Check, RowsIcon, ColumnsIcon, Download, Maximize2, Minimize2, Minus } from "lucide-react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { Plus, X, Loader2, Clock, Edit3, Grid as GridIcon, Check, RowsIcon, ColumnsIcon, Download, Maximize2, Minimize2, TableProperties, FilterX } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useData } from "@/context/DataContext";
-import { Sheet } from "@/types";
+import { Sheet, NoteStatus } from "@/types";
 import { AnimatePresence, motion } from "framer-motion";
 import { format } from "date-fns";
 import { useIsMobile, useIsTablet } from "@/hooks/useMediaQuery";
+import { NOTE_COLORS } from "@/lib/constants";
+
+import PageHeader from "@/components/ui/PageHeader";
+import GuestBanner from "@/components/ui/GuestBanner";
+import Loader from "@/components/ui/Loader";
+import Button from "@/components/ui/Button";
+
+import SheetCard from "@/components/sheets/SheetCard";
+import SheetCreateForm from "@/components/sheets/SheetCreateForm";
+import ContextMenu, { type ContextMenuState } from "@/components/sheets/ContextMenu";
+import SheetToolbar, { SheetViewMode, SheetSortOption, SheetFilterStatus } from "@/components/sheets/SheetToolbar";
+import SheetStatsBar from "@/components/sheets/SheetStatsBar";
 
 import { DataGrid, RenderEditCellProps } from 'react-data-grid';
 import 'react-data-grid/lib/styles.css';
 
-// Custom Text Editor for react-data-grid cell editing
+// ───── Custom Text Editor for react-data-grid cell editing ─────
 function TextEditor({ row, column, onRowChange, onClose }: RenderEditCellProps<any>) {
     return (
         <input
@@ -20,7 +32,7 @@ function TextEditor({ row, column, onRowChange, onClose }: RenderEditCellProps<a
             style={{
                 width: '100%', height: '100%', border: 'none', outline: 'none',
                 padding: '0 12px', background: '#fff', fontFamily: 'inherit',
-                fontSize: 14, color: '#1e293b',
+                fontSize: 14, color: '#111827',
             }}
             value={row[column.key as keyof typeof row] as string || ''}
             onChange={(e) => onRowChange({ ...row, [column.key]: e.target.value })}
@@ -33,131 +45,8 @@ function TextEditor({ row, column, onRowChange, onClose }: RenderEditCellProps<a
     );
 }
 
-const COLORS = [
-    { value: "#ffffff", label: "White", accent: "#e5e7ee" },
-    { value: "#fef3c7", label: "Amber", accent: "#f59e0b" },
-    { value: "#dbeafe", label: "Sky", accent: "#3b82f6" },
-    { value: "#dcfce7", label: "Emerald", accent: "#10b981" },
-    { value: "#fce7f3", label: "Rose", accent: "#ec4899" },
-    { value: "#ede9fe", label: "Violet", accent: "#8b5cf6" },
-    { value: "#ffedd5", label: "Orange", accent: "#f97316" },
-];
-
-const card: React.CSSProperties = {
-    background: "#ffffff",
-    border: "1.5px solid #e5e7ee",
-    borderRadius: 16,
-    boxShadow: "0 1px 4px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.06)",
-};
-
-const inputStyle: React.CSSProperties = {
-    width: "100%", padding: "14px 16px", fontSize: 15, fontWeight: 500,
-    border: "1.5px solid #e5e7ee", borderRadius: 12,
-    background: "#ffffff", color: "#1e2330", outline: "none",
-    fontFamily: "'Inter', system-ui, sans-serif", transition: "all 0.2s ease"
-};
-
-// ───── Context Menu Component (Google Sheets style) ─────
-interface ContextMenuState {
-    x: number;
-    y: number;
-    type: 'row' | 'column' | 'cell';
-    rowIdx?: number;
-    colKey?: string;
-    colName?: string;
-}
-
-function ContextMenu({ menu, onClose, onAction }: {
-    menu: ContextMenuState;
-    onClose: () => void;
-    onAction: (action: string, payload?: any) => void;
-}) {
-    const menuRef = useRef<HTMLDivElement>(null);
-    useEffect(() => {
-        const handler = (e: MouseEvent) => {
-            if (menuRef.current && !menuRef.current.contains(e.target as Node)) onClose();
-        };
-        document.addEventListener('mousedown', handler);
-        return () => document.removeEventListener('mousedown', handler);
-    }, [onClose]);
-
-    const itemStyle: React.CSSProperties = {
-        padding: '8px 16px', cursor: 'pointer', fontSize: 13, fontWeight: 500,
-        color: '#334155', display: 'flex', alignItems: 'center', gap: 8,
-        transition: 'background 0.1s', borderRadius: 6, margin: '1px 4px',
-        fontFamily: "'Inter', system-ui, sans-serif",
-    };
-    const dangerStyle: React.CSSProperties = { ...itemStyle, color: '#ef4444' };
-    const sepStyle: React.CSSProperties = { height: 1, background: '#f1f5f9', margin: '4px 8px' };
-
-    return (
-        <div
-            ref={menuRef}
-            style={{
-                position: 'fixed', left: menu.x, top: menu.y, zIndex: 9999,
-                background: '#fff', borderRadius: 10, padding: '6px 0',
-                border: '1px solid #e2e8f0',
-                boxShadow: '0 8px 30px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06)',
-                minWidth: 180, animation: 'fadeIn 0.12s ease',
-            }}
-        >
-            {menu.type === 'row' && (
-                <>
-                    <div style={itemStyle} onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'} onClick={() => { onAction('insertRowAbove', menu.rowIdx); onClose(); }}>
-                        <Plus size={14} /> Insert row above
-                    </div>
-                    <div style={itemStyle} onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'} onClick={() => { onAction('insertRowBelow', menu.rowIdx); onClose(); }}>
-                        <Plus size={14} /> Insert row below
-                    </div>
-                    <div style={sepStyle} />
-                    <div style={dangerStyle} onMouseEnter={e => e.currentTarget.style.background = 'rgba(239,68,68,0.06)'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'} onClick={() => { onAction('deleteRow', menu.rowIdx); onClose(); }}>
-                        <Trash2 size={14} /> Delete row {(menu.rowIdx ?? 0) + 1}
-                    </div>
-                </>
-            )}
-            {menu.type === 'column' && (
-                <>
-                    <div style={itemStyle} onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'} onClick={() => { onAction('renameColumn', menu.colKey); onClose(); }}>
-                        <Edit3 size={14} /> Rename "{menu.colName}"
-                    </div>
-                    <div style={sepStyle} />
-                    <div style={itemStyle} onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'} onClick={() => { onAction('insertColumnLeft', menu.colKey); onClose(); }}>
-                        <Plus size={14} /> Insert column left
-                    </div>
-                    <div style={itemStyle} onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'} onClick={() => { onAction('insertColumnRight', menu.colKey); onClose(); }}>
-                        <Plus size={14} /> Insert column right
-                    </div>
-                    <div style={sepStyle} />
-                    <div style={dangerStyle} onMouseEnter={e => e.currentTarget.style.background = 'rgba(239,68,68,0.06)'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'} onClick={() => { onAction('deleteColumn', menu.colKey); onClose(); }}>
-                        <Trash2 size={14} /> Delete column
-                    </div>
-                </>
-            )}
-            {menu.type === 'cell' && (
-                <>
-                    <div style={itemStyle} onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'} onClick={() => { onAction('insertRowAbove', menu.rowIdx); onClose(); }}>
-                        <Plus size={14} /> Insert row above
-                    </div>
-                    <div style={itemStyle} onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'} onClick={() => { onAction('insertRowBelow', menu.rowIdx); onClose(); }}>
-                        <Plus size={14} /> Insert row below
-                    </div>
-                    <div style={sepStyle} />
-                    <div style={dangerStyle} onMouseEnter={e => e.currentTarget.style.background = 'rgba(239,68,68,0.06)'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'} onClick={() => { onAction('deleteRow', menu.rowIdx); onClose(); }}>
-                        <Trash2 size={14} /> Delete row {(menu.rowIdx ?? 0) + 1}
-                    </div>
-                    {menu.colKey && menu.colKey !== 'id' && (
-                        <>
-                            <div style={sepStyle} />
-                            <div style={dangerStyle} onMouseEnter={e => e.currentTarget.style.background = 'rgba(239,68,68,0.06)'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'} onClick={() => { onAction('deleteColumn', menu.colKey); onClose(); }}>
-                                <Trash2 size={14} /> Delete column
-                            </div>
-                        </>
-                    )}
-                </>
-            )}
-        </div>
-    );
-}
+const inputStyle = { width: "100%", padding: "14px 16px", borderRadius: 14, border: "2px solid #e5e7eb", fontSize: 15, fontWeight: 600, color: "#111827", outline: "none", transition: "all 0.2s ease", fontFamily: "'Inter', sans-serif" };
+const card = { background: "#ffffff", borderRadius: 16, border: "1.5px solid #e5e7eb", boxShadow: "0 4px 20px rgba(0,0,0,0.03)", overflow: "hidden" };
 
 // ───── Main Component ─────
 export default function SheetsPage() {
@@ -166,7 +55,14 @@ export default function SheetsPage() {
     const isTablet = useIsTablet();
 
     const { sheets, loading, createSheet, updateSheet, updateSheetOptimistic, deleteSheet } = useData();
+    
+    // UI State
     const [search, setSearch] = useState("");
+    const [viewMode, setViewMode] = useState<SheetViewMode>("grid");
+    const [sort, setSort] = useState<SheetSortOption>("newest");
+    const [filter, setFilter] = useState<SheetFilterStatus>("all");
+    
+    // Editor State
     const [selected, setSelected] = useState<Sheet | null>(null);
     const [saving, setSaving] = useState(false);
     const [autoSaveStatus, setAutoSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
@@ -179,15 +75,13 @@ export default function SheetsPage() {
     const [editingColumnKey, setEditingColumnKey] = useState<string | null>(null);
     const [editingColumnName, setEditingColumnName] = useState("");
 
-    // Delete confirmation for sheets list
-    const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
-
     // Create new sheet state
     const [showNew, setShowNew] = useState(false);
     const [newTitle, setNewTitle] = useState("");
     const [newColor, setNewColor] = useState("#ffffff");
+    const [newStatus, setNewStatus] = useState<NoteStatus>("active");
 
-    // Grid State — stored as raw data (no render functions)
+    // Grid State — stored as raw data
     const [gridRows, setGridRows] = useState<any[]>([]);
     const [rawColumns, setRawColumns] = useState<any[]>([]);
 
@@ -220,11 +114,13 @@ export default function SheetsPage() {
         await createSheet({
             title: newTitle.trim(),
             color: newColor,
+            status: newStatus,
             columns: initialColumns,
             data: initialRows
         });
         setNewTitle("");
         setNewColor("#ffffff");
+        setNewStatus("active");
         setShowNew(false);
         setSaving(false);
     };
@@ -234,15 +130,24 @@ export default function SheetsPage() {
         if (selected?.id === id) {
             setSelected(null);
         }
-        setDeleteConfirmId(null);
     };
 
-    // ───── Build display columns with renderEditCell + renderHeaderCell ─────
-    // This is called on every render that needs columns — NOT stored in state
-    // to avoid stale closure issues
+    const handleTogglePin = (id: string) => {
+      const sheet = sheets.find(s => s.id === id);
+      if (sheet) updateSheet(id, { isPinned: !sheet.isPinned });
+    };
+
+    const handleToggleFavorite = (id: string) => {
+      const sheet = sheets.find(s => s.id === id);
+      if (sheet) updateSheet(id, { isFavorite: !sheet.isFavorite });
+    };
+
+    const handleStatusChangeAction = (id: string, status: NoteStatus) => {
+      updateSheet(id, { status });
+    };
+
+    // ───── Setup display columns with inline renderers ─────
     const getDisplayColumns = useCallback(() => {
-        // Preserve user-defined insertion order — no alphabetical sort
-        // The 'id' column is always first by convention (set in initialColumns)
         return rawColumns.map((c: any) => ({
             ...c,
             minWidth: c.key === 'id' ? 55 : (c.minWidth || 120),
@@ -257,7 +162,6 @@ export default function SheetsPage() {
                             onChange={(e) => setEditingColumnName(e.target.value)}
                             onBlur={() => {
                                 const trimmed = editingColumnName.trim();
-                                // Validate column name: alphanumeric with basic chars, avoid empty
                                 const isValid = trimmed.length > 0 && trimmed.length <= 40 && /^[a-zA-Z0-9\s_\-&()]+$/.test(trimmed);
                                 if (isValid) {
                                     const newCols = rawColumnsRef.current.map(col =>
@@ -270,9 +174,7 @@ export default function SheetsPage() {
                                 setEditingColumnName("");
                             }}
                             onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                    (e.target as HTMLInputElement).blur();
-                                }
+                                if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                                 if (e.key === 'Escape') {
                                     setEditingColumnKey(null);
                                     setEditingColumnName("");
@@ -282,7 +184,7 @@ export default function SheetsPage() {
                                 width: '100%', border: 'none', outline: 'none',
                                 background: 'rgba(236,72,153,0.08)', borderRadius: 4,
                                 padding: '2px 6px', fontSize: 13, fontWeight: 700,
-                                color: '#1e293b', fontFamily: 'inherit',
+                                color: '#111827', fontFamily: 'inherit',
                             }}
                             onClick={(e) => e.stopPropagation()}
                         />
@@ -304,7 +206,7 @@ export default function SheetsPage() {
                         }}
                         title="Double-click to rename • Right-click for options"
                     >
-                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 700, color: '#1e293b', fontSize: 13 }}>
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 700, color: '#111827', fontSize: 13 }}>
                             {c.name}
                         </span>
                     </div>
@@ -424,15 +326,9 @@ export default function SheetsPage() {
     // ───── Context Menu Action Handler ─────
     const handleContextAction = useCallback((action: string, payload?: any) => {
         switch (action) {
-            case 'insertRowAbove':
-                insertRowAt(payload as number);
-                break;
-            case 'insertRowBelow':
-                insertRowAt((payload as number) + 1);
-                break;
-            case 'deleteRow':
-                deleteRow(payload as number);
-                break;
+            case 'insertRowAbove': insertRowAt(payload as number); break;
+            case 'insertRowBelow': insertRowAt((payload as number) + 1); break;
+            case 'deleteRow': deleteRow(payload as number); break;
             case 'renameColumn':
                 const col = rawColumns.find(c => c.key === payload);
                 if (col) {
@@ -440,15 +336,9 @@ export default function SheetsPage() {
                     setEditingColumnName(col.name);
                 }
                 break;
-            case 'insertColumnLeft':
-                insertColumnAt(payload as string, 'left');
-                break;
-            case 'insertColumnRight':
-                insertColumnAt(payload as string, 'right');
-                break;
-            case 'deleteColumn':
-                deleteColumn(payload as string);
-                break;
+            case 'insertColumnLeft': insertColumnAt(payload as string, 'left'); break;
+            case 'insertColumnRight': insertColumnAt(payload as string, 'right'); break;
+            case 'deleteColumn': deleteColumn(payload as string); break;
         }
     }, [gridRows, rawColumns]);
 
@@ -497,8 +387,55 @@ export default function SheetsPage() {
         URL.revokeObjectURL(url);
     };
 
-    const filtered = sheets.filter((s) => s.title.toLowerCase().includes(search.toLowerCase()));
-    const colorForSheet = (colorCode: string) => COLORS.find(c => c.value === colorCode) || COLORS[0];
+    // ── Data Filtering & Sorting ────────────────────────
+    const filteredAndSortedSheets = useMemo(() => {
+        let result = [...sheets];
+
+        // 1. Text Search
+        if (search) {
+            const query = search.toLowerCase();
+            result = result.filter((s) => s.title.toLowerCase().includes(query));
+        }
+
+        // 2. Status / Category Filter
+        switch (filter) {
+            case "active":
+                result = result.filter((s) => s.status === "active");
+                break;
+            case "draft":
+                result = result.filter((s) => s.status === "draft");
+                break;
+            case "archived":
+                result = result.filter((s) => s.status === "archived");
+                break;
+            case "pinned":
+                result = result.filter((s) => s.isPinned);
+                break;
+            case "favorites":
+                result = result.filter((s) => s.isFavorite);
+                break;
+            case "all":
+            default:
+                break;
+        }
+
+        // 3. Sorting
+        result.sort((a, b) => {
+            // Pinned items always float to the top
+            if (a.isPinned && !b.isPinned) return -1;
+            if (!a.isPinned && b.isPinned) return 1;
+
+            switch (sort) {
+                case "oldest": return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+                case "recently-updated": return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+                case "title": return a.title.localeCompare(b.title);
+                case "newest":
+                default: return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+            }
+        });
+
+        return result;
+    }, [sheets, search, filter, sort]);
 
     // Prevent body scroll when mobile editor is open
     useEffect(() => {
@@ -516,19 +453,17 @@ export default function SheetsPage() {
         return () => document.removeEventListener('keydown', handler);
     }, [contextMenu]);
 
-    // Get display columns (with render functions) on every render
+    // Get display columns on every render
     const displayColumns = getDisplayColumns();
 
     // Handle right-click on the DataGrid area
     const handleGridContextMenu = (e: React.MouseEvent) => {
-        // Find the cell element from the click target
         const cell = (e.target as HTMLElement).closest('.rdg-cell') as HTMLElement;
         if (!cell) return;
 
         const row = cell.closest('.rdg-row') as HTMLElement;
         const isHeaderRow = cell.closest('.rdg-header-row');
 
-        // Map aria-colindex to displayed column order (displayColumns matches rawColumns after sort removal)
         const ariaColIdx = cell.getAttribute('aria-colindex');
         const colIdx = ariaColIdx ? parseInt(ariaColIdx, 10) - 1 : -1;
         const col = colIdx >= 0 && colIdx < displayColumns.length ? displayColumns[colIdx] : undefined;
@@ -543,7 +478,6 @@ export default function SheetsPage() {
 
         if (row && !isHeaderRow) {
             const ariaRowIdx = row.getAttribute('aria-rowindex');
-            // aria-rowindex is 2-based (1 = header, 2 = first data row)
             const rowIdx = ariaRowIdx ? parseInt(ariaRowIdx, 10) - 2 : -1;
             if (rowIdx >= 0 && rowIdx < gridRows.length) {
                 e.preventDefault();
@@ -553,245 +487,123 @@ export default function SheetsPage() {
     };
 
     return (
-        <div style={{
-            maxWidth: isExpanded ? '100%' : (selected ? '100%' : 900),
-            margin: "0 auto",
-            transition: "max-width 0.3s ease",
-            width: "100%",
-            boxSizing: 'border-box'
-        }}>
-            <style>{`
-                @keyframes spin { to { transform: rotate(360deg); } }
-                @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-                
-                /* Data-grid custom premium styling */
-                .rdg {
-                   border: none !important;
-                   background-color: transparent;
-                   border-radius: 12px;
-                   font-family: 'Inter', system-ui, sans-serif;
-                   --rdg-border-color: #e2e8f0;
-                   --rdg-row-hover-background-color: #f8fafc;
-                   --rdg-selection-color: #ec4899;
-                   --rdg-header-background-color: #f8fafc;
-                   --rdg-color: #1e293b;
-                   box-shadow: none;
-                   /* Let react-data-grid handle its own scroll virtualization */
-                }
-                .rdg-header-row {
-                   font-weight: 700;
-                   color: #1e293b;
-                   font-size: 13px;
-                   text-transform: none;
-                   letter-spacing: 0.01em;
-                   background: #f8fafc;
-                }
-                .rdg-row {
-                   transition: background-color 0.15s ease;
-                }
-                .rdg-row:hover {
-                   background: #f8fafc !important;
-                }
-                .rdg-cell {
-                   border-right: 1px solid #f1f5f9 !important;
-                   border-bottom: 1px solid #f1f5f9 !important;
-                   padding: 0 12px;
-                   display: flex;
-                   align-items: center;
-                   font-size: 14px;
-                   color: #334155;
-                   transition: box-shadow 0.15s ease;
-                }
-                .rdg-header-row .rdg-cell {
-                   border-right: 1px solid #e2e8f0 !important;
-                   border-bottom: 1px solid #e2e8f0 !important;
-                }
-                .rdg-cell[aria-selected="true"] {
-                    box-shadow: inset 0 0 0 2px var(--rdg-selection-color);
-                    background: rgba(236, 72, 153, 0.03);
-                }
-                
-                /* Smooth touch scroll for the grid */
-                .sheet-grid-container {
-                    -webkit-overflow-scrolling: touch;
-                    overscroll-behavior: contain;
-                }
-                
-                @media (max-width: 768px) {
-                   .rdg { font-size: 14px; }
-                   .rdg-cell { padding: 0 8px; }
-                }
-            `}</style>
-
+        <div
+            className="mx-auto w-full transition-[max-width] duration-300"
+            style={{ maxWidth: isExpanded ? '100%' : (selected && !isMobile && !isTablet ? '100%' : 1400) }}
+        >
             {/* Header */}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: isMobile ? "stretch" : "center", marginBottom: isMobile ? 20 : 32, flexDirection: isMobile ? "column" : "row", gap: isMobile ? 14 : 0 }}>
-                <div>
-                    <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 10 : 12, marginBottom: 8 }}>
-                        <div style={{
-                            width: isMobile ? 34 : 42, height: isMobile ? 34 : 42, borderRadius: isMobile ? 10 : 14,
-                            background: "linear-gradient(135deg, #ec4899 0%, #d946ef 100%)",
-                            display: "flex", alignItems: "center", justifyContent: "center",
-                            boxShadow: "0 4px 14px rgba(236,72,153,0.35)"
-                        }}>
-                            <GridIcon size={isMobile ? 16 : 20} color="#fff" />
-                        </div>
-                        <h1 style={{ fontSize: isMobile ? 22 : 32, fontWeight: 900, color: "#1e2330", letterSpacing: "-0.03em", lineHeight: 1 }}>Sheets</h1>
-                    </div>
-                    <p style={{ fontSize: isMobile ? 12 : 14, color: "#8b919e", paddingLeft: isMobile ? 44 : 54 }}>{sheets.length} sheet{sheets.length !== 1 ? 's' : ''} • {filtered.length} visible</p>
-                </div>
-                <button onClick={() => setShowNew(!showNew)} style={{
-                    display: "inline-flex", alignItems: "center", justifyContent: "center",
-                    gap: 10, padding: isMobile ? "10px 0" : "14px 28px",
-                    borderRadius: 14, border: "none", cursor: "pointer", fontWeight: 700,
-                    fontSize: isMobile ? 13 : 15, width: isMobile ? "100%" : "auto",
-                    background: "linear-gradient(135deg, #ec4899 0%, #d946ef 100%)", color: "#fff",
-                    boxShadow: "0 6px 20px rgba(236,72,153,0.35)", fontFamily: "'Inter', sans-serif",
-                    transition: "all 0.2s ease"
-                }}>
-                    <Plus size={19} /> New Sheet
-                </button>
-            </div>
+            <PageHeader
+                icon={<TableProperties size={24} color="#fff" />}
+                iconGradient="linear-gradient(135deg, #EC4899, #D946EF)"
+                title="Sheets"
+                subtitle="Data grids • Spreadsheets • Tables"
+                action={
+                    <Button
+                        variant="primary"
+                        size="full"
+                        icon={<Plus size={17} />}
+                        onClick={() => setShowNew(!showNew)}
+                        className="md:w-auto md:px-7 bg-gradient-to-r from-pink-500 to-pink-600 shadow-[0_4px_12px_rgba(236,72,153,0.25)] hover:shadow-[0_4px_16px_rgba(236,72,153,0.35)]"
+                    >
+                        New Sheet
+                    </Button>
+                }
+            />
 
             {/* Guest Banner */}
-            {!user && sheets.length > 0 && (
-                <div style={{ ...card, padding: "16px 22px", marginBottom: 24, borderLeft: "4px solid #ec4899", display: "flex", alignItems: "center", gap: 12 }}>
-                    <Sparkles size={18} color="#ec4899" />
-                    <span style={{ fontSize: 14, color: "#6b7280", fontWeight: 500 }}>
-                        Temporary session. <a href="/signup" style={{ color: "#ec4899", fontWeight: 700, textDecoration: "none" }}>Sign up</a> for cloud sync and permanent storage.
-                    </span>
-                </div>
-            )}
+            {!user && sheets.length > 0 && <GuestBanner accentColor="#EC4899" className="mb-5 md:mb-7" />}
 
             {/* Create Form */}
-            <AnimatePresence>
-                {showNew && (
-                    <motion.div initial={{ opacity: 0, y: -20, height: 0 }} animate={{ opacity: 1, y: 0, height: "auto" }} exit={{ opacity: 0, y: -20, height: 0 }} style={{ overflow: "hidden", marginBottom: isMobile ? 18 : 28 }}>
-                        <div style={{ ...card, padding: isMobile ? 18 : 32, background: "#ffffff" }}>
-                            <h3 style={{ fontSize: isMobile ? 17 : 20, fontWeight: 800, color: "#1e2330", marginBottom: isMobile ? 16 : 24, display: "flex", alignItems: "center", gap: 10 }}>
-                                <Sparkles size={isMobile ? 18 : 22} color="#ec4899" /> Create New Sheet
-                            </h3>
-                            <div style={{ display: "grid", gap: isMobile ? 14 : 20 }}>
-                                <div>
-                                    <label style={{ fontSize: 12, fontWeight: 700, color: "#8b919e", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8, display: "block" }}>Title</label>
-                                    <input
-                                        style={{ ...inputStyle, fontSize: isMobile ? 15 : 18, fontWeight: 700, padding: isMobile ? "12px 14px" : "16px 18px" }}
-                                        placeholder="Name your sheet..."
-                                        value={newTitle}
-                                        onChange={(e) => setNewTitle(e.target.value)}
-                                        onKeyDown={(e) => { if (e.key === 'Enter') handleCreate(); }}
-                                        autoFocus
-                                    />
-                                </div>
-                                <div>
-                                    <label style={{ fontSize: 12, fontWeight: 700, color: "#8b919e", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8, display: "block" }}>Color Theme</label>
-                                    <div style={{ display: "flex", gap: isMobile ? 8 : 12, flexWrap: "wrap" }}>
-                                        {COLORS.map((c) => (
-                                            <button key={c.value} onClick={() => setNewColor(c.value)} title={c.label} style={{
-                                                width: isMobile ? 32 : 40, height: isMobile ? 32 : 40, borderRadius: isMobile ? 8 : 10, border: newColor === c.value ? "3px solid #ec4899" : "2px solid #e5e7ee",
-                                                background: c.value === "#ffffff" ? "linear-gradient(135deg, #ffffff, #f9fafb)" : c.value, cursor: "pointer", transition: "all 0.2s ease",
-                                                boxShadow: newColor === c.value ? "0 0 0 4px rgba(236,72,153,0.15)" : "0 2px 4px rgba(0,0,0,0.05)",
-                                                transform: newColor === c.value ? "scale(1.1)" : "scale(1)", flexShrink: 0,
-                                            }} />
-                                        ))}
-                                    </div>
-                                </div>
-                                <div style={{ display: "flex", gap: 12, justifyContent: isMobile ? "stretch" : "flex-end", marginTop: 8, paddingTop: 12, borderTop: "1px solid #f3f4f6", flexDirection: isMobile ? "column-reverse" : "row" }}>
-                                    <button onClick={() => { setShowNew(false); setNewTitle(""); }} style={{ padding: "12px 24px", borderRadius: 12, border: "2px solid #e5e7ee", background: "transparent", cursor: "pointer", fontWeight: 600, fontSize: 14, color: "#5a6170", fontFamily: "'Inter', sans-serif", width: isMobile ? "100%" : "auto" }}>Cancel</button>
-                                    <button onClick={handleCreate} disabled={saving || !newTitle.trim()} style={{
-                                        padding: "12px 32px", borderRadius: 12, border: "none", cursor: "pointer", fontWeight: 700, fontSize: 14,
-                                        background: "linear-gradient(135deg, #ec4899, #d946ef)", color: "#fff",
-                                        boxShadow: "0 4px 14px rgba(236,72,153,0.3)", opacity: saving || !newTitle.trim() ? 0.6 : 1, transition: "all 0.2s ease", fontFamily: "'Inter', sans-serif",
-                                        width: isMobile ? "100%" : "auto"
-                                    }}>
-                                        {saving ? "Creating..." : "Create Sheet"}
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
+            <SheetCreateForm
+                visible={showNew}
+                saving={saving}
+                title={newTitle}
+                color={newColor}
+                status={newStatus}
+                onTitleChange={setNewTitle}
+                onColorChange={setNewColor}
+                onStatusChange={setNewStatus}
+                onCreate={handleCreate}
+                onCancel={() => { setShowNew(false); setNewTitle(""); }}
+            />
 
             {/* Content Area */}
             {loading ? (
                 <div style={{ display: "flex", justifyContent: "center", alignItems: "center", padding: 100 }}>
-                    <Loader2 size={40} color="#ec4899" style={{ animation: "spin 1s linear infinite" }} />
+                    <Loader2 size={40} className="animate-spin text-pink-500" />
                 </div>
             ) : (
-                <div style={{ display: "grid", gridTemplateColumns: (selected && !isMobile && !isTablet && !isExpanded) ? "320px 1fr" : "1fr", gap: isMobile ? 14 : 28, alignItems: "start" }}>
+                <div style={{ display: "grid", gridTemplateColumns: (selected && !isMobile && !isTablet && !isExpanded) ? "420px 1fr" : "1fr", gap: isMobile ? 14 : 28, alignItems: "start" }}>
 
-                    {/* Sheets List Column — hidden when expanded */}
+                    {/* Sheets List Column — hidden when expanded / mobile detail */}
                     <div style={{ display: (isMobile && selected) || (isExpanded && selected) ? "none" : "flex", flexDirection: "column", gap: 18 }}>
-                        <div style={{ position: "relative" }}>
-                            <Search size={17} style={{ position: "absolute", left: 18, top: "50%", transform: "translateY(-50%)", color: "#8b919e" }} />
-                            <input style={{ ...inputStyle, paddingLeft: 48, borderRadius: 14, boxShadow: "0 2px 10px rgba(0,0,0,0.04)" }} placeholder="Search sheets..." value={search} onChange={(e) => setSearch(e.target.value)} />
-                        </div>
+                        
+                        {!selected && (
+                            <SheetStatsBar sheets={sheets} filteredCount={filteredAndSortedSheets.length} />
+                        )}
 
-                        {filtered.length === 0 ? (
-                            <div style={{ ...card, padding: isMobile ? "50px 18px" : "80px 24px", textAlign: "center", background: "#fff" }}>
-                                <div style={{ width: isMobile ? 56 : 72, height: isMobile ? 56 : 72, borderRadius: isMobile ? 16 : 20, margin: "0 auto 20px", background: "linear-gradient(135deg, #fce7f3, #fdf2f8)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                                    <GridIcon size={isMobile ? 24 : 32} color="#ec4899" />
+                        {!selected && sheets.length > 0 && (
+                            <SheetToolbar
+                                search={search}
+                                onSearchChange={setSearch}
+                                viewMode={viewMode}
+                                onViewModeChange={setViewMode}
+                                sort={sort}
+                                onSortChange={setSort}
+                                filter={filter}
+                                onFilterChange={setFilter}
+                            />
+                        )}
+
+                        {sheets.length === 0 ? (
+                            <div className="bg-white border text-center border-gray-100 rounded-3xl py-20 px-6 shadow-sm flex flex-col items-center justify-center">
+                                <div className="w-20 h-20 rounded-2xl bg-pink-50 flex flex-col items-center justify-center mb-5 ring-8 ring-pink-50/50">
+                                    <TableProperties size={32} className="text-pink-500" />
                                 </div>
-                                <h3 style={{ fontSize: isMobile ? 16 : 18, fontWeight: 700, color: "#1e2330", marginBottom: 8 }}>No sheets yet</h3>
-                                <p style={{ fontSize: isMobile ? 13 : 14, color: "#8b919e", lineHeight: 1.6 }}>Create your first spreadsheet to manage structured data.</p>
+                                <h3 className="text-xl font-bold text-gray-900 mb-2">Configure Your Data</h3>
+                                <p className="text-[15px] font-medium text-gray-400 max-w-[340px] leading-relaxed mb-8">
+                                    Start building robust data tables. Track, manage, and review everything seamlessly.
+                                </p>
+                                <Button
+                                    variant="primary"
+                                    size="lg"
+                                    icon={<Plus size={18} />}
+                                    onClick={() => setShowNew(true)}
+                                    className="bg-gray-900 hover:bg-gray-800 px-8 text-[15px]"
+                                >
+                                    Create First Sheet
+                                </Button>
+                            </div>
+                        ) : filteredAndSortedSheets.length === 0 ? (
+                            <div className="bg-white border text-center border-gray-100 rounded-3xl py-16 shadow-sm flex flex-col items-center justify-center">
+                                <div className="p-4 bg-gray-50 rounded-full mb-4">
+                                  <FilterX size={28} className="text-gray-400" />
+                                </div>
+                                <h3 className="text-lg font-bold text-gray-900 mb-1">No matches found</h3>
+                                <p className="text-sm font-medium text-gray-400">Try adjusting your filters or search.</p>
                             </div>
                         ) : (
-                            <div style={{ display: "flex", flexDirection: "column", gap: isMobile ? 10 : 12 }}>
-                                {filtered.map((sheet) => {
-                                    const isSelected = selected?.id === sheet.id;
-                                    const colorInfo = colorForSheet(sheet.color);
-                                    return (
-                                        <motion.div key={sheet.id}
-                                            initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-                                            whileHover={isMobile ? {} : { scale: 1.015, boxShadow: "0 8px 30px rgba(0,0,0,0.08)" }}
-                                            style={{
-                                                background: isSelected ? "rgba(253, 242, 248, 0.5)" : "#ffffff",
-                                                borderTop: `1.5px solid ${isSelected ? "#fbcfe8" : "#e5e7ee"}`,
-                                                borderRight: `1.5px solid ${isSelected ? "#fbcfe8" : "#e5e7ee"}`,
-                                                borderBottom: `1.5px solid ${isSelected ? "#fbcfe8" : "#e5e7ee"}`,
-                                                borderLeft: `${isMobile ? "4px" : "5px"} solid ${sheet.color === "#ffffff" ? "#cbd5e1" : colorInfo.accent}`,
-                                                borderRadius: isMobile ? 14 : 16,
-                                                boxShadow: isSelected ? "0 4px 20px rgba(236,72,153,0.1)" : "0 1px 4px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.06)",
-                                                padding: 0, cursor: "pointer", position: "relative", overflow: "hidden",
-                                                transition: "all 0.2s ease"
-                                            }}
-                                            onClick={() => { setSelected(sheet); }}
-                                        >
-                                            <div style={{ padding: isMobile ? "14px 16px" : "18px 20px" }}>
-                                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, marginBottom: 8 }}>
-                                                    <h3 style={{ fontWeight: 800, fontSize: isMobile ? 15 : 17, color: "#1e2330", lineHeight: 1.3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>{sheet.title}</h3>
-                                                    {deleteConfirmId === sheet.id ? (
-                                                        <div style={{ display: "flex", gap: 4 }}>
-                                                            <button onClick={(e) => { e.stopPropagation(); handleDelete(sheet.id); }} style={{ background: "#ef4444", border: "none", cursor: "pointer", color: "#fff", padding: "4px 10px", borderRadius: 6, fontSize: 11, fontWeight: 700 }}>Delete</button>
-                                                            <button onClick={(e) => { e.stopPropagation(); setDeleteConfirmId(null); }} style={{ background: "#f3f4f6", border: "none", cursor: "pointer", color: "#6b7280", padding: "4px 10px", borderRadius: 6, fontSize: 11, fontWeight: 600 }}>Cancel</button>
-                                                        </div>
-                                                    ) : (
-                                                        <button onClick={(e) => { e.stopPropagation(); setDeleteConfirmId(sheet.id); }} style={{ background: "rgba(239, 68, 68, 0.08)", border: "none", cursor: "pointer", color: "#ef4444", padding: 7, borderRadius: 8, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s" }}>
-                                                            <Trash2 size={15} />
-                                                        </button>
-                                                    )}
-                                                </div>
-
-                                                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 12, paddingTop: 12, borderTop: "1px solid #f3f4f6" }}>
-                                                    <div style={{ fontSize: 11, color: "#9ca3af", display: "flex", alignItems: "center", gap: 5 }}>
-                                                        <Clock size={11} />
-                                                        {format(sheet.updatedAt, "MMM d, h:mm a")}
-                                                    </div>
-                                                    <div style={{ display: "flex", gap: 8, fontSize: 11, fontWeight: 600, color: "#6b7280" }}>
-                                                        <span>{sheet.data.length} rows</span>
-                                                        <span>•</span>
-                                                        <span>{(sheet.columns?.length || 1) - 1} cols</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </motion.div>
-                                    );
-                                })}
+                            <div 
+                                className={`grid ${selected ? 'grid-cols-1' : (viewMode === "grid" ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-5" : "grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-4")}`}
+                            >
+                                {filteredAndSortedSheets.map((sheet) => (
+                                    <SheetCard
+                                        key={sheet.id}
+                                        sheet={sheet}
+                                        isSelected={selected?.id === sheet.id}
+                                        viewMode={selected ? "list" : viewMode}
+                                        onSelect={setSelected}
+                                        onDelete={handleDelete}
+                                        onStatusChange={handleStatusChangeAction}
+                                        onTogglePin={handleTogglePin}
+                                        onToggleFavorite={handleToggleFavorite}
+                                    />
+                                ))}
                             </div>
                         )}
                     </div>
 
-                    {/* Sheet Detail / Grid Column */}
+                    {/* Sheet Detail / Editor Column */}
                     {selected && (
                         <motion.div
                             initial={{ opacity: 0, x: isMobile ? 0 : 20, y: isMobile ? 20 : 0 }}
@@ -804,14 +616,14 @@ export default function SheetsPage() {
                                 backdropFilter: "blur(4px)",
                             } : isExpanded ? {
                                 position: "fixed", inset: 0, zIndex: 100,
-                                background: "linear-gradient(180deg, #f0f1f3 0%, #e8e9ec 100%)",
+                                background: "linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)",
                                 display: "flex", flexDirection: "column",
                             } : {}}
                             onClick={isMobile ? () => { setSelected(null); } : undefined}
                         >
                             <div
                                 style={{
-                                    ...card, padding: 0, background: selected.color === '#ffffff' ? '#fafbfc' : selected.color,
+                                    ...card, padding: 0, background: selected.color === '#ffffff' ? '#ffffff' : selected.color,
                                     maxWidth: "100%",
                                     ...(isMobile ? {
                                         flex: 1, borderRadius: 0, display: "flex",
@@ -826,7 +638,7 @@ export default function SheetsPage() {
                                 }}
                                 onClick={isMobile ? (e: React.MouseEvent) => e.stopPropagation() : undefined}
                             >
-                                {/* Header */}
+                                {/* Editor Header */}
                                 <div style={{ padding: isMobile ? "14px 16px" : "20px 28px", background: "rgba(255, 255, 255, 0.96)", backdropFilter: "blur(12px)", borderBottom: "1px solid rgba(229, 231, 238, 0.6)", flexShrink: 0 }}>
                                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: isMobile ? 10 : 14 }}>
                                         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -838,7 +650,7 @@ export default function SheetsPage() {
                                             <AnimatePresence mode="wait">
                                                 {autoSaveStatus === 'saving' && (
                                                     <motion.span key="saving" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ fontSize: 11, color: "#f59e0b", fontWeight: 600, display: "flex", alignItems: "center", gap: 4 }}>
-                                                        <Loader2 size={11} style={{ animation: "spin 1s linear infinite" }} /> Saving...
+                                                        <Loader2 size={11} className="animate-spin" /> Saving...
                                                     </motion.span>
                                                 )}
                                                 {autoSaveStatus === 'saved' && (
@@ -849,7 +661,7 @@ export default function SheetsPage() {
                                             </AnimatePresence>
                                         </div>
                                         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                                            <button onClick={exportToCSV} title="Export CSV" style={{ padding: isMobile ? "6px 10px" : "8px 12px", borderRadius: 10, border: "1.5px solid #e5e7ee", background: "#ffffff", cursor: "pointer", color: "#5a6170", display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, transition: "all 0.2s" }}>
+                                            <button onClick={exportToCSV} title="Export CSV" style={{ padding: isMobile ? "6px 10px" : "8px 12px", borderRadius: 10, border: "1.5px solid #e5e7eb", background: "#ffffff", cursor: "pointer", color: "#4B5563", display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, transition: "all 0.2s" }} className="hover:bg-gray-50">
                                                 <Download size={14} /> {!isMobile && "Export"}
                                             </button>
                                             {!isMobile && (
@@ -858,19 +670,20 @@ export default function SheetsPage() {
                                                     title={isExpanded ? "Collapse" : "Expand Fullscreen"}
                                                     style={{
                                                         padding: "8px 12px", borderRadius: 10,
-                                                        border: isExpanded ? "1.5px solid #2563eb" : "1.5px solid #e5e7ee",
-                                                        background: isExpanded ? "linear-gradient(135deg, #3b82f6, #2563eb)" : "#ffffff",
+                                                        border: isExpanded ? "1.5px solid #ec4899" : "1.5px solid #e5e7eb",
+                                                        background: isExpanded ? "linear-gradient(135deg, #f472b6, #db2777)" : "#ffffff",
                                                         cursor: "pointer",
-                                                        color: isExpanded ? "#fff" : "#5a6170",
+                                                        color: isExpanded ? "#fff" : "#4B5563",
                                                         display: "flex", alignItems: "center", justifyContent: "center",
                                                         transition: "all 0.2s",
-                                                        boxShadow: isExpanded ? "0 2px 8px rgba(37,99,235,0.3)" : "none",
+                                                        boxShadow: isExpanded ? "0 2px 8px rgba(236,72,153,0.3)" : "none",
                                                     }}
+                                                    className="hover:bg-gray-50 text-gray-600"
                                                 >
                                                     {isExpanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
                                                 </button>
                                             )}
-                                            <button onClick={() => { setSelected(null); setIsExpanded(false); }} style={{ padding: isMobile ? "6px 10px" : "8px 12px", borderRadius: 10, border: "1.5px solid #e5e7ee", background: "#ffffff", cursor: "pointer", color: "#5a6170", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s" }}>
+                                            <button onClick={() => { setSelected(null); setIsExpanded(false); }} className="hover:bg-gray-50 text-gray-600" style={{ padding: isMobile ? "6px 10px" : "8px 12px", borderRadius: 10, border: "1.5px solid #e5e7eb", background: "#ffffff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s" }}>
                                                 <X size={16} />
                                             </button>
                                         </div>
@@ -887,7 +700,7 @@ export default function SheetsPage() {
                                         </div>
                                         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
                                             {/* Color swatches inline */}
-                                            {COLORS.map((c) => (
+                                            {NOTE_COLORS.map((c) => (
                                                 <button key={c.value} onClick={() => handleColorChange(c.value)} title={c.label} style={{
                                                     width: 26, height: 26, borderRadius: 7, border: selected.color === c.value ? "2.5px solid #ec4899" : "1.5px solid rgba(229,231,238,0.8)",
                                                     background: c.value === "#ffffff" ? "linear-gradient(135deg, #ffffff, #f9fafb)" : c.value, cursor: "pointer", transition: "all 0.15s ease",
@@ -895,16 +708,16 @@ export default function SheetsPage() {
                                                     transform: selected.color === c.value ? "scale(1.15)" : "scale(1)", flexShrink: 0,
                                                 }} />
                                             ))}
-                                            <div style={{ width: 1, height: 20, background: "#e5e7ee", margin: "0 4px" }} />
-                                            <button onClick={addColumn} title="Add Column" style={{ padding: "7px 12px", borderRadius: 8, border: "1.5px solid #e5e7ee", background: "#fff", cursor: "pointer", fontWeight: 600, fontSize: 12, color: "#475569", display: "flex", alignItems: "center", gap: 4, transition: "all 0.15s" }}>
+                                            <div style={{ width: 1, height: 20, background: "#e5e7eb", margin: "0 4px" }} />
+                                            <button className="hover:bg-gray-50" onClick={addColumn} title="Add Column" style={{ padding: "7px 12px", borderRadius: 8, border: "1.5px solid #e5e7eb", background: "#fff", cursor: "pointer", fontWeight: 600, fontSize: 12, color: "#4B5563", display: "flex", alignItems: "center", gap: 4, transition: "all 0.15s" }}>
                                                 <Plus size={12} /><ColumnsIcon size={13} />
                                             </button>
-                                            <button onClick={addRow} title="Add Row" style={{ padding: "7px 12px", borderRadius: 8, border: "none", background: "linear-gradient(135deg, #ec4899, #d946ef)", color: "#fff", cursor: "pointer", fontWeight: 700, fontSize: 12, display: "flex", alignItems: "center", gap: 4, boxShadow: "0 2px 8px rgba(236,72,153,0.25)" }}>
+                                            <button className="hover:opacity-90 active:scale-95" onClick={addRow} title="Add Row" style={{ padding: "7px 12px", borderRadius: 8, border: "none", background: "linear-gradient(135deg, #ec4899, #d946ef)", color: "#fff", cursor: "pointer", fontWeight: 700, fontSize: 12, display: "flex", alignItems: "center", gap: 4, boxShadow: "0 2px 8px rgba(236,72,153,0.25)", transition: "all 0.15s" }}>
                                                 <Plus size={12} /><RowsIcon size={13} />
                                             </button>
                                         </div>
                                     </div>
-
+                                    
                                     {/* Hint bar */}
                                     <div style={{ marginTop: 10, fontSize: 11, color: '#9ca3af', fontStyle: 'italic' }}>
                                         💡 Right-click on rows or column headers for more options (insert, delete, rename)
@@ -914,23 +727,15 @@ export default function SheetsPage() {
                                 {/* Content Grid Area */}
                                 <div
                                     style={{
-                                        padding: isMobile ? "8px" : "20px 28px",
-                                        flex: 1,
-                                        overflow: "hidden",
-                                        display: "flex",
-                                        flexDirection: "column",
-                                        width: "100%",
-                                        minHeight: 0, // Flexbox shrink fix
+                                        padding: isMobile ? "8px" : "20px 28px", flex: 1, overflow: "hidden", display: "flex",
+                                        flexDirection: "column", width: "100%", minHeight: 0, // Flexbox shrink fix
                                     }}
                                     onContextMenu={handleGridContextMenu}
                                 >
                                     <div
                                         className="sheet-grid-container"
                                         style={{
-                                            flex: 1,
-                                            minHeight: 200,
-                                            width: "100%",
-                                            overflow: "auto",
+                                            flex: 1, minHeight: 200, width: "100%", overflow: "auto",
                                         }}
                                     >
                                         <DataGrid
@@ -945,7 +750,7 @@ export default function SheetsPage() {
                                     </div>
                                 </div>
 
-                                {/* Footer */}
+                                {/* Editor Footer */}
                                 <div style={{ padding: isMobile ? "12px 16px" : "14px 28px", background: "rgba(255, 255, 255, 0.96)", backdropFilter: "blur(12px)", borderTop: "1px solid rgba(229, 231, 238, 0.6)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, flexShrink: 0 }}>
                                     <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
                                         <div style={{ fontSize: 12, color: "#9ca3af", display: "flex", alignItems: "center", gap: 6 }}>
