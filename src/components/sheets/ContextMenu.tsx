@@ -15,7 +15,7 @@ export interface ContextMenuState {
 interface ContextMenuProps {
   menu: ContextMenuState;
   onClose: () => void;
-  onAction: (action: string, payload?: any) => void;
+  onAction: (action: string, payload?: unknown) => void;
 }
 
 const itemCls = "flex items-center gap-2 px-4 py-2 mx-1 rounded-md cursor-pointer text-[13px] font-medium text-text-primary transition-colors hover:bg-surface-raised";
@@ -33,7 +33,7 @@ export default function ContextMenu({ menu, onClose, onAction }: ContextMenuProp
     return () => document.removeEventListener("mousedown", handler);
   }, [onClose]);
 
-  const fire = (action: string, payload?: any) => { onAction(action, payload); onClose(); };
+  const fire = (action: string, payload?: unknown) => { onAction(action, payload); onClose(); };
 
   return (
     <div

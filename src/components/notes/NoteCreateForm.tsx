@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import TipTapEditor, { MenuBar } from "@/components/editor/TipTapEditor";
+import { Editor } from "@tiptap/react";
 import { NOTE_COLORS } from "@/lib/constants";
 import Button from "@/components/ui/Button";
 import type { NoteStatus } from "@/types";
@@ -23,9 +24,9 @@ export default function NoteCreateForm({ visible, saving, onCreate, onCancel }: 
   const [text, setText] = useState("");
   const [color, setColor] = useState("#ffffff");
   const [status, setStatus] = useState<NoteStatus>("active");
-  const [editorInstance, setEditorInstance] = useState<any>(null);
+  const [editorInstance, setEditorInstance] = useState<Editor | null>(null);
 
-  const handleEditorReady = useCallback((editor: any) => setEditorInstance(editor), []);
+  const handleEditorReady = useCallback((editor: Editor) => setEditorInstance(editor), []);
 
   const handleSubmit = async () => {
     if (!title.trim()) return;

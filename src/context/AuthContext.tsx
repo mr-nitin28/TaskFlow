@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { User, Session } from "@supabase/supabase-js";
+import { Task, Note } from "@/types";
 import { supabase } from "@/lib/supabase";
 
 const GUEST_TASKS_KEY = "taskflow_guest_tasks";
@@ -24,9 +25,9 @@ async function migrateGuestData(userId: string) {
         // Migrate tasks
         const tasksRaw = localStorage.getItem(GUEST_TASKS_KEY);
         if (tasksRaw) {
-            const tasks = JSON.parse(tasksRaw);
+            const tasks = JSON.parse(tasksRaw) as Task[];
             if (tasks.length > 0) {
-                const tasksToInsert = tasks.map((t: any, i: number) => ({
+                const tasksToInsert = tasks.map((t, i: number) => ({
                     uid: userId,
                     title: t.title,
                     description: t.description || "",
@@ -42,9 +43,9 @@ async function migrateGuestData(userId: string) {
         // Migrate notes
         const notesRaw = localStorage.getItem(GUEST_NOTES_KEY);
         if (notesRaw) {
-            const notes = JSON.parse(notesRaw);
+            const notes = JSON.parse(notesRaw) as Note[];
             if (notes.length > 0) {
-                const notesToInsert = notes.map((n: any) => ({
+                const notesToInsert = notes.map((n) => ({
                     uid: userId,
                     title: n.title,
                     content: n.content || "",

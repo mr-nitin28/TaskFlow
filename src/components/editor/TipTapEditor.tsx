@@ -1,4 +1,4 @@
-import { useEditor, EditorContent } from '@tiptap/react';
+import { useEditor, EditorContent, Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import Underline from '@tiptap/extension-underline';
@@ -52,12 +52,12 @@ interface TipTapEditorProps {
     onChange: (content: string) => void;
     placeholder?: string;
     hideToolbar?: boolean;
-    onEditorReady?: (editor: any) => void;
+    onEditorReady?: (editor: Editor) => void;
     backgroundColor?: string;
     noteId?: string;
 }
 
-export const MenuBar = ({ editor }: { editor: any }) => {
+export const MenuBar = ({ editor }: { editor: Editor | null }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const attachmentInputRef = useRef<HTMLInputElement>(null);
     const [isUploading, setIsUploading] = useState(false);

@@ -41,7 +41,7 @@ export default function NotesPage() {
 
   const [saving, setSaving] = useState(false);
   const [showNew, setShowNew] = useState(false);
-  const [editorInstance, setEditorInstance] = useState<any>(null);
+  const [editorInstance, setEditorInstance] = useState<unknown>(null);
 
   // ── Buffered auto-save system ────────────────────────
   const autoSaveTimer = useRef<NodeJS.Timeout | null>(null);
@@ -51,7 +51,7 @@ export default function NotesPage() {
   const flushRef = useRef<(() => Promise<void>) | undefined>(undefined);
   const cleanupRef = useRef<(() => void) | undefined>(undefined);
 
-  const handleEditorReady = useCallback((editor: any) => setEditorInstance(editor), []);
+  const handleEditorReady = useCallback((editor: unknown) => setEditorInstance(editor), []);
 
   // ── Flush pending changes to backend ─────────────────
   const flushPendingChanges = async () => {
@@ -69,23 +69,27 @@ export default function NotesPage() {
     await updateNote(noteId, pending);
     setSaving(false);
   };
-  flushRef.current = flushPendingChanges;
+  useEffect(() => {
+    flushRef.current = flushPendingChanges;
+  });
 
   const cancelAndFlush = () => {
     if (autoSaveTimer.current) { clearTimeout(autoSaveTimer.current); autoSaveTimer.current = null; }
     flushRef.current?.();
   };
 
-  cleanupRef.current = () => {
-    if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
-    const noteId = editingNoteIdRef.current;
-    const pending = pendingUpdatesRef.current;
-    if (noteId && pending && Object.keys(pending).length > 0) {
-      pendingUpdatesRef.current = null;
-      updateNoteOptimistic(noteId, pending);
-      updateNote(noteId, pending);
-    }
-  };
+  useEffect(() => {
+    cleanupRef.current = () => {
+      if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
+      const noteId = editingNoteIdRef.current;
+      const pending = pendingUpdatesRef.current;
+      if (noteId && pending && Object.keys(pending).length > 0) {
+        pendingUpdatesRef.current = null;
+        updateNoteOptimistic(noteId, pending);
+        updateNote(noteId, pending);
+      }
+    };
+  });
 
   // ── CRUD Actions ─────────────────────────────────────
   const handleCreate = async (title: string, text: string, color: string, status: NoteStatus) => {
@@ -177,7 +181,7 @@ export default function NotesPage() {
       editingNoteIdRef.current = selected.id;
       pendingUpdatesRef.current = null;
     }
-  }, [isEditing, selected?.id]);
+  }, [isEditing, selected?.id, selected]);
 
   useEffect(() => {
     return () => { cleanupRef.current?.(); };

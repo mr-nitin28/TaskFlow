@@ -34,7 +34,7 @@ export default function SettingsPage() {
       });
       if (error) throw error;
       setMsg({ type: "ok", text: "Profile information updated successfully." });
-    } catch (e: any) { setMsg({ type: "err", text: e.message }); }
+    } catch (e: unknown) { setMsg({ type: "err", text: e instanceof Error ? e.message : String(e) }); }
     setSavingProfile(false);
   };
 
@@ -47,7 +47,7 @@ export default function SettingsPage() {
       setMsg({ type: "ok", text: "Security credentials updated successfully." }); 
       setCurrentPw("");
       setNewPw("");
-    } catch (e: any) { setMsg({ type: "err", text: e.message }); }
+    } catch (e: unknown) { setMsg({ type: "err", text: e instanceof Error ? e.message : String(e) }); }
     setSavingPassword(false);
   };
 

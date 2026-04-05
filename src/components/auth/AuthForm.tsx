@@ -36,13 +36,14 @@ export default function AuthForm({ mode }: AuthFormProps) {
         await signUp(email, password, name.trim());
       }
       router.push("/dashboard");
-    } catch (err: any) {
-      if (err.message?.includes("Email not confirmed")) {
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (message.includes("Email not confirmed")) {
         setError("Please check your email and confirm your account before logging in.");
-      } else if (err.message?.includes("Invalid login credentials")) {
+      } else if (message.includes("Invalid login credentials")) {
         setError("The email or password you entered is incorrect.");
       } else {
-        setError(err.message || (isLogin ? "Login failed" : "Signup failed"));
+        setError(message || (isLogin ? "Login failed" : "Signup failed"));
       }
     }
     setLoading(false);

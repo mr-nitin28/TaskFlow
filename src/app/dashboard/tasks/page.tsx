@@ -42,6 +42,7 @@ export default function TasksPage() {
   }, []);
 
   // Close detail panel if selected task was deleted remotely
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
     if (selected && !tasks.some((t) => t.id === selected.id)) setSelected(null);
   }, [tasks, selected]);

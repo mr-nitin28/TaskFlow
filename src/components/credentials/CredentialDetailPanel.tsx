@@ -24,6 +24,7 @@ export default function CredentialDetailPanel({ credential, onUpdate, onClose }:
     const [showPassword, setShowPassword] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     useEffect(() => {
         if (credential) {
             setPlatform(credential.platform || "");
