@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@/context/AuthContext";
-import { Bell, User, Settings } from "lucide-react";
+import { Settings } from "lucide-react";
 import Link from "next/link";
 
 export default function TopBar() {
@@ -29,25 +29,15 @@ export default function TopBar() {
       {/* Center: Empty */}
       <div className="flex-1 flex justify-center max-w-md w-1/3"></div>
 
-      {/* Right side: Notifications & Avatar */}
-      <div className="flex items-center justify-end gap-5 w-1/3">
-        <button className="text-gray-400 hover:text-gray-900 transition-colors">
+      {/* Right side: Settings */}
+      <div className="flex items-center justify-end w-1/3">
+        <Link
+          href="/dashboard/settings"
+          className="flex items-center justify-center size-9 rounded-xl text-gray-400 hover:text-gray-900 hover:bg-gray-50 transition-all"
+          aria-label="Settings"
+        >
           <Settings size={20} />
-        </button>
-        <button className="relative text-gray-400 hover:text-gray-900 transition-colors">
-          <Bell size={20} />
-          {/* Notification Dot */}
-          <span className="absolute top-0 right-0 size-2 rounded-full bg-emerald-500 border-2 border-white translate-x-1/4 -translate-y-1/4"></span>
-        </button>
-        {user ? (
-          <button className="flex items-center justify-center size-9 rounded-xl bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200 transition-all ml-1">
-            <User size={18} />
-          </button>
-        ) : (
-          <Link href="/login" className="ml-1 flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-50 text-indigo-700 font-bold text-[13px] hover:bg-indigo-100 transition-colors border border-indigo-100 shadow-sm">
-            Sign In
-          </Link>
-        )}
+        </Link>
       </div>
     </header>
   );

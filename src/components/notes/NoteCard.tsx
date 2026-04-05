@@ -151,10 +151,9 @@ export default function NoteCard({
   if (viewMode === "list") {
     return (
       <motion.div
-        layout
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
-        whileHover={{ y: -1, boxShadow: "0 6px 20px -4px rgba(0,0,0,0.07)" }}
+        whileHover={{ boxShadow: "0 4px 16px -4px rgba(0,0,0,0.08)" }}
         onClick={() => onSelect(note)}
         className="group relative flex items-center gap-3 md:gap-5 rounded-xl bg-white border cursor-pointer px-5 py-3.5 w-full transition-all duration-200 overflow-hidden shadow-sm hover:shadow-md"
         style={{
@@ -216,10 +215,9 @@ export default function NoteCard({
   // ── GRID VIEW (default) ──────────────────────────────
   return (
     <motion.div
-      layout
-      initial={{ opacity: 0, scale: 0.97 }}
+      initial={{ opacity: 0, scale: 0.98 }}
       animate={{ opacity: 1, scale: 1 }}
-      whileHover={{ y: -3, boxShadow: "0 12px 30px -6px rgba(0,0,0,0.08)" }}
+      whileHover={{ boxShadow: "0 8px 24px -6px rgba(0,0,0,0.1)" }}
       onClick={() => onSelect(note)}
       className="group relative flex flex-col justify-between rounded-xl bg-white border cursor-pointer p-5 md:p-6 w-full transition-all duration-200 overflow-hidden shadow-sm hover:shadow-md min-h-[200px]"
       style={{

@@ -57,3 +57,18 @@ export interface Sheet {
     createdAt: Date;
     updatedAt: Date;
 }
+
+export interface Credential {
+    id: string;
+    uid: string;
+    platform: string;
+    username: string;
+    encryptedPassword?: string;
+    // We can also let the UI decipher it as rawPassword for edit/view in state, but never stored raw
+    rawPassword?: string; 
+    url?: string;
+    color?: string;
+    notes?: string;
+    createdAt: Date;
+    updatedAt: Date;
+}

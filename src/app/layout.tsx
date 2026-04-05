@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { DataProvider } from "@/context/DataContext";
+import { ToastProvider } from "@/components/ui/Toast";
 import { Geist } from "next/font/google";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +19,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body suppressHydrationWarning>
         <AuthProvider>
           <DataProvider>
-            {children}
+            <ToastProvider>
+              {children}
+            </ToastProvider>
           </DataProvider>
         </AuthProvider>
       </body>

@@ -38,7 +38,7 @@ export default function NotesPage() {
   const [selected, setSelected] = useState<Note | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
-  const [zoomLevel, setZoomLevel] = useState(100);
+
   const [saving, setSaving] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [editorInstance, setEditorInstance] = useState<any>(null);
@@ -305,7 +305,7 @@ export default function NotesPage() {
           style={{ gridTemplateColumns: selected && !isMobile && !isTablet && !isExpanded ? "1fr 1fr" : "1fr" }}
         >
           {/* Notes grid/list */}
-          <div className={isExpanded && selected ? "hidden" : ""}>
+          <div className={`note-scroll-area ${isExpanded && selected ? "hidden" : ""} ${selected && !isMobile && !isTablet ? "sticky top-0 max-h-[660px] overflow-y-auto pr-2 pb-4" : ""}`}>
             {processedNotes.length === 0 ? (
               <EmptyState
                 icon={<FileText size={28} className="text-primary-300" />}
@@ -359,7 +359,6 @@ export default function NotesPage() {
               note={selected}
               isEditing={isEditing}
               isExpanded={isExpanded}
-              zoomLevel={zoomLevel}
               saving={saving}
               isMobile={isMobile}
               editorInstance={editorInstance}
@@ -368,9 +367,8 @@ export default function NotesPage() {
               onTextChange={handleTextChange}
               onColorChange={handleColorChange}
               onToggleEdit={() => { if (isEditing) cancelAndFlush(); setIsEditing(!isEditing); }}
-              onToggleExpand={() => { if (!isExpanded) setZoomLevel(100); setIsExpanded(!isExpanded); }}
-              onZoomChange={setZoomLevel}
-              onClose={() => { cancelAndFlush(); setSelected(null); setIsExpanded(false); setZoomLevel(100); }}
+              onToggleExpand={() => setIsExpanded(!isExpanded)}
+              onClose={() => { cancelAndFlush(); setSelected(null); setIsExpanded(false); }}
             />
           )}
         </div>

@@ -3,12 +3,13 @@
 import React, { createContext, useContext, useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "./AuthContext";
-import { Task, Note, Sheet } from "@/types";
+import { Task, Note, Sheet, Credential } from "@/types";
 import useSWR from "swr";
 
 const GUEST_TASKS_KEY = "taskflow_guest_tasks";
 const GUEST_NOTES_KEY = "taskflow_guest_notes";
 const GUEST_SHEETS_KEY = "taskflow_guest_sheets";
+const GUEST_CREDENTIALS_KEY = "taskflow_guest_credentials";
 
 function getGuestData<T>(key: string): T[] {
     if (typeof window === "undefined") return [];
@@ -58,6 +59,14 @@ interface DataContextType {
     updateSheetOptimistic: (id: string, updates: Partial<Sheet>) => void;
     deleteSheet: (id: string) => Promise<void>;
 
+    credentials: Credential[];
+    setCredentials: (credentials: Credential[]) => void;
+    saveCredentialsToLocal: (credentials: Credential[]) => void;
+    createCredential: (credential: Partial<Credential>) => Promise<Credential | null>;
+    updateCredential: (id: string, updates: Partial<Credential>) => Promise<void>;
+    updateCredentialOptimistic: (id: string, updates: Partial<Credential>) => void;
+    deleteCredential: (id: string) => Promise<void>;
+
     uploadAttachment: (file: File) => Promise<string | null>;
 }
 
@@ -102,6 +111,15 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         })).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
     };
 
+    const fetchCredentials = async (): Promise<Credential[]> => {
+        if (!user) return getGuestData<Credential>(GUEST_CREDENTIALS_KEY).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+        const { data } = await supabase.from("credentials").select("*").eq("uid", user.id);
+        return (data || []).map((d: any) => ({
+            id: d.id, uid: d.uid, platform: d.platform, username: d.username, encryptedPassword: d.encrypted_password,
+            url: d.url, color: d.color, notes: d.notes || "", createdAt: new Date(d.created_at), updatedAt: new Date(d.updated_at)
+        })).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    };
+
     // --- SWR Hooks ---
     // Only fetch if auth loading is complete
     const { data: tasks = [], mutate: mutateTasks, isLoading: tasksLoading } = useSWR(
@@ -113,11 +131,14 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     const { data: sheets = [], mutate: mutateSheets, isLoading: sheetsLoading } = useSWR(
         authLoading ? null : (user ? `sheets-${user.id}` : 'sheets-guest'), fetchSheets, { fallbackData: [] }
     );
+    const { data: credentials = [], mutate: mutateCredentials, isLoading: credentialsLoading } = useSWR(
+        authLoading ? null : (user ? `credentials-${user.id}` : 'credentials-guest'), fetchCredentials, { fallbackData: [] }
+    );
 
-    const loading = authLoading || tasksLoading || notesLoading || sheetsLoading;
+    const loading = authLoading || tasksLoading || notesLoading || sheetsLoading || credentialsLoading;
 
     const refreshData = async () => {
-        await Promise.all([mutateTasks(), mutateNotes(), mutateSheets()]);
+        await Promise.all([mutateTasks(), mutateNotes(), mutateSheets(), mutateCredentials()]);
     };
 
     // --- Realtime Subscriptions ---
@@ -132,18 +153,23 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         const sheetsSub = supabase.channel("global-sheets-rt").on("postgres_changes", { event: "*", schema: "public", table: "sheets", filter: `uid=eq.${user.id}` }, () => {
             if (Date.now() >= realtimeCooldown.current) mutateSheets();
         }).subscribe();
+        const credentialsSub = supabase.channel("global-credentials-rt").on("postgres_changes", { event: "*", schema: "public", table: "credentials", filter: `uid=eq.${user.id}` }, () => {
+            if (Date.now() >= realtimeCooldown.current) mutateCredentials();
+        }).subscribe();
 
         return () => {
             supabase.removeChannel(tasksSub);
             supabase.removeChannel(notesSub);
             supabase.removeChannel(sheetsSub);
+            supabase.removeChannel(credentialsSub);
         };
-    }, [user, mutateTasks, mutateNotes, mutateSheets]);
+    }, [user, mutateTasks, mutateNotes, mutateSheets, mutateCredentials]);
 
     // --- Legacy Local Save Helpers ---
     const saveTasksToLocal = (newTasks: Task[]) => { if (!user) saveGuestData(GUEST_TASKS_KEY, newTasks); };
     const saveNotesToLocal = (newNotes: Note[]) => { if (!user) saveGuestData(GUEST_NOTES_KEY, newNotes); };
     const saveSheetsToLocal = (newSheets: Sheet[]) => { if (!user) saveGuestData(GUEST_SHEETS_KEY, newSheets); };
+    const saveCredentialsToLocal = (newCredentials: Credential[]) => { if (!user) saveGuestData(GUEST_CREDENTIALS_KEY, newCredentials); };
 
     // --- Backward Compatibility Setters ---
     const setTasks = (newTasks: Task[] | ((prev: Task[]) => Task[])) => {
@@ -160,6 +186,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         const next = typeof newSheets === 'function' ? newSheets(sheets) : newSheets;
         mutateSheets(next, false);
         saveSheetsToLocal(next);
+    };
+    const setCredentials = (newCredentials: Credential[] | ((prev: Credential[]) => Credential[])) => {
+        const next = typeof newCredentials === 'function' ? newCredentials(credentials) : newCredentials;
+        mutateCredentials(next, false);
+        saveCredentialsToLocal(next);
     };
 
     // --- Mutations: Tasks ---
@@ -356,6 +387,87 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         }
     };
 
+    // --- Mutations: Credentials ---
+    const createCredential = async (credential: Partial<Credential>): Promise<Credential | null> => {
+        if (user) {
+            const insertPayload = {
+                uid: user.id,
+                platform: credential.platform || "Untitled",
+                username: credential.username || "",
+                encrypted_password: credential.encryptedPassword || "",
+                url: credential.url || null,
+                color: credential.color || "#10B981",
+                notes: credential.notes || "",
+            };
+            const { data, error } = await supabase.from("credentials").insert(insertPayload).select().single();
+            if (error) {
+                console.error("[createCredential] Supabase insert failed:", error.message, error.details, error.hint);
+                throw new Error(error.message);
+            }
+            if (data) {
+                const nc: Credential = {
+                    id: data.id, uid: data.uid, platform: data.platform, username: data.username, encryptedPassword: data.encrypted_password,
+                    url: data.url, color: data.color, notes: data.notes || "", createdAt: new Date(data.created_at), updatedAt: new Date(data.updated_at)
+                };
+                mutateCredentials([nc, ...credentials], false);
+                return nc;
+            }
+            return null;
+        } else {
+            const nc: Credential = {
+                id: crypto.randomUUID(), uid: "guest", platform: credential.platform || "Untitled", username: credential.username || "", encryptedPassword: credential.encryptedPassword || "",
+                url: credential.url || "", color: credential.color || "#10B981", notes: credential.notes || "", createdAt: new Date(), updatedAt: new Date()
+            };
+            const next = [nc, ...credentials];
+            mutateCredentials(next, false);
+            saveGuestData(GUEST_CREDENTIALS_KEY, next);
+            return nc;
+        }
+    };
+
+    const updateCredentialOptimistic = (id: string, updates: Partial<Credential>) => {
+        mutateCredentials(credentials.map(c => c.id === id ? { ...c, ...updates, updatedAt: new Date() } : c), false);
+    };
+
+    const updateCredential = async (id: string, updates: Partial<Credential>) => {
+        updateCredentialOptimistic(id, updates);
+        if (user) {
+            realtimeCooldown.current = Date.now() + 3000;
+            const db: Record<string, any> = { updated_at: new Date().toISOString() };
+            if ("platform" in updates) db.platform = updates.platform;
+            if ("username" in updates) db.username = updates.username;
+            if ("encryptedPassword" in updates) db.encrypted_password = updates.encryptedPassword;
+            if ("url" in updates) db.url = updates.url;
+            if ("color" in updates) db.color = updates.color;
+            if ("notes" in updates) db.notes = updates.notes;
+            const { error } = await supabase.from("credentials").update(db).eq("id", id);
+            if (error) {
+                console.error("[updateCredential] Supabase update failed:", error.message, error.details, error.hint);
+                mutateCredentials(); // Revert optimistic update
+                throw new Error(error.message);
+            }
+            mutateCredentials();
+        } else {
+            saveGuestData(GUEST_CREDENTIALS_KEY, credentials.map(c => c.id === id ? { ...c, ...updates, updatedAt: new Date() } : c));
+        }
+    };
+
+    const deleteCredential = async (id: string) => {
+        const next = credentials.filter(c => c.id !== id);
+        mutateCredentials(next, false);
+        if (user) {
+            const { error } = await supabase.from("credentials").delete().eq("id", id);
+            if (error) {
+                console.error("[deleteCredential] Supabase delete failed:", error.message, error.details, error.hint);
+                mutateCredentials(); // Revert optimistic update
+                throw new Error(error.message);
+            }
+            mutateCredentials();
+        } else {
+            saveGuestData(GUEST_CREDENTIALS_KEY, next);
+        }
+    };
+
     const uploadAttachment = async (file: File): Promise<string | null> => {
         if (!user) return null;
         const fileExt = file.name.split('.').pop();
@@ -369,10 +481,13 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
     return (
         <DataContext.Provider value={{
-            tasks, notes, sheets, loading, setTasks, setNotes, setSheets, saveTasksToLocal, saveNotesToLocal, saveSheetsToLocal, refreshData,
+            tasks, notes, sheets, credentials, loading,
+            setTasks, setNotes, setSheets, setCredentials,
+            saveTasksToLocal, saveNotesToLocal, saveSheetsToLocal, saveCredentialsToLocal, refreshData,
             createTask, updateTask, updateTaskOptimistic, deleteTask,
             createNote, updateNote, updateNoteOptimistic, deleteNote,
             createSheet, updateSheet, updateSheetOptimistic, deleteSheet,
+            createCredential, updateCredential, updateCredentialOptimistic, deleteCredential,
             uploadAttachment
         }}>
             {children}
