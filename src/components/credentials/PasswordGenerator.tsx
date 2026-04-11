@@ -79,7 +79,7 @@ export default function PasswordGenerator({ onAccept }: PasswordGeneratorProps) 
                         className="p-2.5 rounded-lg bg-white border border-gray-200 text-gray-500 hover:text-primary-800 hover:border-gray-300 transition-colors"
                         title="Copy"
                     >
-                        {copied ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+                        {copied ? <Check className="w-4 h-4 text-secondary-500" /> : <Copy className="w-4 h-4" />}
                     </button>
                 </div>
 
@@ -96,7 +96,7 @@ export default function PasswordGenerator({ onAccept }: PasswordGeneratorProps) 
                             setLength(val);
                             setGenerated(generatePassword(val, options));
                         }}
-                        className="flex-1 h-1.5 accent-emerald-500 cursor-pointer"
+                        className="flex-1 h-1.5 accent-secondary-600 cursor-pointer"
                     />
                 </div>
 
@@ -114,7 +114,7 @@ export default function PasswordGenerator({ onAccept }: PasswordGeneratorProps) 
                     <button
                         type="button"
                         onClick={handleUse}
-                        className="px-4 py-1.5 text-xs font-semibold rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white transition-colors shadow-sm"
+                        className="px-4 py-1.5 text-xs font-semibold rounded-lg bg-secondary-600 hover:bg-secondary-700 text-white transition-colors shadow-sm"
                     >
                         Use This Password
                     </button>
@@ -137,7 +137,7 @@ export default function PasswordGenerator({ onAccept }: PasswordGeneratorProps) 
                                         setOptions(next);
                                         setGenerated(generatePassword(length, next));
                                     }}
-                                    className="w-3.5 h-3.5 rounded accent-emerald-500"
+                                    className="w-3.5 h-3.5 rounded accent-secondary-600"
                                 />
                                 <span className="text-xs text-gray-600 capitalize">{key}</span>
                             </label>

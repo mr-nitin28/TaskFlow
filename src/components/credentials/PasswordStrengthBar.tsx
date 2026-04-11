@@ -20,7 +20,7 @@ const STRENGTH_CONFIG: Record<StrengthLevel, { label: string; color: string; bg:
     weak:   { label: "Weak",    color: "text-red-500",    bg: "bg-red-500",     width: "25%" },
     fair:   { label: "Fair",    color: "text-orange-500", bg: "bg-orange-500",  width: "50%" },
     good:   { label: "Good",    color: "text-yellow-500", bg: "bg-yellow-500",  width: "75%" },
-    strong: { label: "Strong",  color: "text-emerald-500",bg: "bg-emerald-500", width: "100%" },
+    strong: { label: "Strong",  color: "text-secondary-500",bg: "bg-secondary-500", width: "100%" },
 };
 
 function evaluateStrength(password: string): { level: StrengthLevel; criteria: CriterionResult[] } {
@@ -72,11 +72,11 @@ export default function PasswordStrengthBar({ password }: PasswordStrengthBarPro
                 {criteria.map((c) => (
                     <div key={c.label} className="flex items-center gap-1.5">
                         {c.met ? (
-                            <Check className="w-3 h-3 text-emerald-500" />
+                            <Check className="w-3 h-3 text-secondary-500" />
                         ) : (
                             <X className="w-3 h-3 text-gray-300" />
                         )}
-                        <span className={`text-[11px] ${c.met ? "text-emerald-600" : "text-gray-400"}`}>
+                        <span className={`text-[11px] ${c.met ? "text-secondary-600" : "text-gray-400"}`}>
                             {c.label}
                         </span>
                     </div>

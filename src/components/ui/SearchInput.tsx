@@ -27,7 +27,7 @@ export default function SearchInput({ value, onChange, placeholder = "Search..."
           "text-sm font-medium text-text-primary placeholder:text-text-muted",
           "shadow-[0_2px_10px_rgba(0,0,0,0.04)] outline-none",
           "transition-colors duration-200",
-          "focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/10"
+          "focus:border-secondary-500 focus:ring-2 focus:ring-secondary-500/10"
         )}
       />
     </div>

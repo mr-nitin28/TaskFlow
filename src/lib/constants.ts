@@ -39,10 +39,10 @@ export const NOTE_STATUS_CONFIG = {
 import { LayoutDashboard, CheckSquare, FileText, Grid, Settings, Key } from "lucide-react";
 
 export const NAV_ITEMS = [
-  { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard", color: "#4F46E5" },
+  { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard", color: "#10B981" },
   { icon: CheckSquare, label: "Tasks", href: "/dashboard/tasks", color: "#10B981" },
-  { icon: FileText, label: "Notes", href: "/dashboard/notes", color: "#8B5CF6" },
-  { icon: Grid, label: "Sheets", href: "/dashboard/sheets", color: "#EC4899" },
+  { icon: FileText, label: "Notes", href: "/dashboard/notes", color: "#10B981" },
+  { icon: Grid, label: "Sheets", href: "/dashboard/sheets", color: "#334155" },
   { icon: Key, label: "Credentials", href: "/dashboard/credentials", color: "#10B981" },
   { icon: Settings, label: "Settings", href: "/dashboard/settings", color: "#F59E0B" },
 ] as const;
@@ -59,7 +59,7 @@ export const QUOTES = [
 
 // ── Helper: get note accent color ────────────────────
 export function getNoteAccent(colorCode: string): string {
-  return NOTE_COLORS.find((c) => c.value === colorCode)?.accent ?? "#8B5CF6";
+  return NOTE_COLORS.find((c) => c.value === colorCode)?.accent ?? "#10B981";
 }
 
 // ── Helper: strip HTML for note previews ─────────────

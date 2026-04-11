@@ -122,13 +122,13 @@ export default function CredentialsPage() {
                 {/* ── Page Header ────────────────────────── */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div className="flex items-center gap-3">
-                        <div className="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center">
-                            <ShieldCheck className="w-5 h-5 text-emerald-600" />
+                        <div className="w-11 h-11 rounded-xl bg-secondary-50 border border-secondary-100 flex items-center justify-center">
+                            <ShieldCheck className="w-5 h-5 text-secondary-600" />
                         </div>
                         <div>
                             <h1 className="text-xl font-bold text-primary-800 flex items-center gap-2">
                                 Credentials Vault
-                                <span className="ml-1 bg-emerald-50 text-emerald-600 px-2.5 py-0.5 rounded-full text-xs font-semibold border border-emerald-100">
+                                <span className="ml-1 bg-secondary-50 text-secondary-600 px-2.5 py-0.5 rounded-full text-xs font-semibold border border-secondary-100">
                                     {credentials.length}
                                 </span>
                             </h1>
@@ -140,7 +140,7 @@ export default function CredentialsPage() {
 
                     <button
                         onClick={handleAddNew}
-                        className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-emerald-500 hover:bg-emerald-600 transition-all shadow-sm shadow-emerald-500/20 hover:shadow-md hover:shadow-emerald-500/30 shrink-0"
+                        className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-secondary-600 hover:bg-secondary-700 transition-all shadow-sm shadow-secondary-600/20 hover:shadow-md hover:shadow-secondary-600/30 shrink-0"
                     >
                         <Plus className="w-4 h-4" />
                         Add Credential
@@ -156,7 +156,7 @@ export default function CredentialsPage() {
                             placeholder="Search by platform, username, or URL..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full bg-white border border-gray-200 rounded-xl pl-10 pr-4 py-2.5 text-sm text-primary-800 placeholder-gray-400 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 transition-all shadow-sm"
+                            className="w-full bg-white border border-gray-200 rounded-xl pl-10 pr-4 py-2.5 text-sm text-primary-800 placeholder-gray-400 focus:outline-none focus:border-secondary-400 focus:ring-2 focus:ring-secondary-400/20 transition-all shadow-sm"
                         />
                     </div>
 
@@ -167,7 +167,7 @@ export default function CredentialsPage() {
                                 onClick={() => setSortMode(opt.value)}
                                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                                     sortMode === opt.value
-                                        ? "bg-emerald-50 text-emerald-700 border border-emerald-100"
+                                        ? "bg-secondary-50 text-secondary-700 border border-secondary-100"
                                         : "text-gray-500 hover:text-gray-700 border border-transparent"
                                 }`}
                             >
@@ -184,7 +184,7 @@ export default function CredentialsPage() {
                             animate={{ rotate: 360 }}
                             transition={{ repeat: Infinity, duration: 1.5, ease: "linear" }}
                         >
-                            <Lock className="w-8 h-8 text-emerald-400" />
+                            <Lock className="w-8 h-8 text-secondary-400" />
                         </motion.div>
                         <p className="text-sm font-medium">Unlocking your vault...</p>
                     </div>
@@ -210,7 +210,7 @@ export default function CredentialsPage() {
                         {!searchQuery && (
                             <button
                                 onClick={handleAddNew}
-                                className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-emerald-500 hover:bg-emerald-600 transition-colors shadow-sm mt-2"
+                                className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-secondary-600 hover:bg-secondary-700 transition-colors shadow-sm mt-2"
                             >
                                 <Plus className="w-4 h-4" />
                                 Add Your First Credential

@@ -47,7 +47,7 @@ export default function Button({
     <button
       className={cn(
         "inline-flex shrink-0 items-center font-semibold transition-all duration-150 outline-none select-none",
-        "focus-visible:ring-2 focus-visible:ring-brand-accent/40 focus-visible:ring-offset-1",
+        "focus-visible:ring-2 focus-visible:ring-secondary-500/40 focus-visible:ring-offset-1",
         "disabled:pointer-events-none disabled:opacity-50",
         variants[variant],
         sizes[size],

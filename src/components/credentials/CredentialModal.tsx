@@ -139,7 +139,7 @@ export default function CredentialModal({ credential, isNew, onSave, onCreate, o
                     exit={{ opacity: 0, scale: 0.95, y: 20 }}
                     transition={{ type: "spring", stiffness: 400, damping: 30 }}
                     onClick={(e) => e.stopPropagation()}
-                    className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-gray-200/60 overflow-hidden max-h-[90vh] flex flex-col"
+                    className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-gray-200/60 overflow-hidden max-h-[100dvh] md:max-h-[90vh] flex flex-col"
                 >
                     {/* Color accent bar */}
                     <div className="h-1 w-full" style={{ backgroundColor: color }} />
@@ -168,8 +168,8 @@ export default function CredentialModal({ credential, isNew, onSave, onCreate, o
                                 <h2 className="text-lg font-bold text-primary-800">
                                     {isNew ? "Add Credential" : "Edit Credential"}
                                 </h2>
-                                <p className="text-[11px] text-emerald-500 font-medium tracking-wide flex items-center gap-1">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                <p className="text-[11px] text-secondary-500 font-medium tracking-wide flex items-center gap-1">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-secondary-500 animate-pulse" />
                                     END-TO-END ENCRYPTED
                                 </p>
                             </div>
@@ -194,7 +194,7 @@ export default function CredentialModal({ credential, isNew, onSave, onCreate, o
                                 value={platform}
                                 onChange={(e) => setPlatform(e.target.value)}
                                 placeholder="e.g. Google, GitHub, AWS"
-                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-primary-800 placeholder-gray-400 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 transition-all text-sm font-medium"
+                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-primary-800 placeholder-gray-400 outline-none focus:border-secondary-400 focus:ring-2 focus:ring-secondary-400/20 transition-all text-sm font-medium"
                                 autoFocus
                             />
                         </div>
@@ -210,7 +210,7 @@ export default function CredentialModal({ credential, isNew, onSave, onCreate, o
                                     value={url}
                                     onChange={(e) => setUrl(e.target.value)}
                                     placeholder="https://accounts.google.com"
-                                    className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-primary-800 placeholder-gray-400 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 transition-all text-sm font-mono"
+                                    className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-primary-800 placeholder-gray-400 outline-none focus:border-secondary-400 focus:ring-2 focus:ring-secondary-400/20 transition-all text-sm font-mono"
                                 />
                                 {url && (
                                     <a
@@ -236,7 +236,7 @@ export default function CredentialModal({ credential, isNew, onSave, onCreate, o
                                     value={username}
                                     onChange={(e) => setUsername(e.target.value)}
                                     placeholder="user@example.com"
-                                    className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-primary-800 placeholder-gray-400 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 transition-all text-sm"
+                                    className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-primary-800 placeholder-gray-400 outline-none focus:border-secondary-400 focus:ring-2 focus:ring-secondary-400/20 transition-all text-sm"
                                 />
                                 <button
                                     type="button"
@@ -260,7 +260,7 @@ export default function CredentialModal({ credential, isNew, onSave, onCreate, o
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                         placeholder="••••••••••••"
-                                        className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-4 pr-11 py-3 text-primary-800 placeholder-gray-400 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 transition-all text-sm font-mono"
+                                        className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-4 pr-11 py-3 text-primary-800 placeholder-gray-400 outline-none focus:border-secondary-400 focus:ring-2 focus:ring-secondary-400/20 transition-all text-sm font-mono"
                                     />
                                     <button
                                         type="button"
@@ -286,7 +286,7 @@ export default function CredentialModal({ credential, isNew, onSave, onCreate, o
                             <button
                                 type="button"
                                 onClick={() => setShowGenerator(!showGenerator)}
-                                className="flex items-center gap-1.5 text-xs font-medium text-emerald-600 hover:text-emerald-700 transition-colors mt-1"
+                                className="flex items-center gap-1.5 text-xs font-medium text-secondary-600 hover:text-secondary-700 transition-colors mt-1"
                             >
                                 <Sparkles className="w-3.5 h-3.5" />
                                 {showGenerator ? "Hide Generator" : "Generate Strong Password"}
@@ -315,7 +315,7 @@ export default function CredentialModal({ credential, isNew, onSave, onCreate, o
                                 onChange={(e) => setNotes(e.target.value)}
                                 placeholder="Recovery email, security questions, etc."
                                 rows={2}
-                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-primary-800 placeholder-gray-400 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 transition-all text-sm resize-none"
+                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-primary-800 placeholder-gray-400 outline-none focus:border-secondary-400 focus:ring-2 focus:ring-secondary-400/20 transition-all text-sm resize-none"
                             />
                         </div>
 
@@ -356,7 +356,7 @@ export default function CredentialModal({ credential, isNew, onSave, onCreate, o
                             type="button"
                             onClick={handleSave}
                             disabled={isSaving}
-                            className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 transition-colors shadow-sm shadow-emerald-500/20"
+                            className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-secondary-600 hover:bg-secondary-700 disabled:opacity-50 transition-colors shadow-sm shadow-secondary-600/20"
                         >
                             <Save className="w-4 h-4" />
                             {isSaving ? "Saving..." : isNew ? "Save Credential" : "Update"}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Plus, Trash2, Edit3 } from "lucide-react";
 
 export interface ContextMenuState {
@@ -24,6 +24,24 @@ const sepCls = "h-px bg-border-light mx-2 my-1";
 
 export default function ContextMenu({ menu, onClose, onAction }: ContextMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ left: menu.x, top: menu.y, opacity: 0 });
+
+  useEffect(() => {
+    if (menuRef.current) {
+      let { x, y } = menu;
+      const rect = menuRef.current.getBoundingClientRect();
+      const margin = 12;
+      
+      if (x + rect.width > window.innerWidth) {
+        x = window.innerWidth - rect.width - margin;
+      }
+      if (y + rect.height > window.innerHeight) {
+        y = window.innerHeight - rect.height - margin;
+      }
+      
+      setPos({ left: x, top: y, opacity: 1 });
+    }
+  }, [menu]);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -39,7 +57,7 @@ export default function ContextMenu({ menu, onClose, onAction }: ContextMenuProp
     <div
       ref={menuRef}
       className="fixed z-[9999] bg-surface rounded-xl py-1.5 border border-border-default shadow-[0_8px_30px_rgba(0,0,0,0.12),0_2px_8px_rgba(0,0,0,0.06)] min-w-[180px] animate-[fadeIn_0.12s_ease]"
-      style={{ left: menu.x, top: menu.y }}
+      style={{ left: pos.left, top: pos.top, opacity: pos.opacity, transition: "opacity 0.1s ease" }}
     >
       {/* Row context */}
       {(menu.type === "row" || menu.type === "cell") && (

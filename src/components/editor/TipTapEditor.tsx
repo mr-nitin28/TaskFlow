@@ -90,16 +90,16 @@ export const MenuBar = ({ editor }: { editor: Editor | null }) => {
     const btnStyle = (isActive: boolean) => ({
         padding: "7px",
         borderRadius: "8px",
-        background: isActive ? "linear-gradient(135deg, #a855f7, #8b5cf6)" : "transparent",
+        background: isActive ? "linear-gradient(135deg, #34d399, #10b981)" : "transparent",
         color: isActive ? "#ffffff" : "#64748b",
-        border: isActive ? "1px solid rgba(139, 92, 246, 0.3)" : "1px solid transparent",
+        border: isActive ? "1px solid rgba(16, 185, 129, 0.3)" : "1px solid transparent",
         cursor: "pointer",
         display: "flex" as const,
         alignItems: "center" as const,
         justifyContent: "center" as const,
         transition: "all 0.15s ease",
         flexShrink: 0,
-        boxShadow: isActive ? "0 2px 6px rgba(139, 92, 246, 0.3)" : "none",
+        boxShadow: isActive ? "0 2px 6px rgba(16, 185, 129, 0.3)" : "none",
         transform: isActive ? "scale(1.05)" : "scale(1)",
     });
 
@@ -256,10 +256,10 @@ export const MenuBar = ({ editor }: { editor: Editor | null }) => {
                                 }}
                                 style={{
                                     width: 24, height: 24, borderRadius: 6,
-                                    background: c.swatch, border: currentColor === c.value ? "2.5px solid #6366f1" : "1.5px solid #e2e8f0",
+                                    background: c.swatch, border: currentColor === c.value ? "2.5px solid #10b981" : "1.5px solid #e2e8f0",
                                     cursor: "pointer", transition: "all 0.15s",
                                     transform: currentColor === c.value ? "scale(1.15)" : "scale(1)",
-                                    boxShadow: currentColor === c.value ? "0 0 0 2px rgba(99,102,241,0.2)" : "0 1px 2px rgba(0,0,0,0.06)",
+                                    boxShadow: currentColor === c.value ? "0 0 0 2px rgba(16,185,129,0.2)" : "0 1px 2px rgba(0,0,0,0.06)",
                                 }}
                             />
                         ))}
@@ -313,7 +313,7 @@ export const MenuBar = ({ editor }: { editor: Editor | null }) => {
                     {isUploading ? (
                         <span style={{ width: 16, height: 16, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                             <svg width="16" height="16" viewBox="0 0 24 24" style={{ animation: 'spin 1s linear infinite' }}>
-                                <circle cx="12" cy="12" r="10" stroke="#9333ea" strokeWidth="3" fill="none" strokeDasharray="16 48" strokeLinecap="round" />
+                                <circle cx="12" cy="12" r="10" stroke="#10b981" strokeWidth="3" fill="none" strokeDasharray="16 48" strokeLinecap="round" />
                             </svg>
                         </span>
                     ) : (

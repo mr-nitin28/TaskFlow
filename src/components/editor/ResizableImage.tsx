@@ -126,8 +126,8 @@ export default function ResizableImageComponent(props: NodeViewProps) {
                         display: 'block',
                         objectFit: 'contain',
                         background: '#f9fafb',
-                        border: selected ? '2.5px solid #8b5cf6' : '1.5px solid #e5e7ee',
-                        boxShadow: selected ? '0 8px 28px rgba(139,92,246,0.25)' : '0 4px 16px rgba(0,0,0,0.06)',
+                        border: selected ? '2.5px solid #10b981' : '1.5px solid #e5e7ee',
+                        boxShadow: selected ? '0 8px 28px rgba(16,185,129,0.25)' : '0 4px 16px rgba(0,0,0,0.06)',
                         transition: isResizing ? 'none' : 'border 0.2s, box-shadow 0.2s',
                         cursor: 'default',
                     }}
@@ -141,7 +141,7 @@ export default function ResizableImageComponent(props: NodeViewProps) {
                         style={{
                             position: 'absolute',
                             width: 14, height: 14,
-                            background: '#8b5cf6',
+                            background: '#10b981',
                             border: '2.5px solid #fff',
                             borderRadius: '50%',
                             boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
@@ -181,8 +181,8 @@ function TBtn({ active, onClick, title, danger, children }: {
     return (
         <button onClick={onClick} title={title} style={{
             padding: 5, borderRadius: 6, border: 'none', cursor: 'pointer',
-            background: active ? 'rgba(139,92,246,0.4)' : 'transparent',
-            color: danger ? '#f87171' : active ? '#c4b5fd' : 'rgba(255,255,255,0.7)',
+            background: active ? 'rgba(16,185,129,0.4)' : 'transparent',
+            color: danger ? '#f87171' : active ? '#6ee7b7' : 'rgba(255,255,255,0.7)',
             display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.15s',
         }}>
             {children}

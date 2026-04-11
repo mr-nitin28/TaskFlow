@@ -28,7 +28,7 @@ export default function SidebarNav({ open }: SidebarNavProps) {
           >
             {/* Active Left Border */}
             {active && (
-              <div className="absolute left-0 top-[20%] bottom-[20%] w-1 rounded-r-full bg-orange-500" />
+              <div className="absolute left-0 top-[20%] bottom-[20%] w-1 rounded-r-full bg-secondary-500" />
             )}
             
             <item.icon size={19} className="shrink-0" />

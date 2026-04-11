@@ -29,7 +29,7 @@ export default function NotificationBanner({ overdueCount, todayCount }: Notific
           before:animate-[shimmer_3s_ease_infinite]
           ${isOverdue
             ? "bg-gradient-to-br from-danger-50 via-danger-100 to-danger-200 border-danger-200"
-            : "bg-gradient-to-br from-accent-50 via-blue-50 to-blue-100 border-blue-300"
+            : "bg-gradient-to-br from-secondary-50 via-secondary-100/50 to-secondary-100 border-secondary-300"
           }
         `}
       >
@@ -40,7 +40,7 @@ export default function NotificationBanner({ overdueCount, todayCount }: Notific
             animate-[pulseGlow_2.5s_ease_infinite]
             ${isOverdue
               ? "bg-gradient-to-br from-danger-500 to-danger-600"
-              : "bg-gradient-to-br from-blue-500 to-blue-600"
+              : "bg-gradient-to-br from-secondary-500 to-secondary-600"
             }
           `}
         >
@@ -49,12 +49,12 @@ export default function NotificationBanner({ overdueCount, todayCount }: Notific
 
         {/* Text */}
         <div>
-          <div className={`text-[15px] font-extrabold tracking-tight ${isOverdue ? "text-danger-700" : "text-blue-800"}`}>
+          <div className={`text-[15px] font-extrabold tracking-tight ${isOverdue ? "text-danger-700" : "text-secondary-800"}`}>
             {isOverdue
               ? `You have ${overdueCount} overdue task${overdueCount > 1 ? "s" : ""}!`
               : `You have ${todayCount} task${todayCount > 1 ? "s" : ""} due today.`}
           </div>
-          <div className={`text-[13px] mt-0.5 opacity-85 ${isOverdue ? "text-danger-600" : "text-blue-700"}`}>
+          <div className={`text-[13px] mt-0.5 opacity-85 ${isOverdue ? "text-danger-600" : "text-secondary-700"}`}>
             {isOverdue && todayCount > 0
               ? `Plus ${todayCount} due today. Let's get to work!`
               : "Stay on top of your schedule."}

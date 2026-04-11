@@ -57,7 +57,7 @@ export default function NoteToolbar({
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Search notes..."
-          className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-10 pr-3.5 text-sm font-medium text-gray-900 placeholder:text-gray-400 shadow-sm outline-none transition-colors duration-200 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/10"
+          className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-10 pr-3.5 text-sm font-medium text-gray-900 placeholder:text-gray-400 shadow-sm outline-none transition-colors duration-200 focus:border-secondary-500 focus:ring-2 focus:ring-secondary-500/10"
         />
       </div>
 
@@ -72,7 +72,7 @@ export default function NoteToolbar({
           <select
             value={filter}
             onChange={(e) => onFilterChange(e.target.value as NoteFilterStatus)}
-            className="w-full md:w-auto md:min-w-[130px] rounded-xl border border-gray-200 bg-white pl-9 pr-8 py-2 text-sm font-medium text-gray-700 outline-none cursor-pointer appearance-none transition-all hover:border-gray-300 focus:border-violet-500 focus:ring-1 focus:ring-violet-500 shadow-sm"
+            className="w-full md:w-auto md:min-w-[130px] rounded-xl border border-gray-200 bg-white pl-9 pr-8 py-2 text-sm font-medium text-gray-700 outline-none cursor-pointer appearance-none transition-all hover:border-gray-300 focus:border-secondary-500 focus:ring-1 focus:ring-secondary-500 shadow-sm"
           >
             {FILTERS.map((f) => (
               <option key={f.value} value={f.value}>
@@ -123,7 +123,7 @@ export default function NoteToolbar({
           <select
             value={sort}
             onChange={(e) => onSortChange(e.target.value as NoteSortOption)}
-            className="w-full md:w-auto md:min-w-[160px] rounded-xl border border-gray-200 bg-white pl-9 pr-8 py-2 text-sm font-medium text-gray-700 outline-none cursor-pointer appearance-none transition-all hover:border-gray-300 focus:border-violet-500 focus:ring-1 focus:ring-violet-500 shadow-sm"
+            className="w-full md:w-auto md:min-w-[160px] rounded-xl border border-gray-200 bg-white pl-9 pr-8 py-2 text-sm font-medium text-gray-700 outline-none cursor-pointer appearance-none transition-all hover:border-gray-300 focus:border-secondary-500 focus:ring-1 focus:ring-secondary-500 shadow-sm"
           >
             {SORTS.map((s) => (
               <option key={s.value} value={s.value}>

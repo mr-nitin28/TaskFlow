@@ -30,7 +30,7 @@ export default function RecentNotes({ notes }: RecentNotesProps) {
         <div className="flex items-center gap-2.5">
           <h2 className="text-lg font-bold text-gray-900 tracking-tight">Recent Notes</h2>
         </div>
-        <Link href="/dashboard/notes" className="flex items-center gap-1 text-sm font-semibold text-brand-accent no-underline hover:underline">
+        <Link href="/dashboard/notes" className="flex items-center gap-1 text-sm font-semibold text-secondary-500 no-underline hover:underline">
           View all
         </Link>
       </div>

@@ -23,7 +23,7 @@ export default function ProgressRing({ completionPct, done, total, inProgress }:
         <defs>
           <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="var(--color-brand-secondary)" />
-            <stop offset="100%" stopColor="var(--color-brand-accent)" />
+            <stop offset="100%" stopColor="#059669" />
           </linearGradient>
         </defs>
         {/* Background ring */}

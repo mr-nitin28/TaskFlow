@@ -271,14 +271,14 @@ export default function NotesPage() {
           variant="primary"
           icon={<Plus size={16} />}
           onClick={() => setShowNew(!showNew)}
-          className="px-5 py-2.5 bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-sm font-semibold rounded-xl"
+          className="px-5 py-2.5 bg-gradient-to-r from-secondary-500 to-secondary-600 hover:from-secondary-600 hover:to-secondary-700 text-white shadow-sm font-semibold rounded-xl"
         >
           New Note
         </Button>
       </div>
 
       {/* Guest banner */}
-      {!user && notes.length > 0 && <GuestBanner accentColor="#8B5CF6" className="mb-5" />}
+      {!user && notes.length > 0 && <GuestBanner accentColor="#10B981" className="mb-5" />}
 
       {/* Create form */}
       <NoteCreateForm

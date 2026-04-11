@@ -90,17 +90,17 @@ export default function CredentialCard({ credential, onEdit, onDelete, onCopyPas
                             />
                         </div>
                         <div className="min-w-0">
-                            <h3 className="font-semibold text-primary-800 text-[15px] truncate max-w-[160px]">
+                            <h3 className="font-semibold text-primary-800 text-[15px] truncate">
                                 {credential.platform || "Untitled"}
                             </h3>
-                            <p className="text-xs text-primary-400 truncate max-w-[160px] mt-0.5">
+                            <p className="text-xs text-primary-400 truncate mt-0.5">
                                 {credential.username || "No username"}
                             </p>
                         </div>
                     </div>
 
                     {/* Hover Actions */}
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                         <button
                             onClick={(e) => { e.stopPropagation(); onEdit(); }}
                             className="p-1.5 rounded-lg text-gray-400 hover:text-primary-700 hover:bg-gray-100 transition-colors"
@@ -130,7 +130,7 @@ export default function CredentialCard({ credential, onEdit, onDelete, onCopyPas
                 {/* Password Row */}
                 <div className="flex items-center gap-2 bg-gray-50 rounded-xl px-3.5 py-2.5 border border-gray-100">
                     <div className="flex-1 flex items-center gap-2 min-w-0">
-                        <span className="text-[10px] uppercase font-bold tracking-widest text-emerald-600/70">
+                        <span className="text-[10px] uppercase font-bold tracking-widest text-secondary-600/70">
                             Pass
                         </span>
                         <span className="text-primary-400 tracking-[3px] font-mono text-xs">
@@ -139,11 +139,11 @@ export default function CredentialCard({ credential, onEdit, onDelete, onCopyPas
                     </div>
                     <button
                         onClick={handleCopyPassword}
-                        className="p-1.5 rounded-md text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 transition-all"
+                        className="p-1.5 rounded-md text-gray-400 hover:text-secondary-600 hover:bg-secondary-50 transition-all"
                         title="Copy Password"
                     >
                         {copied ? (
-                            <Check className="w-3.5 h-3.5 text-emerald-500" />
+                            <Check className="w-3.5 h-3.5 text-secondary-500" />
                         ) : (
                             <Copy className="w-3.5 h-3.5" />
                         )}
@@ -153,7 +153,7 @@ export default function CredentialCard({ credential, onEdit, onDelete, onCopyPas
                 {/* Footer: URL + time */}
                 <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
                     {credential.url ? (
-                        <span className="text-[11px] text-primary-400 truncate max-w-[160px] font-mono">
+                        <span className="text-[11px] text-primary-400 truncate min-w-0 flex-1 font-mono">
                             {credential.url.replace(/https?:\/\//, "").replace(/\/$/, "")}
                         </span>
                     ) : (

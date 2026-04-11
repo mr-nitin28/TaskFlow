@@ -8,7 +8,7 @@ import { TaskSchema, TaskFormValues } from "@/lib/validations";
 import Button from "@/components/ui/Button";
 
 // Shared Tailwind classes for form inputs
-const inputCls = "w-full rounded-xl border border-border-default bg-surface px-3.5 py-2.5 text-sm font-medium text-text-primary outline-none transition-colors focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/10";
+const inputCls = "w-full rounded-xl border border-border-default bg-surface px-3.5 py-2.5 text-sm font-medium text-text-primary outline-none transition-colors focus:border-secondary-500 focus:ring-2 focus:ring-secondary-500/10";
 const labelCls = "block text-xs font-bold text-text-muted uppercase tracking-wider mb-2";
 const selectCls = `${inputCls} cursor-pointer appearance-none`;
 const iconCls = "absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none";
@@ -45,7 +45,7 @@ export default function TaskCreateForm({ visible, saving, onSubmit, onCancel }: 
         >
           <div className="rounded-2xl border border-border-default bg-surface p-5 md:p-7 shadow-sm">
             <h3 className="flex items-center gap-2.5 text-base md:text-lg font-extrabold text-text-primary mb-5">
-              <Sparkles size={18} className="text-brand-accent" /> Create New Task
+              <Sparkles size={18} className="text-secondary-500" /> Create New Task
             </h3>
 
             <form onSubmit={handleSubmit(handleFormSubmit)} className="grid gap-4 md:gap-5">
@@ -137,7 +137,7 @@ export default function TaskCreateForm({ visible, saving, onSubmit, onCancel }: 
                 <Button variant="secondary" size="md" type="button" onClick={onCancel} className="w-full md:w-auto">
                   Cancel
                 </Button>
-                <Button variant="primary" size="md" type="submit" loading={saving} className="w-full md:w-auto bg-gradient-to-r from-brand-accent to-accent-500 shadow-md">
+                <Button variant="primary" size="md" type="submit" loading={saving} className="w-full md:w-auto bg-gradient-to-r from-secondary-500 to-secondary-600 shadow-md">
                   Create Task
                 </Button>
               </div>

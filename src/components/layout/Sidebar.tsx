@@ -46,7 +46,7 @@ export default function Sidebar({
 
   const sidebarContent = (
     <aside
-      className="flex flex-col h-screen overflow-hidden shrink-0 transition-all duration-300 ease-[cubic-bezier(.4,0,.2,1)]"
+      className="flex flex-col h-[100dvh] overflow-hidden shrink-0 transition-all duration-300 ease-[cubic-bezier(.4,0,.2,1)]"
       style={{
         width: w,
         minWidth: w,
@@ -111,15 +111,15 @@ export default function Sidebar({
             {open && <span>Logout</span>}
           </button>
         ) : (
-          <div className={`mt-1 ${open ? "p-3.5 bg-gradient-to-br from-indigo-500/10 to-purple-500/10 rounded-xl border border-indigo-500/20" : ""}`}>
+          <div className={`mt-1 ${open ? "p-3.5 bg-gradient-to-br from-secondary-500/10 to-secondary-600/10 rounded-xl border border-secondary-500/20" : ""}`}>
             {open ? (
               <div className="flex flex-col gap-3">
-                <p className="text-[12px] leading-tight text-center text-indigo-200/80 font-medium">
+                <p className="text-[12px] leading-tight text-center text-secondary-200/80 font-medium">
                   Sign in to sync your workspace across devices.
                 </p>
                 <Link
                   href="/login"
-                  className="flex items-center justify-center w-full py-2.5 rounded-lg bg-indigo-500 hover:bg-indigo-600 text-white font-bold text-sm transition-colors shadow-md shadow-indigo-500/20"
+                  className="flex items-center justify-center w-full py-2.5 rounded-lg bg-secondary-500 hover:bg-secondary-600 text-white font-bold text-sm transition-colors shadow-md shadow-secondary-500/20"
                 >
                   Sign In
                 </Link>
@@ -127,7 +127,7 @@ export default function Sidebar({
             ) : (
               <Link
                 href="/login"
-                className="flex items-center justify-center size-10 mx-auto rounded-xl bg-indigo-500/20 text-indigo-400 hover:bg-indigo-500 hover:text-white transition-all border border-indigo-500/30"
+                className="flex items-center justify-center size-10 mx-auto rounded-xl bg-secondary-500/20 text-secondary-400 hover:bg-secondary-500 hover:text-white transition-all border border-secondary-500/30"
                 title="Sign In"
               >
                 <LogOut size={18} className="rotate-180" />

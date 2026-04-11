@@ -89,8 +89,8 @@ export default function CredentialDetailPanel({ credential, onUpdate, onClose }:
                             placeholder="Platform Name (e.g. Google)"
                             className="bg-transparent text-xl font-bold text-white placeholder-gray-500 outline-none w-full"
                         />
-                        <p className="text-xs text-emerald-500 font-medium tracking-wide mt-1 flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                        <p className="text-xs text-secondary-500 font-medium tracking-wide mt-1 flex items-center gap-1">
+                            <span className="w-1.5 h-1.5 rounded-full bg-secondary-500 animate-pulse" />
                             END-TO-END ENCRYPTED
                         </p>
                     </div>
@@ -99,7 +99,7 @@ export default function CredentialDetailPanel({ credential, onUpdate, onClose }:
                 <button
                     onClick={handleSave}
                     disabled={isSaving}
-                    className="flex items-center gap-2 px-4 py-2 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 rounded-xl font-medium transition-colors border border-emerald-500/20"
+                    className="flex items-center gap-2 px-4 py-2 bg-secondary-500/10 hover:bg-secondary-500/20 text-secondary-400 rounded-xl font-medium transition-colors border border-secondary-500/20"
                 >
                     <Save className="w-4 h-4" />
                     {isSaving ? "Saving..." : "Save"}
@@ -120,7 +120,7 @@ export default function CredentialDetailPanel({ credential, onUpdate, onClose }:
                             value={username}
                             onChange={(e) => setUsername(e.target.value)}
                             placeholder="user@example.com"
-                            className="flex-1 bg-[#1a2333] border border-gray-800 rounded-xl px-4 py-3 text-white outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/50 transition-all"
+                            className="flex-1 bg-[#1a2333] border border-gray-800 rounded-xl px-4 py-3 text-white outline-none focus:border-secondary-500/50 focus:ring-1 focus:ring-secondary-500/50 transition-all"
                         />
                         <button 
                             onClick={() => handleCopy(username)}
@@ -143,7 +143,7 @@ export default function CredentialDetailPanel({ credential, onUpdate, onClose }:
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 placeholder="••••••••••••"
-                                className="w-full bg-[#1a2333] border border-gray-800 rounded-xl pl-4 pr-12 py-3 text-white outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/50 transition-all font-mono"
+                                className="w-full bg-[#1a2333] border border-gray-800 rounded-xl pl-4 pr-12 py-3 text-white outline-none focus:border-secondary-500/50 focus:ring-1 focus:ring-secondary-500/50 transition-all font-mono"
                             />
                             <button
                                 onClick={() => setShowPassword(!showPassword)}
@@ -172,14 +172,14 @@ export default function CredentialDetailPanel({ credential, onUpdate, onClose }:
                             value={url}
                             onChange={(e) => setUrl(e.target.value)}
                             placeholder="https://console.aws.amazon.com"
-                            className="flex-1 bg-[#1a2333] border border-gray-800 rounded-xl px-4 py-3 text-emerald-400 outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/50 transition-all font-mono text-sm"
+                            className="flex-1 bg-[#1a2333] border border-gray-800 rounded-xl px-4 py-3 text-secondary-400 outline-none focus:border-secondary-500/50 focus:ring-1 focus:ring-secondary-500/50 transition-all font-mono text-sm"
                         />
                         {url && (
                             <a 
                                 href={url.startsWith('http') ? url : `https://${url}`}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="p-3 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-500 border border-emerald-500/20 rounded-xl transition-colors"
+                                className="p-3 bg-secondary-500/10 hover:bg-secondary-500/20 text-secondary-500 border border-secondary-500/20 rounded-xl transition-colors"
                             >
                                 <ExternalLink className="w-4 h-4" />
                             </a>
@@ -199,7 +199,7 @@ export default function CredentialDetailPanel({ credential, onUpdate, onClose }:
                                 onClick={() => setColor(c.value)}
                                 className={`w-8 h-8 rounded-full transition-all border-2 ${
                                     color === c.value
-                                        ? "border-emerald-500 scale-110 shadow-lg"
+                                        ? "border-secondary-500 scale-110 shadow-lg"
                                         : "border-transparent hover:scale-105"
                                 }`}
                                 style={{ backgroundColor: c.value }}

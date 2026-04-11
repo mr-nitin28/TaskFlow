@@ -182,7 +182,7 @@ export default function SheetsPage() {
                             }}
                             style={{
                                 width: '100%', border: 'none', outline: 'none',
-                                background: 'rgba(236,72,153,0.08)', borderRadius: 4,
+                                background: 'rgba(16,185,129,0.08)', borderRadius: 4,
                                 padding: '2px 6px', fontSize: 13, fontWeight: 700,
                                 color: '#111827', fontFamily: 'inherit',
                             }}
@@ -494,7 +494,7 @@ export default function SheetsPage() {
             {/* Header */}
             <PageHeader
                 icon={<TableProperties size={24} color="#fff" />}
-                iconGradient="linear-gradient(135deg, #EC4899, #D946EF)"
+                iconGradient="linear-gradient(135deg, #10B981, #059669)"
                 title="Sheets"
                 subtitle="Data grids • Spreadsheets • Tables"
                 action={
@@ -503,7 +503,7 @@ export default function SheetsPage() {
                         size="full"
                         icon={<Plus size={17} />}
                         onClick={() => setShowNew(!showNew)}
-                        className="md:w-auto md:px-7 bg-gradient-to-r from-pink-500 to-pink-600 shadow-[0_4px_12px_rgba(236,72,153,0.25)] hover:shadow-[0_4px_16px_rgba(236,72,153,0.35)]"
+                        className="md:w-auto md:px-7 bg-gradient-to-r from-secondary-500 to-secondary-600 shadow-[0_4px_12px_rgba(16,185,129,0.25)] hover:shadow-[0_4px_16px_rgba(16,185,129,0.35)]"
                     >
                         New Sheet
                     </Button>
@@ -511,7 +511,7 @@ export default function SheetsPage() {
             />
 
             {/* Guest Banner */}
-            {!user && sheets.length > 0 && <GuestBanner accentColor="#EC4899" className="mb-5 md:mb-7" />}
+            {!user && sheets.length > 0 && <GuestBanner accentColor="#10B981" className="mb-5 md:mb-7" />}
 
             {/* Create Form */}
             <SheetCreateForm
@@ -530,13 +530,13 @@ export default function SheetsPage() {
             {/* Content Area */}
             {loading ? (
                 <div style={{ display: "flex", justifyContent: "center", alignItems: "center", padding: 100 }}>
-                    <Loader2 size={40} className="animate-spin text-pink-500" />
+                    <Loader2 size={40} className="animate-spin text-secondary-500" />
                 </div>
             ) : (
-                <div style={{ display: "grid", gridTemplateColumns: (selected && !isMobile && !isTablet && !isExpanded) ? "420px 1fr" : "1fr", gap: isMobile ? 14 : 28, alignItems: "start" }}>
+                <div style={{ display: "grid", gridTemplateColumns: (selected && !isMobile && !isTablet && !isExpanded) ? "380px 1fr" : "1fr", gap: isMobile ? 14 : (selected ? 20 : 28), alignItems: "start" }}>
 
                     {/* Sheets List Column — hidden when expanded / mobile detail */}
-                    <div style={{ display: (isMobile && selected) || (isExpanded && selected) ? "none" : "flex", flexDirection: "column", gap: 18 }}>
+                    <div style={{ display: (isMobile && selected) || (isExpanded && selected) ? "none" : "flex", flexDirection: "column", gap: 14 }}>
                         
                         {!selected && (
                             <SheetStatsBar sheets={sheets} filteredCount={filteredAndSortedSheets.length} />
@@ -557,8 +557,8 @@ export default function SheetsPage() {
 
                         {sheets.length === 0 ? (
                             <div className="bg-white border text-center border-gray-100 rounded-3xl py-20 px-6 shadow-sm flex flex-col items-center justify-center">
-                                <div className="w-20 h-20 rounded-2xl bg-pink-50 flex flex-col items-center justify-center mb-5 ring-8 ring-pink-50/50">
-                                    <TableProperties size={32} className="text-pink-500" />
+                                <div className="w-20 h-20 rounded-2xl bg-secondary-50 flex flex-col items-center justify-center mb-5 ring-8 ring-secondary-50/50">
+                                    <TableProperties size={32} className="text-secondary-500" />
                                 </div>
                                 <h3 className="text-xl font-bold text-gray-900 mb-2">Configure Your Data</h3>
                                 <p className="text-[15px] font-medium text-gray-400 max-w-[340px] leading-relaxed mb-8">
@@ -584,7 +584,7 @@ export default function SheetsPage() {
                             </div>
                         ) : (
                             <div 
-                                className={`grid ${selected ? 'grid-cols-1' : (viewMode === "grid" ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-5" : "grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-4")}`}
+                                className={`grid ${selected ? 'grid-cols-1 gap-2' : (viewMode === "grid" ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-5" : "grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-4")}`}
                             >
                                 {filteredAndSortedSheets.map((sheet) => (
                                     <SheetCard
@@ -618,7 +618,7 @@ export default function SheetsPage() {
                                 position: "fixed", inset: 0, zIndex: 100,
                                 background: "linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)",
                                 display: "flex", flexDirection: "column",
-                            } : {}}
+                            } : { minWidth: 0, width: "100%" }}
                             onClick={isMobile ? () => { setSelected(null); } : undefined}
                         >
                             <div
@@ -634,16 +634,17 @@ export default function SheetsPage() {
                                         overflow: "hidden", borderRadius: 0,
                                         border: "none", boxShadow: "none",
                                         minHeight: 0,
-                                    } : { display: "flex", flexDirection: "column" as const, maxHeight: "calc(100vh - 80px)", height: "80vh", overflow: "hidden", position: "sticky" as const, top: 0 }),
+                                    } : { display: "flex", flexDirection: "column" as const, maxHeight: "calc(100vh - 80px)", height: "80vh", overflow: "hidden", position: "sticky" as const, top: 0, minWidth: 0 }),
                                 }}
                                 onClick={isMobile ? (e: React.MouseEvent) => e.stopPropagation() : undefined}
                             >
-                                {/* Editor Header */}
-                                <div style={{ padding: isMobile ? "14px 16px" : "20px 28px", background: "rgba(255, 255, 255, 0.96)", backdropFilter: "blur(12px)", borderBottom: "1px solid rgba(229, 231, 238, 0.6)", flexShrink: 0 }}>
-                                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: isMobile ? 10 : 14 }}>
+                                    {/* Editor Header */}
+                                <div style={{ padding: isMobile ? "14px 16px" : "18px 24px", background: "rgba(255, 255, 255, 0.97)", backdropFilter: "blur(12px)", borderBottom: "1px solid rgba(229, 231, 238, 0.7)", flexShrink: 0 }}>
+                                    {/* Top bar: Label + Save status + Action buttons */}
+                                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
                                         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                                            <Edit3 size={isMobile ? 16 : 18} color="#ec4899" />
-                                            <span style={{ fontSize: isMobile ? 12 : 13, fontWeight: 700, color: "#6b7280", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                                            <Edit3 size={isMobile ? 15 : 16} color="#10B981" />
+                                            <span style={{ fontSize: isMobile ? 11 : 12, fontWeight: 700, color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.06em" }}>
                                                 Spreadsheet Editor
                                             </span>
                                             {/* Auto-save indicator */}
@@ -660,75 +661,78 @@ export default function SheetsPage() {
                                                 )}
                                             </AnimatePresence>
                                         </div>
-                                        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                                            <button onClick={exportToCSV} title="Export CSV" style={{ padding: isMobile ? "6px 10px" : "8px 12px", borderRadius: 10, border: "1.5px solid #e5e7eb", background: "#ffffff", cursor: "pointer", color: "#4B5563", display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, transition: "all 0.2s" }} className="hover:bg-gray-50">
-                                                <Download size={14} /> {!isMobile && "Export"}
+                                        <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                                            <button onClick={exportToCSV} title="Export CSV" style={{ padding: isMobile ? "5px 8px" : "6px 10px", borderRadius: 8, border: "1.5px solid #e5e7eb", background: "#ffffff", cursor: "pointer", color: "#4B5563", display: "flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 600, transition: "all 0.2s" }} className="hover:bg-gray-50">
+                                                <Download size={13} /> {!isMobile && "Export"}
                                             </button>
                                             {!isMobile && (
                                                 <button
                                                     onClick={() => setIsExpanded(!isExpanded)}
                                                     title={isExpanded ? "Collapse" : "Expand Fullscreen"}
                                                     style={{
-                                                        padding: "8px 12px", borderRadius: 10,
-                                                        border: isExpanded ? "1.5px solid #ec4899" : "1.5px solid #e5e7eb",
-                                                        background: isExpanded ? "linear-gradient(135deg, #f472b6, #db2777)" : "#ffffff",
+                                                        padding: "6px 10px", borderRadius: 8,
+                                                        border: isExpanded ? "1.5px solid #10B981" : "1.5px solid #e5e7eb",
+                                                        background: isExpanded ? "linear-gradient(135deg, #34D399, #059669)" : "#ffffff",
                                                         cursor: "pointer",
                                                         color: isExpanded ? "#fff" : "#4B5563",
                                                         display: "flex", alignItems: "center", justifyContent: "center",
                                                         transition: "all 0.2s",
-                                                        boxShadow: isExpanded ? "0 2px 8px rgba(236,72,153,0.3)" : "none",
+                                                        boxShadow: isExpanded ? "0 2px 8px rgba(16,185,129,0.3)" : "none",
                                                     }}
                                                     className="hover:bg-gray-50 text-gray-600"
                                                 >
-                                                    {isExpanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+                                                    {isExpanded ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
                                                 </button>
                                             )}
-                                            <button onClick={() => { setSelected(null); setIsExpanded(false); }} className="hover:bg-gray-50 text-gray-600" style={{ padding: isMobile ? "6px 10px" : "8px 12px", borderRadius: 10, border: "1.5px solid #e5e7eb", background: "#ffffff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s" }}>
-                                                <X size={16} />
+                                            <button onClick={() => { setSelected(null); setIsExpanded(false); }} className="hover:bg-gray-50 text-gray-600" style={{ padding: isMobile ? "5px 8px" : "6px 10px", borderRadius: 8, border: "1.5px solid #e5e7eb", background: "#ffffff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s" }}>
+                                                <X size={15} />
                                             </button>
                                         </div>
                                     </div>
 
-                                    <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", gap: isMobile ? 10 : 14, alignItems: isMobile ? "stretch" : "flex-end", justifyContent: "space-between" }}>
-                                        <div style={{ flex: 1 }}>
-                                            <input
-                                                style={{ ...inputStyle, fontSize: isMobile ? 18 : 22, fontWeight: 900, padding: isMobile ? "10px 14px" : "10px 16px", background: "rgba(255,255,255,0.9)", border: "1.5px solid transparent", borderRadius: 10 }}
-                                                value={selected.title}
-                                                onChange={(e) => handleTitleChange(e.target.value)}
-                                                placeholder="Sheet title..."
-                                            />
-                                        </div>
-                                        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                                            {/* Color swatches inline */}
+                                    {/* Title input — full width */}
+                                    <input
+                                        style={{ ...inputStyle, width: "100%", fontSize: isMobile ? 17 : 20, fontWeight: 800, padding: isMobile ? "10px 14px" : "10px 14px", background: "rgba(249,250,251,0.8)", border: "1.5px solid #e5e7eb", borderRadius: 10, marginBottom: 12 }}
+                                        value={selected.title}
+                                        onChange={(e) => handleTitleChange(e.target.value)}
+                                        placeholder="Sheet title..."
+                                    />
+
+                                    {/* Toolbar: Color swatches + Add Col/Row actions */}
+                                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+                                        {/* Color swatches */}
+                                        <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
                                             {NOTE_COLORS.map((c) => (
                                                 <button key={c.value} onClick={() => handleColorChange(c.value)} title={c.label} style={{
-                                                    width: 26, height: 26, borderRadius: 7, border: selected.color === c.value ? "2.5px solid #ec4899" : "1.5px solid rgba(229,231,238,0.8)",
+                                                    width: 24, height: 24, borderRadius: 6, border: selected.color === c.value ? "2.5px solid #10B981" : "1.5px solid rgba(229,231,238,0.8)",
                                                     background: c.value === "#ffffff" ? "linear-gradient(135deg, #ffffff, #f9fafb)" : c.value, cursor: "pointer", transition: "all 0.15s ease",
-                                                    boxShadow: selected.color === c.value ? "0 0 0 3px rgba(236,72,153,0.12)" : "none",
-                                                    transform: selected.color === c.value ? "scale(1.15)" : "scale(1)", flexShrink: 0,
+                                                    boxShadow: selected.color === c.value ? "0 0 0 3px rgba(16,185,129,0.12)" : "none",
+                                                    transform: selected.color === c.value ? "scale(1.1)" : "scale(1)", flexShrink: 0,
                                                 }} />
                                             ))}
-                                            <div style={{ width: 1, height: 20, background: "#e5e7eb", margin: "0 4px" }} />
-                                            <button className="hover:bg-gray-50" onClick={addColumn} title="Add Column" style={{ padding: "7px 12px", borderRadius: 8, border: "1.5px solid #e5e7eb", background: "#fff", cursor: "pointer", fontWeight: 600, fontSize: 12, color: "#4B5563", display: "flex", alignItems: "center", gap: 4, transition: "all 0.15s" }}>
-                                                <Plus size={12} /><ColumnsIcon size={13} />
+                                        </div>
+                                        {/* Action buttons */}
+                                        <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                                            <button className="hover:bg-gray-50" onClick={addColumn} title="Add Column" style={{ padding: "6px 10px", borderRadius: 8, border: "1.5px solid #e5e7eb", background: "#fff", cursor: "pointer", fontWeight: 600, fontSize: 11, color: "#4B5563", display: "flex", alignItems: "center", gap: 4, transition: "all 0.15s" }}>
+                                                <Plus size={11} /><ColumnsIcon size={12} />
                                             </button>
-                                            <button className="hover:opacity-90 active:scale-95" onClick={addRow} title="Add Row" style={{ padding: "7px 12px", borderRadius: 8, border: "none", background: "linear-gradient(135deg, #ec4899, #d946ef)", color: "#fff", cursor: "pointer", fontWeight: 700, fontSize: 12, display: "flex", alignItems: "center", gap: 4, boxShadow: "0 2px 8px rgba(236,72,153,0.25)", transition: "all 0.15s" }}>
-                                                <Plus size={12} /><RowsIcon size={13} />
+                                            <button className="hover:opacity-90 active:scale-95" onClick={addRow} title="Add Row" style={{ padding: "6px 10px", borderRadius: 8, border: "none", background: "linear-gradient(135deg, #10B981, #059669)", color: "#fff", cursor: "pointer", fontWeight: 700, fontSize: 11, display: "flex", alignItems: "center", gap: 4, boxShadow: "0 2px 8px rgba(16,185,129,0.25)", transition: "all 0.15s" }}>
+                                                <Plus size={11} /><RowsIcon size={12} />
                                             </button>
                                         </div>
                                     </div>
-                                    
+
                                     {/* Hint bar */}
-                                    <div style={{ marginTop: 10, fontSize: 11, color: '#9ca3af', fontStyle: 'italic' }}>
-                                        💡 Right-click on rows or column headers for more options (insert, delete, rename)
+                                    <div style={{ marginTop: 10, fontSize: 10, color: '#b0b5be', display: 'flex', alignItems: 'center', gap: 6 }}>
+                                        <span style={{ fontSize: 12 }}>💡</span> Right-click on rows or column headers for more options
                                     </div>
                                 </div>
 
                                 {/* Content Grid Area */}
                                 <div
                                     style={{
-                                        padding: isMobile ? "8px" : "20px 28px", flex: 1, overflow: "hidden", display: "flex",
-                                        flexDirection: "column", width: "100%", minHeight: 0, // Flexbox shrink fix
+                                        padding: isMobile ? "8px" : "16px 24px", flex: 1, overflow: "hidden", display: "flex",
+                                        flexDirection: "column", width: "100%", minHeight: 0,
                                     }}
                                     onContextMenu={handleGridContextMenu}
                                 >
@@ -751,7 +755,7 @@ export default function SheetsPage() {
                                 </div>
 
                                 {/* Editor Footer */}
-                                <div style={{ padding: isMobile ? "12px 16px" : "14px 28px", background: "rgba(255, 255, 255, 0.96)", backdropFilter: "blur(12px)", borderTop: "1px solid rgba(229, 231, 238, 0.6)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, flexShrink: 0 }}>
+                                <div style={{ padding: isMobile ? "10px 16px" : "12px 24px", background: "rgba(255, 255, 255, 0.97)", backdropFilter: "blur(12px)", borderTop: "1px solid rgba(229, 231, 238, 0.7)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, flexShrink: 0 }}>
                                     <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
                                         <div style={{ fontSize: 12, color: "#9ca3af", display: "flex", alignItems: "center", gap: 6 }}>
                                             <Clock size={12} />

@@ -27,7 +27,7 @@ export default function DashboardGreeting() {
   }
 
   const hour = time.getHours();
-  let greetingObj = { text: "Good Evening", icon: <Sparkles size={20} className="text-indigo-500" /> };
+  let greetingObj = { text: "Good Evening", icon: <Sparkles size={20} className="text-secondary-500" /> };
   if (hour < 12) greetingObj = { text: "Good Morning", icon: <CloudSun size={20} className="text-orange-500" /> };
   else if (hour < 18) greetingObj = { text: "Good Afternoon", icon: <CloudSun size={20} className="text-amber-500" /> };
 
@@ -45,7 +45,7 @@ export default function DashboardGreeting() {
           {formattedDate}
         </div>
         <h1 className="text-[32px] md:text-[36px] font-extrabold text-[#0F172A] tracking-tight leading-tight">
-          {greetingObj.text}, <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-accent to-accent-600">{displayName}</span>!
+          {greetingObj.text}, <span className="text-transparent bg-clip-text bg-gradient-to-r from-secondary-500 to-secondary-700">{displayName}</span>!
         </h1>
         
         {!user && (
@@ -77,13 +77,13 @@ export default function DashboardGreeting() {
         </div>
 
         {/* Weather Mock Pill */}
-        <div className="flex items-center gap-3.5 bg-gradient-to-br from-sky-50 to-white px-5 py-3 rounded-[18px] border border-sky-100 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
-          <div className="bg-white p-2 rounded-xl border border-sky-50 shadow-sm relative">
-             <CloudSun size={18} className="text-sky-500 relative z-10" fill="#E0F2FE" />
+        <div className="flex items-center gap-3.5 bg-gradient-to-br from-slate-50 to-white px-5 py-3 rounded-[18px] border border-slate-200 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
+          <div className="bg-white p-2 rounded-xl border border-slate-100 shadow-sm relative">
+             <CloudSun size={18} className="text-slate-500 relative z-10" fill="#F1F5F9" />
           </div>
           <div className="flex flex-col pr-2">
-             <span className="text-[10px] font-bold text-sky-600/70 uppercase tracking-widest leading-none mb-1">Weather</span>
-             <span className="text-[14.5px] font-extrabold text-sky-900 leading-none">24°C, Fair</span>
+             <span className="text-[10px] font-bold text-slate-500/70 uppercase tracking-widest leading-none mb-1">Weather</span>
+             <span className="text-[14.5px] font-extrabold text-slate-800 leading-none">24°C, Fair</span>
           </div>
         </div>
       </div>

@@ -18,7 +18,7 @@ export default function MobileTopBar({ onMenuClick }: MobileTopBarProps) {
       <div className="flex items-center gap-2">
         <div
           className="flex size-7 items-center justify-center rounded-lg shadow-sm"
-          style={{ background: "linear-gradient(135deg, #4F46E5, #8B5CF6)" }}
+          style={{ background: "linear-gradient(135deg, #10B981, #059669)" }}
         >
           <CheckSquare size={14} color="#fff" />
         </div>

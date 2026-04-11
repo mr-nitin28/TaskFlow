@@ -65,8 +65,8 @@ export default function NoteCard({
   const menuItems = [
     {
       icon: Pin, label: note.isPinned ? "Unpin" : "Pin",
-      color: note.isPinned ? "text-violet-600" : "text-gray-600",
-      hoverBg: note.isPinned ? "hover:bg-violet-50" : "hover:bg-gray-50",
+      color: note.isPinned ? "text-secondary-600" : "text-gray-600",
+      hoverBg: note.isPinned ? "hover:bg-secondary-50" : "hover:bg-gray-50",
       action: () => onTogglePin(note.id),
     },
     {
@@ -136,7 +136,7 @@ export default function NoteCard({
     <div className="flex items-center gap-0.5 shrink-0">
       {note.isPinned && (
         <div className="flex items-center justify-center size-5">
-          <Pin size={12} className="text-violet-500 fill-violet-500" />
+          <Pin size={12} className="text-secondary-500 fill-secondary-500" />
         </div>
       )}
       {note.isFavorite && (
@@ -157,9 +157,11 @@ export default function NoteCard({
         onClick={() => onSelect(note)}
         className="group relative flex items-center gap-3 md:gap-5 rounded-xl bg-white border cursor-pointer px-5 py-3.5 w-full transition-all duration-200 overflow-hidden shadow-sm hover:shadow-md"
         style={{
-          borderColor: isSelected ? "#8B5CF6" : "#e5e7eb",
+          borderTopColor: isSelected ? "#10B981" : "#e5e7eb",
+          borderRightColor: isSelected ? "#10B981" : "#e5e7eb",
+          borderBottomColor: isSelected ? "#10B981" : "#e5e7eb",
           borderLeftWidth: "4px",
-          borderLeftColor: isSelected ? "#8B5CF6" : (note.color === "#ffffff" ? "#CBD5E1" : colorInfo.accent),
+          borderLeftColor: isSelected ? "#10B981" : (note.color === "#ffffff" ? "#CBD5E1" : colorInfo.accent),
           opacity: note.status === "archived" ? 0.65 : 1,
         }}
       >
@@ -202,7 +204,7 @@ export default function NoteCard({
         <div ref={menuRef} className="relative shrink-0">
           <button
             onClick={(e) => { e.stopPropagation(); setMenuOpen(!menuOpen); }}
-            className="md:opacity-0 group-hover:opacity-100 flex items-center justify-center size-7 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-all cursor-pointer border-none bg-transparent"
+            className="opacity-100 md:opacity-0 md:group-hover:opacity-100 flex items-center justify-center size-7 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-all cursor-pointer border-none bg-transparent"
           >
             <MoreVertical size={16} />
           </button>
@@ -221,9 +223,11 @@ export default function NoteCard({
       onClick={() => onSelect(note)}
       className="group relative flex flex-col justify-between rounded-xl bg-white border cursor-pointer p-5 md:p-6 w-full transition-all duration-200 overflow-hidden shadow-sm hover:shadow-md min-h-[200px]"
       style={{
-        borderColor: isSelected ? "#8B5CF6" : (note.color === "#ffffff" ? "#e5e7eb" : colorInfo.accent + "40"),
+        borderTopColor: isSelected ? "#10B981" : (note.color === "#ffffff" ? "#e5e7eb" : colorInfo.accent + "40"),
+        borderRightColor: isSelected ? "#10B981" : (note.color === "#ffffff" ? "#e5e7eb" : colorInfo.accent + "40"),
+        borderBottomColor: isSelected ? "#10B981" : (note.color === "#ffffff" ? "#e5e7eb" : colorInfo.accent + "40"),
         borderLeftWidth: "4px",
-        borderLeftColor: isSelected ? "#8B5CF6" : (note.color === "#ffffff" ? "#CBD5E1" : colorInfo.accent),
+        borderLeftColor: isSelected ? "#10B981" : (note.color === "#ffffff" ? "#CBD5E1" : colorInfo.accent),
         opacity: note.status === "archived" ? 0.65 : 1,
       }}
     >
@@ -248,7 +252,7 @@ export default function NoteCard({
             <div ref={menuRef} className="relative">
               <button
                 onClick={(e) => { e.stopPropagation(); setMenuOpen(!menuOpen); }}
-                className="md:opacity-0 group-hover:opacity-100 flex items-center justify-center size-6 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-all cursor-pointer border-none bg-transparent"
+                className="opacity-100 md:opacity-0 md:group-hover:opacity-100 flex items-center justify-center size-6 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-all cursor-pointer border-none bg-transparent"
               >
                 <MoreVertical size={14} />
               </button>

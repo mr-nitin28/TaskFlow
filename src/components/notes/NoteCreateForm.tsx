@@ -9,7 +9,7 @@ import { NOTE_COLORS } from "@/lib/constants";
 import Button from "@/components/ui/Button";
 import type { NoteStatus } from "@/types";
 
-const inputCls = "w-full rounded-xl border border-border-default bg-surface px-3.5 py-3 text-sm font-medium text-text-primary outline-none transition-colors focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/10";
+const inputCls = "w-full rounded-xl border border-border-default bg-surface px-3.5 py-3 text-sm font-medium text-text-primary outline-none transition-colors focus:border-secondary-500 focus:ring-2 focus:ring-secondary-500/10";
 const labelCls = "block text-xs font-bold text-text-muted uppercase tracking-wider mb-2";
 
 interface NoteCreateFormProps {
@@ -49,7 +49,7 @@ export default function NoteCreateForm({ visible, saving, onCreate, onCancel }: 
         >
           <div className="rounded-2xl border border-border-default bg-surface p-5 md:p-7 shadow-sm">
             <h3 className="flex items-center gap-2.5 text-base md:text-lg font-extrabold text-text-primary mb-5">
-              <Sparkles size={18} className="text-purple-500" /> Create New Note
+              <Sparkles size={18} className="text-secondary-500" /> Create New Note
             </h3>
 
             <div className="grid gap-4 md:gap-5">
@@ -77,7 +77,7 @@ export default function NoteCreateForm({ visible, saving, onCreate, onCancel }: 
                       className={`
                         size-8 md:size-10 rounded-lg md:rounded-xl shrink-0 cursor-pointer transition-all duration-200
                         ${color === c.value
-                          ? "ring-2 ring-brand-accent ring-offset-2 scale-110"
+                          ? "ring-2 ring-secondary-500 ring-offset-2 scale-110"
                           : "ring-1 ring-border-default hover:ring-primary-300"
                         }
                       `}
@@ -126,7 +126,7 @@ export default function NoteCreateForm({ visible, saving, onCreate, onCancel }: 
                       onClick={() => setStatus(s)}
                       className={`px-4 py-2 rounded-lg text-sm font-semibold border cursor-pointer transition-all ${
                         status === s
-                          ? "bg-violet-50 border-violet-500 text-violet-700 ring-1 ring-violet-500/30"
+                          ? "bg-secondary-50 border-secondary-500 text-secondary-700 ring-1 ring-secondary-500/30"
                           : "bg-white border-gray-200 text-gray-600 hover:border-gray-300"
                       }`}
                     >
@@ -147,7 +147,7 @@ export default function NoteCreateForm({ visible, saving, onCreate, onCancel }: 
                   loading={saving}
                   disabled={!title.trim()}
                   onClick={handleSubmit}
-                  className="w-full md:w-auto bg-gradient-to-r from-purple-500 to-purple-600 shadow-md"
+                  className="w-full md:w-auto bg-gradient-to-r from-secondary-500 to-secondary-600 shadow-md"
                 >
                   Create Note
                 </Button>

@@ -58,8 +58,8 @@ export default function SheetCard({
   const menuItems = [
     {
       icon: Pin, label: sheet.isPinned ? "Unpin" : "Pin",
-      color: sheet.isPinned ? "text-pink-600" : "text-gray-600",
-      hoverBg: sheet.isPinned ? "hover:bg-pink-50" : "hover:bg-gray-50",
+      color: sheet.isPinned ? "text-secondary-600" : "text-gray-600",
+      hoverBg: sheet.isPinned ? "hover:bg-secondary-50" : "hover:bg-gray-50",
       action: () => onTogglePin(sheet.id),
     },
     {
@@ -129,7 +129,7 @@ export default function SheetCard({
     <div className="flex items-center gap-0.5 shrink-0">
       {sheet.isPinned && (
         <div className="flex items-center justify-center size-5">
-          <Pin size={12} className="text-pink-500 fill-pink-500" />
+          <Pin size={12} className="text-secondary-500 fill-secondary-500" />
         </div>
       )}
       {sheet.isFavorite && (
@@ -153,51 +153,49 @@ export default function SheetCard({
         animate={{ opacity: 1, y: 0 }}
         whileHover={{ y: -1, boxShadow: "0 6px 20px -4px rgba(0,0,0,0.07)" }}
         onClick={() => onSelect(sheet)}
-        className="group relative flex items-center gap-3 md:gap-5 rounded-xl bg-white border cursor-pointer px-5 py-3.5 w-full transition-all duration-200 overflow-hidden shadow-sm hover:shadow-md"
+        className="group relative flex flex-col gap-1.5 rounded-xl bg-white border cursor-pointer px-4 py-3 w-full transition-all duration-200 overflow-hidden shadow-sm hover:shadow-md"
         style={{
-          borderColor: isSelected ? "#ec4899" : "#e5e7eb",
-          borderLeftWidth: "4px",
-          borderLeftColor: isSelected ? "#ec4899" : (sheet.color === "#ffffff" ? "#CBD5E1" : colorInfo.accent),
+          borderTopColor: isSelected ? "#10B981" : "#e5e7eb",
+          borderRightColor: isSelected ? "#10B981" : "#e5e7eb",
+          borderBottomColor: isSelected ? "#10B981" : "#e5e7eb",
+          borderLeftWidth: "3.5px",
+          borderLeftColor: isSelected ? "#10B981" : (sheet.color === "#ffffff" ? "#CBD5E1" : colorInfo.accent),
           opacity: sheet.status === "archived" ? 0.65 : 1,
         }}
       >
-        {/* Status badge */}
-        <div
-          className="flex items-center justify-center px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider shrink-0"
-          style={{ color: statusCfg.color, backgroundColor: statusCfg.bg }}
-        >
-          {statusCfg.label}
-        </div>
-
-        {InlineActions}
-
-        {/* Title */}
-        <h4 className="text-[15px] font-bold text-gray-900 truncate flex-1 min-w-0 leading-tight flex items-center gap-2">
-          <TableProperties size={15} className="text-gray-400 shrink-0 hidden md:block" /> {sheet.title}
-        </h4>
-
-        {/* Time */}
-        <span className="text-xs text-gray-400 font-medium shrink-0 whitespace-nowrap hidden sm:block">{timeLabel}</span>
-
-        {/* Metadata */}
-        <div className="flex items-center gap-3 shrink-0 mr-2">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-gray-400">
-            <RowsIcon size={12} /> {rowCount}
-          </div>
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-gray-400">
-            <ColumnsIcon size={12} /> {colCount}
-          </div>
-        </div>
-
-        {/* Action menu */}
-        <div ref={menuRef} className="relative shrink-0">
-          <button
-            onClick={(e) => { e.stopPropagation(); setMenuOpen(!menuOpen); }}
-            className="md:opacity-0 group-hover:opacity-100 flex items-center justify-center size-7 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-all cursor-pointer border-none bg-transparent"
+        {/* Row 1: Status + Title + Menu */}
+        <div className="flex items-center gap-2 w-full min-w-0">
+          <div
+            className="flex items-center justify-center px-2 py-0.5 rounded-full text-[8px] font-bold uppercase tracking-wider shrink-0"
+            style={{ color: statusCfg.color, backgroundColor: statusCfg.bg }}
           >
-            <MoreVertical size={16} />
-          </button>
-          {MenuDropdown}
+            {statusCfg.label}
+          </div>
+          {InlineActions}
+          <div className="flex items-center gap-1.5 flex-1 min-w-0">
+            <TableProperties size={13} className="text-gray-400 shrink-0" />
+            <h4 className="text-[13px] font-bold text-gray-900 truncate leading-tight">{sheet.title}</h4>
+          </div>
+          <div ref={menuRef} className="relative shrink-0">
+            <button
+              onClick={(e) => { e.stopPropagation(); setMenuOpen(!menuOpen); }}
+              className="opacity-100 md:opacity-0 md:group-hover:opacity-100 flex items-center justify-center size-6 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-all cursor-pointer border-none bg-transparent"
+            >
+              <MoreVertical size={14} />
+            </button>
+            {MenuDropdown}
+          </div>
+        </div>
+
+        {/* Row 2: Time + Row/Col counts */}
+        <div className="flex items-center gap-3 pl-0.5">
+          <span className="text-[10px] text-gray-400 font-medium whitespace-nowrap">{timeLabel}</span>
+          <div className="flex items-center gap-1 text-[10px] font-semibold text-gray-400">
+            <RowsIcon size={10} /> {rowCount}
+          </div>
+          <div className="flex items-center gap-1 text-[10px] font-semibold text-gray-400">
+            <ColumnsIcon size={10} /> {colCount}
+          </div>
         </div>
       </motion.div>
     );
@@ -211,22 +209,24 @@ export default function SheetCard({
       animate={{ opacity: 1, scale: 1 }}
       whileHover={{ y: -3, boxShadow: "0 12px 30px -6px rgba(0,0,0,0.08)" }}
       onClick={() => onSelect(sheet)}
-      className="group relative flex flex-col justify-between rounded-xl bg-white border cursor-pointer p-5 md:p-6 w-full transition-all duration-200 overflow-hidden shadow-sm hover:shadow-md min-h-[200px]"
+      className="group relative flex flex-col justify-between rounded-2xl bg-white border cursor-pointer p-5 md:p-6 w-full transition-all duration-200 overflow-hidden shadow-sm hover:shadow-md min-h-[210px]"
       style={{
-        borderColor: isSelected ? "#ec4899" : (sheet.color === "#ffffff" ? "#e5e7eb" : colorInfo.accent + "40"),
-        borderLeftWidth: "4px",
-        borderLeftColor: isSelected ? "#ec4899" : (sheet.color === "#ffffff" ? "#CBD5E1" : colorInfo.accent),
+        borderTopColor: isSelected ? "#10B981" : (sheet.color === "#ffffff" ? "#e5e7eb" : colorInfo.accent + "40"),
+        borderRightColor: isSelected ? "#10B981" : (sheet.color === "#ffffff" ? "#e5e7eb" : colorInfo.accent + "40"),
+        borderBottomColor: isSelected ? "#10B981" : (sheet.color === "#ffffff" ? "#e5e7eb" : colorInfo.accent + "40"),
+        borderLeftWidth: "3.5px",
+        borderLeftColor: isSelected ? "#10B981" : (sheet.color === "#ffffff" ? "#CBD5E1" : colorInfo.accent),
         opacity: sheet.status === "archived" ? 0.65 : 1,
       }}
     >
       {/* Top: Status + Icons + Menu */}
       <div>
-        <div className="flex items-start justify-between gap-3 mb-3">
+        <div className="flex items-center justify-between gap-3 mb-3.5">
           <div className="flex items-center gap-2">
             {/* Status badge */}
             <div
               className="flex items-center justify-center px-2.5 py-1 rounded-full text-[9px] font-bold uppercase tracking-wider"
-              style={{ color: statusCfg.color, backgroundColor: statusCfg.bg }}
+              style={{ color: statusCfg.color, backgroundColor: statusCfg.bg, minWidth: 52 }}
             >
               <span className="inline-block size-1.5 rounded-full mr-1.5" style={{ backgroundColor: statusCfg.color }} />
               {statusCfg.label}
@@ -235,12 +235,12 @@ export default function SheetCard({
           </div>
 
           {/* Timestamp + menu */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] text-gray-400 font-medium whitespace-nowrap hidden sm:block">{timeLabel}</span>
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] text-gray-400 font-medium whitespace-nowrap">{timeLabel}</span>
             <div ref={menuRef} className="relative">
               <button
                 onClick={(e) => { e.stopPropagation(); setMenuOpen(!menuOpen); }}
-                className="md:opacity-0 group-hover:opacity-100 flex items-center justify-center size-6 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-all cursor-pointer border-none bg-transparent"
+                className="opacity-100 md:opacity-0 md:group-hover:opacity-100 flex items-center justify-center size-7 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-all cursor-pointer border-none bg-transparent"
               >
                 <MoreVertical size={14} />
               </button>
@@ -250,36 +250,39 @@ export default function SheetCard({
         </div>
 
         {/* Title */}
-        <h4 className="text-[17px] font-bold text-gray-900 leading-tight tracking-tight mt-1 mb-3 line-clamp-2">
+        <h4 className="text-base font-bold text-gray-900 leading-snug tracking-tight mb-3.5 line-clamp-2">
           {sheet.title}
         </h4>
 
         {/* Quick Preview of the structure */}
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-1.5">
             {sheet.columns.filter(c => c.key !== 'id').slice(0, 3).map((col, idx) => (
-                <div key={idx} className="bg-gray-50 border border-gray-100 text-[10px] text-gray-500 font-medium px-2 py-1 rounded-md max-w-[80px] truncate" title={col.name}>
+                <div key={idx} className="bg-gray-50 border border-gray-100 text-[10px] text-gray-500 font-medium px-2 py-1 rounded-md max-w-[90px] truncate" title={col.name}>
                     {col.name}
                 </div>
             ))}
             {colCount > 3 && (
-                <div className="text-[10px] text-gray-400 font-medium py-1">+{colCount - 3} more</div>
+                <div className="text-[10px] text-gray-400 font-medium px-1 py-1">+{colCount - 3}</div>
             )}
         </div>
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between mt-5 pt-3.5 border-t border-gray-100">
-        <div className="flex items-center gap-1.5 text-[11px] text-gray-400 font-medium tracking-tight">
+      <div className="flex items-center justify-between mt-auto pt-4 border-t border-gray-100">
+        <div className="flex items-center gap-1.5 text-[11px] text-gray-400 font-medium">
           <Clock size={11} />
           {format(sheet.updatedAt, "MMM d, h:mm a")}
         </div>
 
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1 bg-gray-50 px-2 py-0.5 rounded-md text-[10px] font-semibold text-gray-500">
-            <RowsIcon size={10} /> {rowCount} rows
+            <RowsIcon size={10} /> {rowCount}
+          </div>
+          <div className="flex items-center gap-1 bg-gray-50 px-2 py-0.5 rounded-md text-[10px] font-semibold text-gray-500">
+            <ColumnsIcon size={10} /> {colCount}
           </div>
           {sheet.color !== "#ffffff" && (
-            <div className="size-3 rounded-full border border-black/5" style={{ backgroundColor: sheet.color }} title={colorInfo.label} />
+            <div className="size-3.5 rounded-full border border-black/5" style={{ backgroundColor: sheet.color }} title={colorInfo.label} />
           )}
         </div>
       </div>

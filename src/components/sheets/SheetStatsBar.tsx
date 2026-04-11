@@ -20,7 +20,7 @@ export default function SheetStatsBar({ sheets, filteredCount }: SheetStatsBarPr
 
   const stats = [
     { label: "Active", value: activeSheets, icon: TableProperties, color: "#10B981", bg: "rgba(16,185,129,0.08)" },
-    { label: "Pinned", value: pinnedSheets, icon: Pin, color: "#8B5CF6", bg: "rgba(139,92,246,0.08)" },
+    { label: "Pinned", value: pinnedSheets, icon: Pin, color: "#10B981", bg: "rgba(16,185,129,0.12)" },
     { label: "Favorites", value: favoriteSheets, icon: Star, color: "#F59E0B", bg: "rgba(245,158,11,0.08)" },
     { label: "Archived", value: archivedSheets, icon: Archive, color: "#94A3B8", bg: "rgba(148,163,184,0.08)" },
   ];
@@ -36,8 +36,8 @@ export default function SheetStatsBar({ sheets, filteredCount }: SheetStatsBarPr
       >
         <div className="relative z-10">
           <div className="flex items-center gap-2 mb-2">
-            <div className="w-7 h-7 rounded-full bg-pink-500/20 flex items-center justify-center">
-              <svg className="w-4 h-4 text-pink-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+            <div className="w-7 h-7 rounded-full bg-secondary-500/20 flex items-center justify-center">
+              <svg className="w-4 h-4 text-secondary-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
               </svg>
             </div>
@@ -55,8 +55,8 @@ export default function SheetStatsBar({ sheets, filteredCount }: SheetStatsBarPr
             <p className="text-gray-400 text-sm font-medium mt-1.5">Create your first sheet</p>
           )}
         </div>
-        <div className="absolute -right-8 -bottom-8 w-40 h-40 bg-pink-500/10 rounded-full blur-2xl" />
-        <div className="absolute right-12 top-4 w-20 h-20 bg-pink-600/5 rounded-full blur-xl" />
+        <div className="absolute -right-8 -bottom-8 w-40 h-40 bg-secondary-500/10 rounded-full blur-2xl" />
+        <div className="absolute right-12 top-4 w-20 h-20 bg-secondary-600/5 rounded-full blur-xl" />
       </motion.div>
 
       {/* ── Mini Stat Cards ───────────────────────── */}

@@ -34,7 +34,9 @@ export default function TaskCard({ task, isSelected, onSelect, onCycleStatus, on
         shadow-sm hover:shadow-md min-h-[160px]
       `}
       style={{
-        borderColor: isSelected ? "#111827" : (pi.color + "40"),
+        borderTopColor: isSelected ? "#111827" : (pi.color + "40"),
+        borderRightColor: isSelected ? "#111827" : (pi.color + "40"),
+        borderBottomColor: isSelected ? "#111827" : (pi.color + "40"),
         borderLeftWidth: "4px",
         borderLeftColor: isSelected ? "#111827" : pi.color,
       }}
@@ -107,7 +109,7 @@ export default function TaskCard({ task, isSelected, onSelect, onCycleStatus, on
           )}
           {/* Delete Icon (shows on hover) */}
           <button
-            className="md:opacity-0 group-hover:opacity-100 ml-1 size-7 flex items-center justify-center rounded-md text-gray-400 hover:text-red-600 hover:bg-red-50 transition-all focus:outline-none"
+            className="opacity-100 md:opacity-0 md:group-hover:opacity-100 ml-1 size-7 flex items-center justify-center rounded-md text-gray-400 hover:text-red-600 hover:bg-red-50 transition-all focus:outline-none"
             onClick={(e) => { e.stopPropagation(); onDelete(task.id); }}
             title="Delete task"
             aria-label="Delete task"
@@ -118,10 +120,10 @@ export default function TaskCard({ task, isSelected, onSelect, onCycleStatus, on
 
         {/* Mock Avatars */}
         <div className="flex items-center -space-x-1.5">
-          <div className="w-6 h-6 rounded-full border-2 border-white flex items-center justify-center overflow-hidden bg-orange-100 text-[10px] font-bold text-orange-600 z-10">
+          <div className="w-6 h-6 rounded-full border-2 border-white flex items-center justify-center overflow-hidden bg-secondary-100 text-[10px] font-bold text-secondary-600 z-10">
             JD
           </div>
-          <div className="w-6 h-6 rounded-full border-2 border-white flex items-center justify-center overflow-hidden bg-blue-100 text-[10px] font-bold text-blue-600 z-0">
+          <div className="w-6 h-6 rounded-full border-2 border-white flex items-center justify-center overflow-hidden bg-primary-100 text-[10px] font-bold text-primary-600 z-0">
             MR
           </div>
         </div>

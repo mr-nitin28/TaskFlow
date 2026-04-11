@@ -51,7 +51,7 @@ export default function NoteDetailPanel({
         <>
           <div className={`${paddingX} pt-6 ${isFullscreen ? "md:pt-10" : "md:pt-6"}`}>
             <input
-              className="w-full bg-transparent border-none border-b-2 border-b-slate-200 rounded-none text-center text-xl md:text-2xl lg:text-3xl font-semibold text-slate-800 tracking-tight leading-tight outline-none pb-4 mb-2 focus:border-b-purple-500 transition-colors placeholder:text-slate-300"
+              className="w-full bg-transparent border-none border-b-2 border-b-slate-200 rounded-none text-center text-xl md:text-2xl lg:text-3xl font-semibold text-slate-800 tracking-tight leading-tight outline-none pb-4 mb-2 focus:border-b-secondary-500 transition-colors placeholder:text-slate-300"
               value={note.title}
               onChange={(e) => onTitleChange(e.target.value)}
               placeholder="Untitled"
@@ -119,7 +119,7 @@ export default function NoteDetailPanel({
                     <div className="text-sm font-semibold text-slate-800 truncate">{link.title}</div>
                     <div className="text-xs text-slate-400 truncate">{link.url}</div>
                   </div>
-                  <ExternalLink size={15} className="text-purple-500 shrink-0" />
+                  <ExternalLink size={15} className="text-secondary-500 shrink-0" />
                 </a>
               ))}
             </div>
@@ -153,18 +153,18 @@ export default function NoteDetailPanel({
                 style={{ background: note.color === "#ffffff" ? "linear-gradient(135deg, #f3f4f6, #e5e7eb)" : note.color }}
               />
               <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${
-                isEditing ? "bg-purple-50 border border-purple-200/60" : "bg-slate-50 border border-slate-200/60"
+                isEditing ? "bg-secondary-50 border border-secondary-200/60" : "bg-slate-50 border border-slate-200/60"
               }`}>
-                {isEditing ? <Edit3 size={12} className="text-purple-600" /> : <Eye size={12} className="text-slate-400" />}
+                {isEditing ? <Edit3 size={12} className="text-secondary-600" /> : <Eye size={12} className="text-slate-400" />}
                 <span className={`text-[10px] font-bold uppercase tracking-[0.08em] ${
-                  isEditing ? "text-purple-600" : "text-slate-400"
+                  isEditing ? "text-secondary-600" : "text-slate-400"
                 }`}>
                   {isEditing ? "Editing" : "Reading"}
                 </span>
               </div>
               <span className="text-sm font-semibold text-slate-800 truncate max-w-[400px]">{note.title}</span>
               {saving && (
-                <span className="flex items-center gap-1 text-[10px] font-semibold text-purple-600 bg-purple-50 px-2 py-0.5 rounded-md border border-purple-200/50">
+                <span className="flex items-center gap-1 text-[10px] font-semibold text-secondary-600 bg-secondary-50 px-2 py-0.5 rounded-md border border-secondary-200/50">
                   <Loader2 size={10} className="animate-spin" /> Saving…
                 </span>
               )}
@@ -176,8 +176,8 @@ export default function NoteDetailPanel({
                 onClick={onToggleEdit}
                 className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer border ${
                   isEditing
-                    ? "bg-gradient-to-r from-purple-500 to-purple-600 text-white border-purple-400 shadow-[0_2px_8px_rgba(139,92,246,0.3)]"
-                    : "bg-white text-slate-600 border-slate-200 hover:border-purple-300 hover:text-purple-600 shadow-sm"
+                    ? "bg-gradient-to-r from-secondary-500 to-secondary-600 text-white border-secondary-400 shadow-[0_2px_8px_rgba(16,185,129,0.3)]"
+                    : "bg-white text-slate-600 border-slate-200 hover:border-secondary-300 hover:text-secondary-600 shadow-sm"
                 }`}
               >
                 {isEditing ? <><Eye size={13} /> View</> : <><Edit3 size={13} /> Edit</>}
@@ -210,7 +210,7 @@ export default function NoteDetailPanel({
                     title={c.label}
                     className={`size-5.5 rounded-md shrink-0 cursor-pointer transition-all ${
                       note.color === c.value
-                        ? "ring-2 ring-purple-500 ring-offset-1 scale-110"
+                        ? "ring-2 ring-secondary-500 ring-offset-1 scale-110"
                         : "ring-1 ring-slate-200 hover:ring-slate-300"
                     }`}
                     style={{ background: c.value === "#ffffff" ? "linear-gradient(135deg, #fff, #f5f5f5)" : c.value }}
@@ -269,7 +269,7 @@ export default function NoteDetailPanel({
         className={`
           rounded-2xl border border-border-default bg-surface overflow-hidden flex flex-col
           shadow-[0_1px_4px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.06)]
-          ${isMobile ? "flex-1 rounded-b-none" : "sticky top-0 h-screen"}
+          ${isMobile ? "flex-1 rounded-b-none" : "sticky top-0 h-[100dvh]"}
         `}
         style={{ background: note.color }}
         onClick={isMobile ? (e: React.MouseEvent) => e.stopPropagation() : undefined}
@@ -280,11 +280,11 @@ export default function NoteDetailPanel({
             <div className="flex items-center gap-2">
               {/* Mode badge */}
               <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${
-                isEditing ? "bg-purple-50 border border-purple-200/60" : "bg-slate-50 border border-slate-200/60"
+                isEditing ? "bg-secondary-50 border border-secondary-200/60" : "bg-slate-50 border border-slate-200/60"
               }`}>
-                {isEditing ? <Edit3 size={12} className="text-purple-600" /> : <Eye size={12} className="text-slate-400" />}
+                {isEditing ? <Edit3 size={12} className="text-secondary-600" /> : <Eye size={12} className="text-slate-400" />}
                 <span className={`text-[10px] font-bold uppercase tracking-[0.08em] ${
-                  isEditing ? "text-purple-600" : "text-slate-400"
+                  isEditing ? "text-secondary-600" : "text-slate-400"
                 }`}>
                   {isEditing ? "Editing" : "Reading"}
                 </span>
@@ -294,7 +294,7 @@ export default function NoteDetailPanel({
 
             <div className="flex items-center gap-1.5">
               {saving && (
-                <span className="flex items-center gap-1 text-[10px] font-semibold text-purple-600 bg-purple-50 px-2 py-0.5 rounded-md border border-purple-200/50">
+                <span className="flex items-center gap-1 text-[10px] font-semibold text-secondary-600 bg-secondary-50 px-2 py-0.5 rounded-md border border-secondary-200/50">
                   <Loader2 size={10} className="animate-spin" /> Saving
                 </span>
               )}
@@ -302,8 +302,8 @@ export default function NoteDetailPanel({
                 onClick={onToggleEdit}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer border ${
                   isEditing
-                    ? "bg-gradient-to-r from-purple-500 to-purple-600 text-white border-purple-400 shadow-sm"
-                    : "bg-white text-slate-600 border-slate-200 hover:border-purple-300 hover:text-purple-600 shadow-sm"
+                    ? "bg-gradient-to-r from-secondary-500 to-secondary-600 text-white border-secondary-400 shadow-sm"
+                    : "bg-white text-slate-600 border-slate-200 hover:border-secondary-300 hover:text-secondary-600 shadow-sm"
                 }`}
               >
                 {isEditing ? <><Eye size={13} /> View</> : <><Edit3 size={13} /> Edit</>}
@@ -311,7 +311,7 @@ export default function NoteDetailPanel({
               {!isMobile && (
                 <button
                   onClick={onToggleExpand}
-                  className="flex items-center justify-center size-8 rounded-lg bg-white border border-slate-200 cursor-pointer text-slate-500 hover:border-purple-300 hover:text-purple-600 shadow-sm transition-all"
+                  className="flex items-center justify-center size-8 rounded-lg bg-white border border-slate-200 cursor-pointer text-slate-500 hover:border-secondary-300 hover:text-secondary-600 shadow-sm transition-all"
                   title="Fullscreen"
                 >
                   <Maximize2 size={14} />
@@ -339,7 +339,7 @@ export default function NoteDetailPanel({
                       title={c.label}
                       className={`size-6 md:size-7 rounded-lg shrink-0 cursor-pointer transition-all ${
                         note.color === c.value
-                          ? "ring-2 ring-purple-500 ring-offset-2 scale-110"
+                          ? "ring-2 ring-secondary-500 ring-offset-2 scale-110"
                           : "ring-1 ring-slate-200/80 hover:ring-slate-300"
                       }`}
                       style={{ background: c.value === "#ffffff" ? "linear-gradient(135deg, #fff, #f9fafb)" : c.value }}

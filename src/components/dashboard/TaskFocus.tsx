@@ -100,7 +100,7 @@ export default function TaskFocus({ sections, onQuickComplete }: TaskFocusProps)
         <div className="flex items-center gap-2.5">
           <h2 className="text-lg font-bold text-gray-900 tracking-tight">Task Focus</h2>
         </div>
-        <Link href="/dashboard/tasks" className="flex items-center gap-1 text-sm font-semibold text-brand-accent no-underline hover:underline">
+        <Link href="/dashboard/tasks" className="flex items-center gap-1 text-sm font-semibold text-secondary-600 no-underline hover:underline">
           View all
         </Link>
       </div>

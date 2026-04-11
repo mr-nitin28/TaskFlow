@@ -7,7 +7,7 @@ import { Task } from "@/types";
 import { STATUS_CONFIG, PRIORITY_CONFIG } from "@/lib/constants";
 import Button from "@/components/ui/Button";
 
-const inputCls = "w-full rounded-xl border border-border-default bg-surface px-3.5 py-2.5 text-sm font-medium text-text-primary outline-none transition-colors focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/10";
+const inputCls = "w-full rounded-xl border border-border-default bg-surface px-3.5 py-2.5 text-sm font-medium text-text-primary outline-none transition-colors focus:border-secondary-500 focus:ring-2 focus:ring-secondary-500/10";
 const labelCls = "block text-xs font-bold text-text-muted uppercase tracking-wider mb-2";
 const iconCls = "absolute left-3 top-1/2 -translate-y-1/2 text-text-muted";
 
@@ -32,19 +32,19 @@ export default function TaskDetailPanel({ task, saving, isMobile, onUpdate, onDe
         className={`
           rounded-2xl border border-border-default bg-surface overflow-hidden flex flex-col
           shadow-[0_1px_4px_rgba(0,0,0,0.04),0_4px_14px_rgba(0,0,0,0.03)]
-          ${isMobile ? "rounded-b-none max-h-[92vh]" : ""}
+          ${isMobile ? "rounded-b-none max-h-[92dvh]" : ""}
         `}
         onClick={isMobile ? (e: React.MouseEvent) => e.stopPropagation() : undefined}
       >
         {/* ── Header ── */}
         <div className="flex items-center justify-between px-5 py-4 bg-surface-raised border-b border-border-default shrink-0">
           <div className="flex items-center gap-1.5">
-            <Edit3 size={15} className="text-brand-accent" />
+            <Edit3 size={15} className="text-secondary-500" />
             <span className="text-xs font-bold text-text-muted uppercase tracking-wider">Edit Task</span>
           </div>
           <div className="flex items-center gap-1.5">
             {saving && (
-              <span className="flex items-center gap-1 text-xs font-semibold text-brand-accent">
+              <span className="flex items-center gap-1 text-xs font-semibold text-secondary-500">
                 <Loader2 size={11} className="animate-spin" /> Saving
               </span>
             )}
@@ -55,7 +55,7 @@ export default function TaskDetailPanel({ task, saving, isMobile, onUpdate, onDe
         </div>
 
         {/* ── Body ── */}
-        <div className={`flex flex-col gap-5 p-5 overflow-y-auto ${isMobile ? "max-h-[calc(92vh-140px)]" : "max-h-[calc(100vh-260px)]"}`}>
+        <div className={`flex flex-col gap-5 p-4 sm:p-5 overflow-y-auto ${isMobile ? "max-h-[calc(92dvh-140px)]" : "max-h-[calc(100dvh-260px)]"}`}>
           {/* Title */}
           <div>
             <label className={labelCls}>Title</label>

@@ -176,7 +176,7 @@ export default function TasksPage() {
           </div>
           
           {/* Decorative background element */}
-          <div className="absolute -right-8 -bottom-8 w-40 h-40 bg-indigo-500/10 rounded-full blur-2xl"></div>
+          <div className="absolute -right-8 -bottom-8 w-40 h-40 bg-secondary-500/10 rounded-full blur-2xl"></div>
         </div>
       </div>
 

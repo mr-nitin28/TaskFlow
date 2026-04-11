@@ -26,8 +26,8 @@ const ACTIONS = [
     title: "New Sheet",
     desc: "Organize data in a spreadsheet",
     icon: Grid,
-    bgColor: "bg-pink-500/10",
-    iconColor: "text-pink-500",
+    bgColor: "bg-primary-700/10",
+    iconColor: "text-primary-700",
   },
 ] as const;
 

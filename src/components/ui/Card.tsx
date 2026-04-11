@@ -24,7 +24,7 @@ export default function Card({
         "bg-surface rounded-2xl border border-border-default",
         "shadow-[0_1px_4px_rgba(0,0,0,0.04),0_4px_14px_rgba(0,0,0,0.03)]",
         interactive && "cursor-pointer transition-all duration-200 hover:shadow-md",
-        selected && "border-accent-400 bg-accent-50/30",
+        selected && "border-secondary-400 bg-secondary-50/30",
         className
       )}
       style={{
