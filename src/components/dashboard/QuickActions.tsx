@@ -52,13 +52,13 @@ export default function QuickActions() {
           return (
             <Link key={a.href} href={a.href} className="no-underline group">
               <div
-                className="flex items-center gap-4 h-full rounded-[16px] border border-gray-100 bg-white py-5 px-6 shadow-sm shadow-black/[0.03] transition-all duration-200 hover:shadow-md hover:border-gray-200 hover:-translate-y-0.5"
+                className="flex items-center justify-center gap-3 sm:gap-4 h-full rounded-[16px] border border-gray-100 bg-white py-4 sm:py-5 px-3 sm:px-4 shadow-sm shadow-black/[0.03] transition-all duration-200 hover:shadow-md hover:border-gray-200 hover:-translate-y-0.5"
               >
-                <div className={`flex size-12 shrink-0 items-center justify-center rounded-xl ${a.bgColor}`}>
+                <div className={`flex size-10 sm:size-12 shrink-0 items-center justify-center rounded-xl ${a.bgColor}`}>
                   <Icon size={22} className={a.iconColor} strokeWidth={2.5} />
                 </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-base font-semibold text-gray-900 whitespace-nowrap">{a.title}</div>
+                <div className="text-sm sm:text-base font-semibold text-gray-900 whitespace-nowrap">
+                  {a.title}
                 </div>
               </div>
             </Link>

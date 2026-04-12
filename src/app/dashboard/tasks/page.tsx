@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback, Suspense } from "react";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { CheckCircle2, Plus } from "lucide-react";
 import { motion } from "framer-motion";
 import { useAuth } from "@/context/AuthContext";
@@ -20,7 +21,11 @@ import TaskCreateForm from "@/components/tasks/TaskCreateForm";
 import TaskCard from "@/components/tasks/TaskCard";
 import TaskDetailPanel from "@/components/tasks/TaskDetailPanel";
 
-export default function TasksPage() {
+function TasksContent() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
   const { user } = useAuth();
   const isMobile = useIsMobile();
   const isTablet = useIsTablet();
@@ -30,9 +35,32 @@ export default function TasksPage() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [sort, setSort] = useState<SortOption>("created");
-  const [selected, setSelected] = useState<Task | null>(null);
   const [saving, setSaving] = useState(false);
-  const [showForm, setShowForm] = useState(false);
+
+  // URL-driven state
+  const selectedId = searchParams.get("taskId");
+  const selected = selectedId ? (tasks.find((t) => t.id === selectedId) || null) : null;
+  const showForm = searchParams.get("newTask") === "true";
+
+  const setSelected = useCallback((taskOrNull: Task | null) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (taskOrNull) {
+      params.set("taskId", taskOrNull.id);
+    } else {
+      params.delete("taskId");
+    }
+    router.push(`${pathname}?${params.toString()}`, { scroll: false });
+  }, [searchParams, pathname, router]);
+
+  const setShowForm = useCallback((visible: boolean) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (visible) {
+      params.set("newTask", "true");
+    } else {
+      params.delete("newTask");
+    }
+    router.push(`${pathname}?${params.toString()}`, { scroll: false });
+  }, [searchParams, pathname, router]);
 
   const autoSaveTimer = useRef<NodeJS.Timeout | null>(null);
 
@@ -44,8 +72,10 @@ export default function TasksPage() {
   // Close detail panel if selected task was deleted remotely
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
-    if (selected && !tasks.some((t) => t.id === selected.id)) setSelected(null);
-  }, [tasks, selected]);
+    if (selectedId && !loading && !tasks.some((t) => t.id === selectedId)) {
+      setSelected(null);
+    }
+  }, [tasks, selectedId, loading, setSelected]);
 
   // Prevent body scroll when mobile detail panel is open
   useEffect(() => {
@@ -88,9 +118,6 @@ export default function TasksPage() {
   /** Optimistic update with debounced persist */
   const handleUpdateTask = (task: Task, updates: Partial<Task>) => {
     updateTaskOptimistic(task.id, updates);
-    setSelected((prev) =>
-      prev?.id === task.id ? ({ ...prev, ...updates, updatedAt: new Date() } as Task) : prev
-    );
 
     if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
     autoSaveTimer.current = setTimeout(async () => {
@@ -270,5 +297,13 @@ export default function TasksPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function TasksPage() {
+  return (
+    <Suspense fallback={<Loader />}>
+      <TasksContent />
+    </Suspense>
   );
 }

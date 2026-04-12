@@ -37,14 +37,7 @@ export default function SidebarNav({ open }: SidebarNavProps) {
         );
       })}
 
-      {/* New Project Button */}
-      {open && (
-        <div className="mt-6 px-1">
-          <button className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-[#1c2333] hover:bg-[#252d43] text-white text-sm font-semibold transition-colors border border-gray-800">
-            <span className="text-gray-400">+</span> New Project
-          </button>
-        </div>
-      )}
+
     </nav>
   );
 }

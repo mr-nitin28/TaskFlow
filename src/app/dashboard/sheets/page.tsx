@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { Plus, X, Loader2, Clock, Edit3, Grid as GridIcon, Check, RowsIcon, ColumnsIcon, Download, Maximize2, Minimize2, TableProperties, FilterX } from "lucide-react";
+import { Plus, X, Loader2, Clock, Edit3, Grid as GridIcon, Check, RowsIcon, ColumnsIcon, Download, Maximize2, Minimize2, TableProperties, FilterX, Archive, Star, Pin } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useData } from "@/context/DataContext";
 import { Sheet, NoteStatus } from "@/types";
@@ -10,8 +10,8 @@ import { format } from "date-fns";
 import { useIsMobile, useIsTablet } from "@/hooks/useMediaQuery";
 import { NOTE_COLORS } from "@/lib/constants";
 
-import PageHeader from "@/components/ui/PageHeader";
 import GuestBanner from "@/components/ui/GuestBanner";
+import EmptyState from "@/components/ui/EmptyState";
 import Loader from "@/components/ui/Loader";
 import Button from "@/components/ui/Button";
 
@@ -19,7 +19,6 @@ import SheetCard from "@/components/sheets/SheetCard";
 import SheetCreateForm from "@/components/sheets/SheetCreateForm";
 import ContextMenu, { type ContextMenuState } from "@/components/sheets/ContextMenu";
 import SheetToolbar, { SheetViewMode, SheetSortOption, SheetFilterStatus } from "@/components/sheets/SheetToolbar";
-import SheetStatsBar from "@/components/sheets/SheetStatsBar";
 
 import { DataGrid, RenderEditCellProps } from 'react-data-grid';
 import 'react-data-grid/lib/styles.css';
@@ -456,6 +455,19 @@ export default function SheetsPage() {
     // Get display columns on every render
     const displayColumns = getDisplayColumns();
 
+    // ── Empty state message varies by filter ─────────────
+    const emptyMessage = useMemo(() => {
+        if (search) return { title: "No matches", subtitle: "Try a different search term" };
+        switch (filter) {
+            case "active": return { title: "No active sheets", subtitle: "Create a new sheet to get started" };
+            case "draft": return { title: "No drafts", subtitle: "Drafts will appear here" };
+            case "archived": return { title: "No archived sheets", subtitle: "Archived sheets will appear here" };
+            case "pinned": return { title: "No pinned sheets", subtitle: "Pin important sheets to keep them at the top" };
+            case "favorites": return { title: "No favorites", subtitle: "Star sheets to add them to favorites" };
+            default: return { title: "No sheets found", subtitle: "Start organizing your data!" };
+        }
+    }, [search, filter]);
+
     // Handle right-click on the DataGrid area
     const handleGridContextMenu = (e: React.MouseEvent) => {
         const cell = (e.target as HTMLElement).closest('.rdg-cell') as HTMLElement;
@@ -486,29 +498,96 @@ export default function SheetsPage() {
         }
     };
 
+    const totalSheets = sheets.length;
+    const activeCount = sheets.filter((s) => s.status === "active").length;
+    const pinnedCount = sheets.filter((s) => s.isPinned).length;
+    const favoriteCount = sheets.filter((s) => s.isFavorite).length;
+    const archivedCount = sheets.filter((s) => s.status === "archived").length;
+    
+    const latestSheet = sheets.length > 0 ? [...sheets].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())[0] : null;
+
+    const stats = [
+      { label: "Active", value: activeCount, icon: TableProperties, color: "#10B981", bg: "rgba(16,185,129,0.08)" },
+      { label: "Pinned", value: pinnedCount, icon: Pin, color: "#10B981", bg: "rgba(16,185,129,0.12)" },
+      { label: "Favorites", value: favoriteCount, icon: Star, color: "#F59E0B", bg: "rgba(245,158,11,0.08)" },
+      { label: "Archived", value: archivedCount, icon: Archive, color: "#94A3B8", bg: "rgba(148,163,184,0.08)" },
+    ];
+
     return (
         <div
-            className="mx-auto w-full transition-[max-width] duration-300"
-            style={{ maxWidth: isExpanded ? '100%' : (selected && !isMobile && !isTablet ? '100%' : 1400) }}
+            className="mx-auto w-full overflow-x-hidden transition-[max-width] duration-400 ease-[cubic-bezier(0.4,0,0.2,1)] animate-[fadeInUp_0.5s_ease_both]"
+            style={{ maxWidth: selected && !isMobile && !isExpanded ? 1400 : isExpanded ? "100%" : 1240 }}
         >
-            {/* Header */}
-            <PageHeader
-                icon={<TableProperties size={24} color="#fff" />}
-                iconGradient="linear-gradient(135deg, #10B981, #059669)"
-                title="Sheets"
-                subtitle="Data grids • Spreadsheets • Tables"
-                action={
-                    <Button
-                        variant="primary"
-                        size="full"
-                        icon={<Plus size={17} />}
-                        onClick={() => setShowNew(!showNew)}
-                        className="md:w-auto md:px-7 bg-gradient-to-r from-secondary-500 to-secondary-600 shadow-[0_4px_12px_rgba(16,185,129,0.25)] hover:shadow-[0_4px_16px_rgba(16,185,129,0.35)]"
-                    >
-                        New Sheet
-                    </Button>
-                }
-            />
+            {/* Dashboard Top Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-4 md:gap-5 mb-6 mt-2">
+                {/* ── Dark Activity Card ────────────────────── */}
+                <motion.div
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.4 }}
+                    className="md:col-span-2 bg-[#0b1021] rounded-2xl p-6 shadow-md flex flex-col justify-between relative overflow-hidden min-h-[150px]"
+                >
+                    <div className="relative z-10">
+                        <div className="flex items-center gap-2 mb-2">
+                            <div className="w-7 h-7 rounded-full bg-secondary-500/20 flex items-center justify-center">
+                                <svg className="w-4 h-4 text-secondary-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                </svg>
+                            </div>
+                            <span className="text-[11px] font-bold text-gray-400 tracking-wider uppercase">Sheets Overview</span>
+                        </div>
+                        <h3 className="text-white text-3xl font-bold mt-1 tracking-tight">
+                            {totalSheets}
+                            <span className="text-sm font-semibold text-gray-400 ml-2">{totalSheets === 1 ? "Sheet" : "Sheets"}</span>
+                        </h3>
+                        {latestSheet ? (
+                            <p className="text-gray-400 text-sm font-medium mt-1.5">
+                                Last updated: {format(latestSheet.updatedAt, "MMM d, yyyy")}
+                            </p>
+                        ) : (
+                            <p className="text-gray-400 text-sm font-medium mt-1.5">Create your first sheet</p>
+                        )}
+                    </div>
+                    <div className="absolute -right-8 -bottom-8 w-40 h-40 bg-secondary-500/10 rounded-full blur-2xl" />
+                    <div className="absolute right-12 top-4 w-20 h-20 bg-secondary-600/5 rounded-full blur-xl" />
+                </motion.div>
+
+                {/* ── Mini Stat Cards ───────────────────────── */}
+                <div className="md:col-span-3 grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+                    {stats.map((s, i) => (
+                        <motion.div
+                            key={s.label}
+                            initial={{ opacity: 0, y: 12 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.35, delay: 0.05 * (i + 1) }}
+                            className="bg-white rounded-2xl p-4 md:p-5 shadow-sm border border-gray-100 flex flex-col justify-between min-h-[120px]"
+                        >
+                            <div
+                                className="flex items-center justify-center size-9 rounded-xl"
+                                style={{ backgroundColor: s.bg }}
+                            >
+                                <s.icon size={17} style={{ color: s.color }} />
+                            </div>
+                            <div className="mt-3">
+                                <div className="text-2xl font-bold text-gray-900 tracking-tight leading-none">{s.value}</div>
+                                <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mt-1">{s.label}</div>
+                            </div>
+                        </motion.div>
+                    ))}
+                </div>
+            </div>
+
+            {/* ── New Sheet Button ─────────────────────────── */}
+            <div className="flex justify-end mb-4">
+                <Button
+                    variant="primary"
+                    icon={<Plus size={16} />}
+                    onClick={() => setShowNew(!showNew)}
+                    className="px-5 py-2.5 bg-gradient-to-r from-secondary-500 to-secondary-600 hover:from-secondary-600 hover:to-secondary-700 text-white shadow-sm font-semibold rounded-xl"
+                >
+                    New Sheet
+                </Button>
+            </div>
 
             {/* Guest Banner */}
             {!user && sheets.length > 0 && <GuestBanner accentColor="#10B981" className="mb-5 md:mb-7" />}
@@ -527,64 +606,45 @@ export default function SheetsPage() {
                 onCancel={() => { setShowNew(false); setNewTitle(""); }}
             />
 
+            {/* ── Toolbar ─────────────────────────────────── */}
+            <SheetToolbar
+                search={search}
+                onSearchChange={setSearch}
+                viewMode={viewMode}
+                onViewModeChange={setViewMode}
+                sort={sort}
+                onSortChange={setSort}
+                filter={filter}
+                onFilterChange={setFilter}
+            />
+
             {/* Content Area */}
             {loading ? (
-                <div style={{ display: "flex", justifyContent: "center", alignItems: "center", padding: 100 }}>
+                <div className="flex justify-center items-center py-20">
                     <Loader2 size={40} className="animate-spin text-secondary-500" />
                 </div>
             ) : (
-                <div style={{ display: "grid", gridTemplateColumns: (selected && !isMobile && !isTablet && !isExpanded) ? "380px 1fr" : "1fr", gap: isMobile ? 14 : (selected ? 20 : 28), alignItems: "start" }}>
-
-                    {/* Sheets List Column — hidden when expanded / mobile detail */}
-                    <div style={{ display: (isMobile && selected) || (isExpanded && selected) ? "none" : "flex", flexDirection: "column", gap: 14 }}>
-                        
-                        {!selected && (
-                            <SheetStatsBar sheets={sheets} filteredCount={filteredAndSortedSheets.length} />
-                        )}
-
-                        {!selected && sheets.length > 0 && (
-                            <SheetToolbar
-                                search={search}
-                                onSearchChange={setSearch}
-                                viewMode={viewMode}
-                                onViewModeChange={setViewMode}
-                                sort={sort}
-                                onSortChange={setSort}
-                                filter={filter}
-                                onFilterChange={setFilter}
-                            />
-                        )}
-
+                <div
+                    className="grid items-start gap-3.5 md:gap-5 transition-[grid-template-columns] duration-400 ease-[cubic-bezier(0.4,0,0.2,1)]"
+                    style={{ gridTemplateColumns: (selected && !isMobile && !isTablet && !isExpanded) ? "380px 1fr" : "1fr" }}
+                >
+                    {/* Sheets List Column */}
+                    <div className={`sheet-scroll-area ${isExpanded && selected ? "hidden" : ""} ${selected && !isMobile && !isTablet ? "sticky top-0 max-h-[660px] overflow-y-auto pr-2 pb-4" : ""}`}>
                         {sheets.length === 0 ? (
-                            <div className="bg-white border text-center border-gray-100 rounded-3xl py-20 px-6 shadow-sm flex flex-col items-center justify-center">
-                                <div className="w-20 h-20 rounded-2xl bg-secondary-50 flex flex-col items-center justify-center mb-5 ring-8 ring-secondary-50/50">
-                                    <TableProperties size={32} className="text-secondary-500" />
-                                </div>
-                                <h3 className="text-xl font-bold text-gray-900 mb-2">Configure Your Data</h3>
-                                <p className="text-[15px] font-medium text-gray-400 max-w-[340px] leading-relaxed mb-8">
-                                    Start building robust data tables. Track, manage, and review everything seamlessly.
-                                </p>
-                                <Button
-                                    variant="primary"
-                                    size="lg"
-                                    icon={<Plus size={18} />}
-                                    onClick={() => setShowNew(true)}
-                                    className="bg-gray-900 hover:bg-gray-800 px-8 text-[15px]"
-                                >
-                                    Create First Sheet
-                                </Button>
-                            </div>
+                            <EmptyState
+                                icon={<TableProperties size={28} className="text-secondary-400" />}
+                                title={emptyMessage.title}
+                                subtitle={emptyMessage.subtitle}
+                            />
                         ) : filteredAndSortedSheets.length === 0 ? (
-                            <div className="bg-white border text-center border-gray-100 rounded-3xl py-16 shadow-sm flex flex-col items-center justify-center">
-                                <div className="p-4 bg-gray-50 rounded-full mb-4">
-                                  <FilterX size={28} className="text-gray-400" />
-                                </div>
-                                <h3 className="text-lg font-bold text-gray-900 mb-1">No matches found</h3>
-                                <p className="text-sm font-medium text-gray-400">Try adjusting your filters or search.</p>
-                            </div>
+                            <EmptyState
+                                icon={<FilterX size={28} className="text-secondary-400" />}
+                                title={emptyMessage.title}
+                                subtitle={emptyMessage.subtitle}
+                            />
                         ) : (
                             <div 
-                                className={`grid ${selected ? 'grid-cols-1 gap-2' : (viewMode === "grid" ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-5" : "grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-4")}`}
+                                className={`grid ${selected ? 'grid-cols-1 gap-2' : (viewMode === "grid" ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-5" : "grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-4")} items-start`}
                             >
                                 {filteredAndSortedSheets.map((sheet) => (
                                     <SheetCard
@@ -781,6 +841,23 @@ export default function SheetsPage() {
                     onClose={() => setContextMenu(null)}
                     onAction={handleContextAction}
                 />
+            )}
+
+            {/* Pro Tip Footprint */}
+            {!loading && sheets.length > 0 && (
+                <div className="mt-8 flex items-center justify-center w-full pb-8">
+                    <div className="inline-flex items-center gap-2 bg-[#f8fafc] px-4 py-2 rounded-full border border-gray-200/70 shadow-sm transition-all hover:bg-white hover:shadow-md cursor-default">
+                        <span className="text-xl leading-none" role="img" aria-label="lightbulb">💡</span>
+                        <span className="text-xs font-bold text-gray-500 tracking-wider uppercase ml-1">Pro Tip:</span>
+                        <span className="text-[13px] text-gray-600 font-medium tracking-tight flex items-center">
+                            Press
+                            <span className="px-1.5 py-0.5 mx-1.5 rounded-md bg-white border border-gray-200 text-gray-800 font-mono text-[10px] shadow-sm font-bold min-w-[24px] text-center">CMD</span>
+                            +
+                            <span className="px-1.5 py-0.5 mx-1.5 rounded-md bg-white border border-gray-200 text-gray-800 font-mono text-[10px] shadow-sm font-bold min-w-[20px] text-center">K</span>
+                            to search sheets everywhere
+                        </span>
+                    </div>
+                </div>
             )}
         </div>
     );

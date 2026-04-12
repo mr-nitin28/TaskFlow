@@ -37,10 +37,14 @@ export default function DashboardGreeting() {
   const formattedTime = format(time, "h:mm a");
 
   return (
-    <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10 animate-[fadeInUp_0.5s_ease_0.1s_both]">
+    <div className="relative overflow-hidden bg-white rounded-[24px] border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-8 mb-8 animate-[fadeInUp_0.5s_ease_0.1s_both]">
+      {/* Decorative gradient blur */}
+      <div className="absolute -top-24 -right-24 w-96 h-96 bg-primary-500/10 rounded-full blur-3xl opacity-60 pointer-events-none" />
+      <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-secondary-500/10 rounded-full blur-3xl opacity-60 pointer-events-none" />
+
       {/* Left: Greeting */}
-      <div>
-        <div className="flex items-center gap-2.5 mb-1.5 text-[14px] font-bold text-slate-500 tracking-wide">
+      <div className="relative z-10">
+        <div className="flex items-center gap-2.5 mb-2 text-[14px] font-bold text-slate-500 tracking-wide">
           {greetingObj.icon}
           {formattedDate}
         </div>
@@ -49,13 +53,13 @@ export default function DashboardGreeting() {
         </h1>
         
         {!user && (
-          <div className="mt-3 flex flex-col sm:flex-row sm:items-center gap-4">
-            <p className="text-slate-500 font-medium text-[14.5px] max-w-lg">
+          <div className="mt-4 flex flex-col sm:flex-row sm:items-center gap-4 bg-slate-50 border border-slate-100 rounded-2xl p-4 md:w-max">
+            <p className="text-slate-600 font-semibold text-[14px]">
               Your workspace is in temporary mode. Sync your tasks across devices.
             </p>
             <Link
               href="/signup"
-              className="inline-flex items-center justify-center rounded-xl bg-[#0F172A] hover:bg-slate-800 px-5 py-2.5 text-[13px] font-bold text-white no-underline shadow-md transition-colors whitespace-nowrap w-fit"
+              className="inline-flex items-center justify-center rounded-xl bg-[#0F172A] hover:bg-slate-800 px-5 py-2.5 text-[13px] font-bold text-white shadow-md transition-colors whitespace-nowrap w-fit"
             >
               Sign Up Free
             </Link>
@@ -64,11 +68,11 @@ export default function DashboardGreeting() {
       </div>
 
       {/* Right: Modern Compact Widgets */}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 relative z-10">
         {/* Date / Time Zone Pill */}
-        <div className="flex items-center gap-3.5 bg-white px-5 py-3 rounded-[18px] border border-slate-200/60 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
-          <div className="bg-slate-50 p-2 rounded-xl border border-slate-100">
-            <Clock size={18} className="text-slate-500" />
+        <div className="flex items-center gap-3.5 bg-slate-50/80 backdrop-blur-sm px-5 py-3 rounded-2xl border border-slate-100/80 shadow-sm transition-all hover:bg-slate-50">
+          <div className="bg-white p-2 rounded-xl shadow-sm border border-slate-100 text-secondary-500">
+            <Clock size={18} strokeWidth={2.5} />
           </div>
           <div className="flex flex-col pr-2">
              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none mb-1">{timeZone}</span>
@@ -77,13 +81,13 @@ export default function DashboardGreeting() {
         </div>
 
         {/* Weather Mock Pill */}
-        <div className="flex items-center gap-3.5 bg-gradient-to-br from-slate-50 to-white px-5 py-3 rounded-[18px] border border-slate-200 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
-          <div className="bg-white p-2 rounded-xl border border-slate-100 shadow-sm relative">
-             <CloudSun size={18} className="text-slate-500 relative z-10" fill="#F1F5F9" />
+        <div className="flex items-center gap-3.5 bg-slate-50/80 backdrop-blur-sm px-5 py-3 rounded-2xl border border-slate-100/80 shadow-sm transition-all hover:bg-slate-50">
+          <div className="bg-white p-2 rounded-xl border border-slate-100 shadow-sm text-orange-500 relative">
+             <CloudSun size={18} strokeWidth={2.5} />
           </div>
           <div className="flex flex-col pr-2">
-             <span className="text-[10px] font-bold text-slate-500/70 uppercase tracking-widest leading-none mb-1">Weather</span>
-             <span className="text-[14.5px] font-extrabold text-slate-800 leading-none">24°C, Fair</span>
+             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none mb-1">Weather</span>
+             <span className="text-[14.5px] font-extrabold text-[#0F172A] leading-none">24°C, Fair</span>
           </div>
         </div>
       </div>
