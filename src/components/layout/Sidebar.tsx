@@ -91,7 +91,7 @@ export default function Sidebar({
       {/* ── Help & Logout ── */}
       <div className="px-4 pb-6 pt-4 mt-auto border-t border-[#1a1f32] flex flex-col gap-2">
         <Link
-          href="/dashboard"
+          href="/help"
           className={`flex items-center gap-3 w-full rounded-xl cursor-pointer
             text-gray-400 font-medium text-sm transition-colors hover:text-white
             ${open ? "py-2.5 justify-start px-2" : "py-2.5 justify-center"}`}
