@@ -3,23 +3,63 @@
 import React, { createContext, useContext, useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "./AuthContext";
-import { Task, Note, Sheet, Credential } from "@/types";
+import { Task, Note, Credential, NoteStatus } from "@/types";
+
+interface DbTask {
+    id: string;
+    uid: string;
+    title: string;
+    description: string | null;
+    status: string;
+    priority: string;
+    task_order: number;
+    due_date: string | null;
+    due_time: string | null;
+    recurrence: string | null;
+    created_at: string;
+    updated_at: string;
+}
+
+interface DbNote {
+    id: string;
+    uid: string;
+    title: string;
+    content: string;
+    color: string | null;
+    status: NoteStatus | null;
+    is_pinned: boolean | null;
+    is_favorite: boolean | null;
+    created_at: string;
+    updated_at: string;
+}
+
+interface DbCredential {
+    id: string;
+    uid: string;
+    platform: string;
+    username: string;
+    encrypted_password?: string;
+    url?: string;
+    color?: string;
+    notes?: string;
+    created_at: string;
+    updated_at: string;
+}
 import useSWR from "swr";
 
 const GUEST_TASKS_KEY = "taskflow_guest_tasks";
 const GUEST_NOTES_KEY = "taskflow_guest_notes";
-const GUEST_SHEETS_KEY = "taskflow_guest_sheets";
 const GUEST_CREDENTIALS_KEY = "taskflow_guest_credentials";
 
 function getGuestData<T>(key: string): T[] {
     if (typeof window === "undefined") return [];
     try {
         const data = JSON.parse(localStorage.getItem(key) || "[]");
-        return data.map((item: any) => ({
+        return (data as Record<string, unknown>[]).map((item) => ({
             ...item,
-            createdAt: new Date(item.createdAt),
-            updatedAt: new Date(item.updatedAt),
-        }));
+            createdAt: new Date(item.createdAt as string),
+            updatedAt: new Date(item.updatedAt as string),
+        })) as unknown as T[];
     } catch {
         return [];
     }
@@ -34,14 +74,11 @@ function saveGuestData<T>(key: string, data: T[]) {
 interface DataContextType {
     tasks: Task[];
     notes: Note[];
-    sheets: Sheet[];
     loading: boolean;
     setTasks: (tasks: Task[]) => void;
     setNotes: (notes: Note[]) => void;
-    setSheets: (sheets: Sheet[]) => void;
     saveTasksToLocal: (tasks: Task[]) => void;
     saveNotesToLocal: (notes: Note[]) => void;
-    saveSheetsToLocal: (sheets: Sheet[]) => void;
     refreshData: () => Promise<void>;
 
     createTask: (task: Partial<Task>) => Promise<Task | null>;
@@ -53,11 +90,6 @@ interface DataContextType {
     updateNote: (id: string, updates: Partial<Note>) => Promise<void>;
     updateNoteOptimistic: (id: string, updates: Partial<Note>) => void;
     deleteNote: (id: string) => Promise<void>;
-
-    createSheet: (sheet: Partial<Sheet>) => Promise<Sheet | null>;
-    updateSheet: (id: string, updates: Partial<Sheet>) => Promise<void>;
-    updateSheetOptimistic: (id: string, updates: Partial<Sheet>) => void;
-    deleteSheet: (id: string) => Promise<void>;
 
     credentials: Credential[];
     setCredentials: (credentials: Credential[]) => void;
@@ -80,9 +112,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     const fetchTasks = async (): Promise<Task[]> => {
         if (!user) return getGuestData<Task>(GUEST_TASKS_KEY);
         const { data } = await supabase.from("tasks").select("*").eq("uid", user.id).order("task_order", { ascending: true });
-        return (data || []).map((t: any) => ({
-            id: t.id, uid: t.uid, title: t.title, description: t.description, status: t.status, priority: t.priority,
-            order: t.task_order, dueDate: t.due_date, dueTime: t.due_time, recurrence: t.recurrence,
+        return (data as DbTask[] || []).map((t) => ({
+            id: t.id, uid: t.uid, title: t.title, description: t.description || undefined, status: t.status as "todo" | "in-progress" | "done", priority: t.priority as "low" | "medium" | "high",
+            order: t.task_order, dueDate: t.due_date || undefined, dueTime: t.due_time || undefined, recurrence: t.recurrence as "none" | "daily" | "weekly" | "weekdays" | undefined,
             createdAt: new Date(t.created_at), updatedAt: new Date(t.updated_at),
         }));
     };
@@ -92,29 +124,19 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             ...n, status: n.status || "active", isPinned: n.isPinned ?? false, isFavorite: n.isFavorite ?? false,
         })).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
         const { data } = await supabase.from("notes").select("*").eq("uid", user.id);
-        return (data || []).map((d: any) => ({
+        return (data as DbNote[] || []).map((d) => ({
             id: d.id, uid: d.uid, title: d.title, content: d.content, color: d.color || "#ffffff",
             status: d.status || "active", isPinned: d.is_pinned ?? false, isFavorite: d.is_favorite ?? false,
             createdAt: new Date(d.created_at), updatedAt: new Date(d.updated_at)
         })).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
     };
 
-    const fetchSheets = async (): Promise<Sheet[]> => {
-        if (!user) return getGuestData<Sheet>(GUEST_SHEETS_KEY).map(s => ({
-            ...s, status: s.status || "active", isPinned: s.isPinned ?? false, isFavorite: s.isFavorite ?? false,
-        })).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-        const { data } = await supabase.from("sheets").select("*").eq("uid", user.id);
-        return (data || []).map((d: any) => ({
-            id: d.id, uid: d.uid, title: d.title, data: d.data || [], columns: d.columns || [], color: d.color || "#ffffff",
-            status: d.status || "active", isPinned: d.is_pinned ?? false, isFavorite: d.is_favorite ?? false,
-            createdAt: new Date(d.created_at), updatedAt: new Date(d.updated_at)
-        })).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-    };
+
 
     const fetchCredentials = async (): Promise<Credential[]> => {
         if (!user) return getGuestData<Credential>(GUEST_CREDENTIALS_KEY).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
         const { data } = await supabase.from("credentials").select("*").eq("uid", user.id);
-        return (data || []).map((d: any) => ({
+        return (data as DbCredential[] || []).map((d) => ({
             id: d.id, uid: d.uid, platform: d.platform, username: d.username, encryptedPassword: d.encrypted_password,
             url: d.url, color: d.color, notes: d.notes || "", createdAt: new Date(d.created_at), updatedAt: new Date(d.updated_at)
         })).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
@@ -122,23 +144,21 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
     // --- SWR Hooks ---
     // Only fetch if auth loading is complete
+    const swrOpts = { fallbackData: [] as never[], dedupingInterval: 5000, revalidateOnFocus: false };
     const { data: tasks = [], mutate: mutateTasks, isLoading: tasksLoading } = useSWR(
-        authLoading ? null : (user ? `tasks-${user.id}` : 'tasks-guest'), fetchTasks, { fallbackData: [] }
+        authLoading ? null : (user ? `tasks-${user.id}` : 'tasks-guest'), fetchTasks, swrOpts
     );
     const { data: notes = [], mutate: mutateNotes, isLoading: notesLoading } = useSWR(
-        authLoading ? null : (user ? `notes-${user.id}` : 'notes-guest'), fetchNotes, { fallbackData: [] }
-    );
-    const { data: sheets = [], mutate: mutateSheets, isLoading: sheetsLoading } = useSWR(
-        authLoading ? null : (user ? `sheets-${user.id}` : 'sheets-guest'), fetchSheets, { fallbackData: [] }
+        authLoading ? null : (user ? `notes-${user.id}` : 'notes-guest'), fetchNotes, swrOpts
     );
     const { data: credentials = [], mutate: mutateCredentials, isLoading: credentialsLoading } = useSWR(
-        authLoading ? null : (user ? `credentials-${user.id}` : 'credentials-guest'), fetchCredentials, { fallbackData: [] }
+        authLoading ? null : (user ? `credentials-${user.id}` : 'credentials-guest'), fetchCredentials, swrOpts
     );
 
-    const loading = authLoading || tasksLoading || notesLoading || sheetsLoading || credentialsLoading;
+    const loading = authLoading || tasksLoading || notesLoading || credentialsLoading;
 
     const refreshData = async () => {
-        await Promise.all([mutateTasks(), mutateNotes(), mutateSheets(), mutateCredentials()]);
+        await Promise.all([mutateTasks(), mutateNotes(), mutateCredentials()]);
     };
 
     // --- Realtime Subscriptions ---
@@ -150,9 +170,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         const notesSub = supabase.channel("global-notes-rt").on("postgres_changes", { event: "*", schema: "public", table: "notes", filter: `uid=eq.${user.id}` }, () => {
             if (Date.now() >= realtimeCooldown.current) mutateNotes();
         }).subscribe();
-        const sheetsSub = supabase.channel("global-sheets-rt").on("postgres_changes", { event: "*", schema: "public", table: "sheets", filter: `uid=eq.${user.id}` }, () => {
-            if (Date.now() >= realtimeCooldown.current) mutateSheets();
-        }).subscribe();
         const credentialsSub = supabase.channel("global-credentials-rt").on("postgres_changes", { event: "*", schema: "public", table: "credentials", filter: `uid=eq.${user.id}` }, () => {
             if (Date.now() >= realtimeCooldown.current) mutateCredentials();
         }).subscribe();
@@ -160,15 +177,13 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         return () => {
             supabase.removeChannel(tasksSub);
             supabase.removeChannel(notesSub);
-            supabase.removeChannel(sheetsSub);
             supabase.removeChannel(credentialsSub);
         };
-    }, [user, mutateTasks, mutateNotes, mutateSheets, mutateCredentials]);
+    }, [user, mutateTasks, mutateNotes, mutateCredentials]);
 
     // --- Legacy Local Save Helpers ---
     const saveTasksToLocal = (newTasks: Task[]) => { if (!user) saveGuestData(GUEST_TASKS_KEY, newTasks); };
     const saveNotesToLocal = (newNotes: Note[]) => { if (!user) saveGuestData(GUEST_NOTES_KEY, newNotes); };
-    const saveSheetsToLocal = (newSheets: Sheet[]) => { if (!user) saveGuestData(GUEST_SHEETS_KEY, newSheets); };
     const saveCredentialsToLocal = (newCredentials: Credential[]) => { if (!user) saveGuestData(GUEST_CREDENTIALS_KEY, newCredentials); };
 
     // --- Backward Compatibility Setters ---
@@ -181,11 +196,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         const next = typeof newNotes === 'function' ? newNotes(notes) : newNotes;
         mutateNotes(next, false);
         saveNotesToLocal(next);
-    };
-    const setSheets = (newSheets: Sheet[] | ((prev: Sheet[]) => Sheet[])) => {
-        const next = typeof newSheets === 'function' ? newSheets(sheets) : newSheets;
-        mutateSheets(next, false);
-        saveSheetsToLocal(next);
     };
     const setCredentials = (newCredentials: Credential[] | ((prev: Credential[]) => Credential[])) => {
         const next = typeof newCredentials === 'function' ? newCredentials(credentials) : newCredentials;
@@ -214,8 +224,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         } else {
             const nt: Task = {
                 id: crypto.randomUUID(), uid: "guest", title: task.title || "", description: task.description,
-                status: (task.status as any) || "todo", priority: (task.priority as any) || "medium", dueDate: task.dueDate, dueTime: task.dueTime,
-                recurrence: task.recurrence as any, order: tasks.length, createdAt: new Date(), updatedAt: new Date(),
+                status: task.status || "todo", priority: task.priority || "medium", dueDate: task.dueDate, dueTime: task.dueTime,
+                recurrence: task.recurrence || "none", order: tasks.length, createdAt: new Date(), updatedAt: new Date(),
             };
             const next = [...tasks, nt];
             mutateTasks(next, false);
@@ -232,7 +242,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         updateTaskOptimistic(id, updates);
         if (user) {
             realtimeCooldown.current = Date.now() + 3000;
-            const db: Record<string, any> = { updated_at: new Date().toISOString() };
+            const db: Record<string, unknown> = { updated_at: new Date().toISOString() };
             if ("title" in updates) db.title = updates.title;
             if ("description" in updates) db.description = updates.description;
             if ("status" in updates) db.status = updates.status;
@@ -298,7 +308,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         updateNoteOptimistic(id, updates);
         if (user) {
             realtimeCooldown.current = Date.now() + 3000;
-            const db: Record<string, any> = { updated_at: new Date().toISOString() };
+            const db: Record<string, unknown> = { updated_at: new Date().toISOString() };
             if ("title" in updates) db.title = updates.title;
             if ("content" in updates) db.content = updates.content;
             if ("color" in updates) db.color = updates.color;
@@ -323,69 +333,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         }
     };
 
-    // --- Mutations: Sheets ---
-    const createSheet = async (sheet: Partial<Sheet>): Promise<Sheet | null> => {
-        if (user) {
-            const { data, error } = await supabase.from("sheets").insert({
-                uid: user.id, title: sheet.title || "Untitled Sheet", data: sheet.data || [], columns: sheet.columns || [], color: sheet.color || "#ffffff",
-                status: sheet.status || "active", is_pinned: sheet.isPinned ?? false, is_favorite: sheet.isFavorite ?? false
-            }).select().single();
-            if (!error && data) {
-                const ns: Sheet = {
-                    id: data.id, uid: data.uid, title: data.title, data: data.data, columns: data.columns, color: data.color || "#ffffff",
-                    status: data.status, isPinned: data.is_pinned, isFavorite: data.is_favorite,
-                    createdAt: new Date(data.created_at), updatedAt: new Date(data.updated_at)
-                };
-                mutateSheets([ns, ...sheets], false);
-                return ns;
-            }
-            return null;
-        } else {
-            const ns: Sheet = { 
-                id: crypto.randomUUID(), uid: "guest", title: sheet.title || "Untitled Sheet", data: sheet.data || [], columns: sheet.columns || [], color: sheet.color || "#ffffff", 
-                status: sheet.status || "active", isPinned: sheet.isPinned ?? false, isFavorite: sheet.isFavorite ?? false,
-                createdAt: new Date(), updatedAt: new Date() 
-            };
-            const next = [ns, ...sheets];
-            mutateSheets(next, false);
-            saveGuestData(GUEST_SHEETS_KEY, next);
-            return ns;
-        }
-    };
 
-    const updateSheetOptimistic = (id: string, updates: Partial<Sheet>) => {
-        mutateSheets(sheets.map(s => s.id === id ? { ...s, ...updates, updatedAt: new Date() } : s), false);
-    };
-
-    const updateSheet = async (id: string, updates: Partial<Sheet>) => {
-        updateSheetOptimistic(id, updates);
-        if (user) {
-            realtimeCooldown.current = Date.now() + 3000;
-            const db: Record<string, any> = { updated_at: new Date().toISOString() };
-            if ("title" in updates) db.title = updates.title;
-            if ("data" in updates) db.data = updates.data;
-            if ("columns" in updates) db.columns = updates.columns;
-            if ("color" in updates) db.color = updates.color;
-            if ("status" in updates) db.status = updates.status;
-            if ("isPinned" in updates) db.is_pinned = updates.isPinned;
-            if ("isFavorite" in updates) db.is_favorite = updates.isFavorite;
-            await supabase.from("sheets").update(db).eq("id", id);
-            mutateSheets();
-        } else {
-            saveGuestData(GUEST_SHEETS_KEY, sheets.map(s => s.id === id ? { ...s, ...updates, updatedAt: new Date() } : s));
-        }
-    };
-
-    const deleteSheet = async (id: string) => {
-        const next = sheets.filter(s => s.id !== id);
-        mutateSheets(next, false);
-        if (user) {
-            await supabase.from("sheets").delete().eq("id", id);
-            mutateSheets();
-        } else {
-            saveGuestData(GUEST_SHEETS_KEY, next);
-        }
-    };
 
     // --- Mutations: Credentials ---
     const createCredential = async (credential: Partial<Credential>): Promise<Credential | null> => {
@@ -433,7 +381,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         updateCredentialOptimistic(id, updates);
         if (user) {
             realtimeCooldown.current = Date.now() + 3000;
-            const db: Record<string, any> = { updated_at: new Date().toISOString() };
+            const db: Record<string, unknown> = { updated_at: new Date().toISOString() };
             if ("platform" in updates) db.platform = updates.platform;
             if ("username" in updates) db.username = updates.username;
             if ("encryptedPassword" in updates) db.encrypted_password = updates.encryptedPassword;
@@ -481,12 +429,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
     return (
         <DataContext.Provider value={{
-            tasks, notes, sheets, credentials, loading,
-            setTasks, setNotes, setSheets, setCredentials,
-            saveTasksToLocal, saveNotesToLocal, saveSheetsToLocal, saveCredentialsToLocal, refreshData,
+            tasks, notes, credentials, loading,
+            setTasks, setNotes, setCredentials,
+            saveTasksToLocal, saveNotesToLocal, saveCredentialsToLocal, refreshData,
             createTask, updateTask, updateTaskOptimistic, deleteTask,
             createNote, updateNote, updateNoteOptimistic, deleteNote,
-            createSheet, updateSheet, updateSheetOptimistic, deleteSheet,
             createCredential, updateCredential, updateCredentialOptimistic, deleteCredential,
             uploadAttachment
         }}>

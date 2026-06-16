@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Plus, FileText, Grid } from "lucide-react";
+import { Plus, FileText } from "lucide-react";
 import { motion } from "framer-motion";
 
 const ACTIONS = [
@@ -21,17 +21,9 @@ const ACTIONS = [
     bgColor: "bg-[#f59e0b]/10",
     iconColor: "text-[#f59e0b]",
   },
-  {
-    href: "/dashboard/sheets",
-    title: "New Sheet",
-    desc: "Organize data in a spreadsheet",
-    icon: Grid,
-    bgColor: "bg-primary-700/10",
-    iconColor: "text-primary-700",
-  },
 ] as const;
 
-/** Quick-action links for new task / new note / new sheet */
+/** Quick-action links for new task / new note */
 export default function QuickActions() {
   return (
     <motion.div
@@ -46,7 +38,7 @@ export default function QuickActions() {
       </div>
 
       {/* Action cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {ACTIONS.map((a) => {
           const Icon = a.icon;
           return (

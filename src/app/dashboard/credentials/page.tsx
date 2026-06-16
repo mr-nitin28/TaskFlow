@@ -11,6 +11,7 @@ import CredentialCard from "@/components/credentials/CredentialCard";
 import CredentialModal from "@/components/credentials/CredentialModal";
 import DeleteConfirmModal from "@/components/credentials/DeleteConfirmModal";
 import { useToast } from "@/components/ui/Toast";
+import { useBackHandler } from "@/hooks/useBackHandler";
 
 type SortMode = "newest" | "oldest" | "alpha";
 
@@ -74,6 +75,14 @@ export default function CredentialsPage() {
         setIsNewCredential(false);
         setModalOpen(true);
     }, []);
+
+    // Browser back → close modal
+    useBackHandler(modalOpen, () => {
+        setModalOpen(false);
+        setEditingCredential(null);
+        setIsNewCredential(false);
+    });
+    useBackHandler(!!deleteTarget, () => setDeleteTarget(null));
 
     const handleCloseModal = useCallback(() => {
         setModalOpen(false);

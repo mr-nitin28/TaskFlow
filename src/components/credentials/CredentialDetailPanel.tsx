@@ -24,7 +24,7 @@ export default function CredentialDetailPanel({ credential, onUpdate, onClose }:
     const [showPassword, setShowPassword] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    /* eslint-disable react-hooks/set-state-in-effect */
     useEffect(() => {
         if (credential) {
             setPlatform(credential.platform || "");
@@ -45,6 +45,7 @@ export default function CredentialDetailPanel({ credential, onUpdate, onClose }:
             }
         }
     }, [credential, secretKey]);
+    /* eslint-enable react-hooks/set-state-in-effect */
 
     const handleSave = () => {
         if (!credential) return;

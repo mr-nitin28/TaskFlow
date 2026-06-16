@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useData } from "@/context/DataContext";
 import { Note, NoteStatus, RichNoteContent } from "@/types";
 import { useIsMobile, useIsTablet } from "@/hooks/useMediaQuery";
+import { useBackHandler } from "@/hooks/useBackHandler";
 import { parseContent, stringifyContent } from "@/lib/noteHelpers";
 
 import GuestBanner from "@/components/ui/GuestBanner";
@@ -173,6 +174,13 @@ export default function NotesPage() {
     if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
     autoSaveTimer.current = setTimeout(() => flushRef.current?.(), 2000);
   };
+
+  // ── Browser back button interception ─────────────────
+  useBackHandler(!!selected, () => {
+    cancelAndFlush();
+    setSelected(null);
+    setIsExpanded(false);
+  });
 
   // ── Effects ──────────────────────────────────────────
   useEffect(() => {

@@ -9,6 +9,15 @@ import { useToast } from "@/components/ui/Toast";
 import { useAuth } from "@/context/AuthContext";
 import Link from "next/link";
 
+interface SupportTicket {
+  id: string;
+  created_at: string;
+  uid: string;
+  email: string;
+  issue: string;
+  status: "pending" | "in-progress" | "resolved" | string;
+}
+
 export default function HelpPage() {
   const router = useRouter();
   const { toast } = useToast();
@@ -19,7 +28,7 @@ export default function HelpPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   
-  const [tickets, setTickets] = useState<any[]>([]);
+  const [tickets, setTickets] = useState<SupportTicket[]>([]);
 
   useEffect(() => {
     if (user?.email) {
@@ -69,9 +78,10 @@ export default function HelpPage() {
         setIssue("");
       }, 3000);
       
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      toast(err.message || "Something went wrong. Please try again.", "error");
+      const message = err instanceof Error ? err.message : "Something went wrong. Please try again.";
+      toast(message, "error");
     } finally {
       setIsLoading(false);
     }
@@ -150,7 +160,7 @@ export default function HelpPage() {
                 </div>
                 <div>
                   <h1 className="text-2xl font-bold text-white tracking-tight">Submit Issue</h1>
-                  <p className="text-gray-400 text-sm mt-0.5">Let us know what's wrong.</p>
+                  <p className="text-gray-400 text-sm mt-0.5">Let us know what&apos;s wrong.</p>
                 </div>
               </div>
 
@@ -252,7 +262,7 @@ export default function HelpPage() {
                <div className="flex-1 overflow-y-auto pr-2 space-y-3 scrollbar-none w-full">
                   {tickets.length === 0 ? (
                     <div className="text-center py-10">
-                       <p className="text-gray-500 text-sm font-medium">No previous tickets.<br/>You're all set!</p>
+                       <p className="text-gray-500 text-sm font-medium">No previous tickets.<br/>You&apos;re all set!</p>
                     </div>
                   ) : (
                     tickets.map(ticket => (

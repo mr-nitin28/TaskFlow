@@ -36,27 +36,6 @@ export interface RichNoteContent {
     order?: number;
 }
 
-export interface SheetColumn {
-    key: string;
-    name: string;
-    type?: 'text' | 'number' | 'date' | 'select' | 'boolean';
-    options?: string[]; // for select type
-    width?: number;
-}
-
-export interface Sheet {
-    id: string;
-    uid: string;
-    title: string; // The title of the entire sheet document
-    data: any[];       // Stored as JSONB array of objects
-    columns: SheetColumn[]; // Stored as JSONB array of column objects
-    color: string;
-    status: NoteStatus; // Sharing the NoteStatus type ("active" | "archived" | "draft")
-    isPinned: boolean;
-    isFavorite: boolean;
-    createdAt: Date;
-    updatedAt: Date;
-}
 
 export interface Credential {
     id: string;

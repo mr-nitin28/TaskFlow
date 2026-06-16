@@ -36,13 +36,12 @@ export const NOTE_STATUS_CONFIG = {
 } as const;
 
 // ── Navigation Items ─────────────────────────────────
-import { LayoutDashboard, CheckSquare, FileText, Grid, Settings, Key } from "lucide-react";
+import { LayoutDashboard, CheckSquare, FileText, Settings, Key } from "lucide-react";
 
 export const NAV_ITEMS = [
   { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard", color: "#10B981" },
   { icon: CheckSquare, label: "Tasks", href: "/dashboard/tasks", color: "#10B981" },
   { icon: FileText, label: "Notes", href: "/dashboard/notes", color: "#10B981" },
-  { icon: Grid, label: "Sheets", href: "/dashboard/sheets", color: "#334155" },
   { icon: Key, label: "Credentials", href: "/dashboard/credentials", color: "#10B981" },
   { icon: Settings, label: "Settings", href: "/dashboard/settings", color: "#F59E0B" },
 ] as const;

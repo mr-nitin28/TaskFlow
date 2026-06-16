@@ -27,14 +27,3 @@ export const NoteSchema = z.object({
 
 export type NoteFormValues = z.infer<typeof NoteSchema>;
 
-export const SheetSchema = z.object({
-  title: z
-    .string()
-    .min(1, "Title is required")
-    .max(100, "Title cannot exceed 100 characters"),
-  data: z.array(z.any()).default([]),
-  columns: z.array(z.any()).default([]),
-  color: z.string().regex(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/, "Invalid color format").default("#ffffff"),
-});
-
-export type SheetFormValues = z.infer<typeof SheetSchema>;

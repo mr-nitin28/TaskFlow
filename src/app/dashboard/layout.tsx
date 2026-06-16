@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import Sidebar from "@/components/layout/Sidebar";
 import MobileTopBar from "@/components/layout/MobileTopBar";
 import TopBar from "@/components/layout/TopBar";
 import { useIsMobile } from "@/hooks/useMediaQuery";
 import { LayoutProvider, useLayout } from "@/context/LayoutContext";
+import { DataProvider } from "@/context/DataContext";
 
 /** Inner layout that reads LayoutContext.
  *  IMPORTANT: The DOM structure must stay identical regardless of `isFullscreen`
@@ -15,17 +16,7 @@ import { LayoutProvider, useLayout } from "@/context/LayoutContext";
 function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
     const isMobile = useIsMobile();
     const [drawerOpen, setDrawerOpen] = useState(false);
-    const [sidebarOpen, setSidebarOpen] = useState(true);
-    const { sidebarCollapsed, isFullscreen } = useLayout();
-
-    // Sync sidebar with LayoutContext (child pages can collapse it)
-    const prevCollapsed = useRef(sidebarCollapsed);
-    useEffect(() => {
-        if (prevCollapsed.current !== sidebarCollapsed) {
-            prevCollapsed.current = sidebarCollapsed;
-            setSidebarOpen(!sidebarCollapsed);
-        }
-    }, [sidebarCollapsed, isFullscreen]);
+    const { sidebarCollapsed, setSidebarCollapsed, isFullscreen } = useLayout();
 
     return (
         <div className={`flex h-screen w-full overflow-hidden ${
@@ -36,8 +27,8 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
                 <Sidebar
                     mobileOpen={drawerOpen}
                     onMobileClose={() => setDrawerOpen(false)}
-                    desktopOpen={sidebarOpen}
-                    onToggleDesktop={() => setSidebarOpen(prev => !prev)}
+                    desktopOpen={!sidebarCollapsed}
+                    onToggleDesktop={() => setSidebarCollapsed(!sidebarCollapsed)}
                 />
             </div>
             <div className={`flex flex-1 min-w-0 flex-col ${
@@ -65,8 +56,11 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
     return (
-        <LayoutProvider>
-            <DashboardLayoutInner>{children}</DashboardLayoutInner>
-        </LayoutProvider>
+        <DataProvider>
+            <LayoutProvider>
+                <DashboardLayoutInner>{children}</DashboardLayoutInner>
+            </LayoutProvider>
+        </DataProvider>
     );
 }
+
