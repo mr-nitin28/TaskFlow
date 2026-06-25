@@ -7,7 +7,6 @@ import { useAuth } from "@/context/AuthContext";
 import { useEffect } from "react";
 import { useIsMobile } from "@/hooks/useMediaQuery";
 import SidebarNav from "./SidebarNav";
-import { HelpCircle } from "lucide-react";
 
 interface SidebarProps {
   mobileOpen?: boolean;
@@ -88,18 +87,8 @@ export default function Sidebar({
       {/* ── Navigation ── */}
       <SidebarNav open={open} />
 
-      {/* ── Help & Logout ── */}
+      {/* ── Logout ── */}
       <div className="px-4 pb-6 pt-4 mt-auto border-t border-[#1a1f32] flex flex-col gap-2">
-        <Link
-          href="/help"
-          className={`flex items-center gap-3 w-full rounded-xl cursor-pointer
-            text-gray-400 font-medium text-sm transition-colors hover:text-white
-            ${open ? "py-2.5 justify-start px-2" : "py-2.5 justify-center"}`}
-        >
-          <HelpCircle size={19} />
-          {open && <span>Help</span>}
-        </Link>
-        
         {user ? (
           <button
             onClick={async () => { await logout(); router.push("/dashboard"); }}
