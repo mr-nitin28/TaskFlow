@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpDown } from "lucide-react";
+import CustomSelect from "@/components/ui/CustomSelect";
 
 export type SortOption = "created" | "priority" | "dueDate" | "title";
 
@@ -16,7 +16,7 @@ const SORTS = [
   { value: "priority", label: "Priority" },
   { value: "dueDate", label: "Due Date" },
   { value: "title", label: "Name (A-Z)" },
-] as const;
+];
 
 interface TaskToolbarProps {
   filter: string;
@@ -37,10 +37,10 @@ export default function TaskToolbar({ filter, onFilterChange, sort, onSortChange
               key={f.value}
               onClick={() => onFilterChange(f.value)}
               className={`
-                px-4 py-1.5 rounded-full border text-sm font-medium whitespace-nowrap transition-all duration-200
+                px-4 py-1.5 rounded-full border text-xs font-bold whitespace-nowrap transition-all duration-200 cursor-pointer
                 ${isActive
-                  ? "bg-gray-900 border-gray-900 text-white shadow-sm"
-                  : "bg-white border-gray-200 text-gray-500 hover:text-gray-900 hover:border-gray-300 hover:shadow-sm"
+                  ? "bg-[#5D1C6A] border-[#5D1C6A] text-white shadow-xs"
+                  : "bg-white border-[#EFE4D6] text-[#7A4B85] hover:text-[#2D0A35] hover:border-[#CA5995]"
                 }
               `}
             >
@@ -50,25 +50,12 @@ export default function TaskToolbar({ filter, onFilterChange, sort, onSortChange
         })}
       </div>
 
-      {/* Sort Dropdown */}
-      <div className="relative flex items-center shrink-0">
-        <ArrowUpDown size={14} className="absolute left-3 text-gray-400 pointer-events-none z-[1]" />
-        <select
-          value={sort}
-          onChange={(e) => onSortChange(e.target.value as SortOption)}
-          className="w-full md:w-auto md:min-w-[150px] rounded-full border border-gray-200 bg-white pl-9 pr-8 py-1.5 text-sm font-medium text-gray-700 outline-none cursor-pointer appearance-none transition-all hover:border-gray-300 focus:border-gray-900 focus:ring-1 focus:ring-gray-900 shadow-sm"
-        >
-          {SORTS.map((s) => (
-            <option key={s.value} value={s.value}>{s.label}</option>
-          ))}
-        </select>
-        {/* Custom Chevron for select */}
-        <div className="absolute right-3 pointer-events-none text-gray-400">
-          <svg width="10" height="6" viewBox="0 0 10 6" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M1 1L5 5L9 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-        </div>
-      </div>
+      {/* Custom Sort Select */}
+      <CustomSelect
+        options={SORTS}
+        value={sort}
+        onChange={(val) => onSortChange(val as SortOption)}
+      />
     </div>
   );
 }

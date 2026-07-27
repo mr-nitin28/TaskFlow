@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, X, LogOut } from "lucide-react";
+import { ChevronLeft, ChevronRight, X, LogOut, Sparkles } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useEffect } from "react";
 import { useIsMobile } from "@/hooks/useMediaQuery";
@@ -50,8 +50,8 @@ export default function Sidebar({
       style={{
         width: w,
         minWidth: w,
-        background: "#0b1021",
-        borderRight: isMobile ? "none" : "1px solid #1a1f32",
+        background: "#2D0A35",
+        borderRight: isMobile ? "none" : "1px solid #3D1047",
       }}
     >
       {/* ── Header ── */}
@@ -61,24 +61,29 @@ export default function Sidebar({
         }`}
       >
         {open && (
-          <div className="flex flex-col gap-1">
-            <span className="text-xl font-bold text-white tracking-tight">TaskFlow</span>
-            <span className="text-[10px] font-semibold text-gray-500 tracking-wider uppercase">
-              Premium Workspace
+          <div className="flex flex-col gap-0.5">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-xl bg-gradient-to-tr from-[#5D1C6A] to-[#CA5995] flex items-center justify-center text-white shadow-xs">
+                <Sparkles size={15} />
+              </div>
+              <span className="text-xl font-black text-white tracking-tight">TaskFlow</span>
+            </div>
+            <span className="text-[10px] font-bold text-[#FFB090] tracking-wider uppercase pl-9">
+              Royal Workspace
             </span>
           </div>
         )}
         {isMobile ? (
           <button
             onClick={onMobileClose}
-            className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-primary-700 bg-primary-800 cursor-pointer text-primary-400"
+            className="flex size-7 shrink-0 items-center justify-center rounded-xl border border-purple-800 bg-[#3D1047] cursor-pointer text-purple-200"
           >
             <X size={15} />
           </button>
         ) : (
           <button
             onClick={onToggleDesktop}
-            className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-primary-700 bg-primary-800 cursor-pointer text-primary-400 hover:text-white transition-colors"
+            className="flex size-7 shrink-0 items-center justify-center rounded-xl border border-purple-800 bg-[#3D1047] cursor-pointer text-purple-200 hover:text-white hover:bg-[#5D1C6A] transition-colors"
           >
             {desktopOpen ? <ChevronLeft size={15} /> : <ChevronRight size={15} />}
           </button>
@@ -89,79 +94,38 @@ export default function Sidebar({
       <SidebarNav open={open} />
 
       {/* ── Help & Logout ── */}
-      <div className="px-4 pb-6 pt-4 mt-auto border-t border-[#1a1f32] flex flex-col gap-2">
+      <div className="px-4 pb-6 pt-4 mt-auto border-t border-[#3D1047] flex flex-col gap-2">
         <Link
           href="/help"
           className={`flex items-center gap-3 w-full rounded-xl cursor-pointer
-            text-gray-400 font-medium text-sm transition-colors hover:text-white
-            ${open ? "py-2.5 justify-start px-2" : "py-2.5 justify-center"}`}
+            text-purple-300/70 font-medium text-sm transition-colors hover:text-white hover:bg-[#3D1047]
+            ${open ? "py-2.5 justify-start px-3" : "py-2.5 justify-center"}`}
         >
           <HelpCircle size={19} />
           {open && <span>Help</span>}
         </Link>
-        
-        {user ? (
-          <button
-            onClick={async () => { await logout(); router.push("/dashboard"); }}
-            className={`flex items-center gap-3 w-full rounded-xl bg-transparent border-none cursor-pointer
-              text-gray-400 font-medium text-sm transition-colors hover:text-white
-              ${open ? "py-2.5 justify-start px-2" : "py-2.5 justify-center"}`}
-          >
-            <LogOut size={19} />
-            {open && <span>Logout</span>}
-          </button>
-        ) : (
-          <div className={`mt-1 ${open ? "p-3.5 bg-gradient-to-br from-secondary-500/10 to-secondary-600/10 rounded-xl border border-secondary-500/20" : ""}`}>
-            {open ? (
-              <div className="flex flex-col gap-3">
-                <p className="text-[12px] leading-tight text-center text-secondary-200/80 font-medium">
-                  Sign in to sync your workspace across devices.
-                </p>
-                <Link
-                  href="/login"
-                  className="flex items-center justify-center w-full py-2.5 rounded-lg bg-secondary-500 hover:bg-secondary-600 text-white font-bold text-sm transition-colors shadow-md shadow-secondary-500/20"
-                >
-                  Sign In
-                </Link>
-              </div>
-            ) : (
-              <Link
-                href="/login"
-                className="flex items-center justify-center size-10 mx-auto rounded-xl bg-secondary-500/20 text-secondary-400 hover:bg-secondary-500 hover:text-white transition-all border border-secondary-500/30"
-                title="Sign In"
-              >
-                <LogOut size={18} className="rotate-180" />
-              </Link>
-            )}
-          </div>
-        )}
+        <button
+          onClick={() => logout()}
+          className={`flex items-center gap-3 w-full rounded-xl cursor-pointer
+            text-rose-400 font-medium text-sm transition-colors hover:bg-rose-950/40 hover:text-rose-300
+            ${open ? "py-2.5 justify-start px-3" : "py-2.5 justify-center"}`}
+        >
+          <LogOut size={19} />
+          {open && <span>Logout</span>}
+        </button>
       </div>
     </aside>
   );
 
-  // ── Mobile: overlay drawer ──
   if (isMobile) {
+    if (!mobileOpen) return null;
     return (
-      <>
-        {mobileOpen && (
-          <div
-            onClick={onMobileClose}
-            className="fixed inset-0 bg-black/40 z-[998] transition-opacity duration-250"
-          />
-        )}
-        <div
-          className="fixed top-0 left-0 bottom-0 z-[999] transition-transform duration-300 ease-[cubic-bezier(.4,0,.2,1)]"
-          style={{
-            transform: mobileOpen ? "translateX(0)" : "translateX(-100%)",
-            boxShadow: mobileOpen ? "4px 0 24px rgba(0,0,0,0.12)" : "none",
-          }}
-        >
-          {sidebarContent}
-        </div>
-      </>
+      <div className="fixed inset-0 z-50 flex">
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs" onClick={onMobileClose} />
+        <div className="relative z-10">{sidebarContent}</div>
+      </div>
     );
   }
 
-  // ── Desktop: inline ──
   return sidebarContent;
 }

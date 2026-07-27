@@ -26,19 +26,19 @@ export default function TaskCard({ task, isSelected, onSelect, onCycleStatus, on
       layout
       initial={{ opacity: 0, scale: 0.98 }}
       animate={{ opacity: 1, scale: 1 }}
-      whileHover={{ y: -2, boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01)" }}
+      whileHover={{ y: -2 }}
       onClick={() => onSelect(task)}
       className={`
-        group relative flex flex-col justify-between rounded-xl bg-white border cursor-pointer
+        group relative flex flex-col justify-between rounded-3xl bg-white border cursor-pointer
         p-5 md:p-6 w-full transition-all duration-200 overflow-hidden
-        shadow-sm hover:shadow-md min-h-[160px]
+        shadow-xs hover:shadow-md min-h-[160px]
       `}
       style={{
-        borderTopColor: isSelected ? "#111827" : (pi.color + "40"),
-        borderRightColor: isSelected ? "#111827" : (pi.color + "40"),
-        borderBottomColor: isSelected ? "#111827" : (pi.color + "40"),
-        borderLeftWidth: "4px",
-        borderLeftColor: isSelected ? "#111827" : pi.color,
+        borderTopColor: isSelected ? "#5D1C6A" : "#EFE4D6",
+        borderRightColor: isSelected ? "#5D1C6A" : "#EFE4D6",
+        borderBottomColor: isSelected ? "#5D1C6A" : "#EFE4D6",
+        borderLeftWidth: "5px",
+        borderLeftColor: isSelected ? "#5D1C6A" : pi.color,
       }}
     >
       <div className="flex items-start justify-between gap-4">
@@ -55,77 +55,50 @@ export default function TaskCard({ task, isSelected, onSelect, onCycleStatus, on
 
           <div className="flex-1 min-w-0">
             <h4
-              className={`text-[17px] font-bold truncate leading-tight tracking-tight mb-1.5
-                ${task.status === "done" ? "text-gray-400 line-through" : "text-[#1e293b]"}
+              className={`text-[17px] font-black truncate leading-tight tracking-tight mb-1.5
+                ${task.status === "done" ? "text-purple-300 line-through" : "text-[#2D0A35]"}
               `}
             >
               {task.title}
             </h4>
-            
-            {/* Description */}
+
             {task.description && (
-              <p className="text-[14px] text-gray-500 line-clamp-2 leading-relaxed">
+              <p className="text-xs text-[#7A4B85] font-semibold line-clamp-2 leading-relaxed">
                 {task.description}
               </p>
             )}
           </div>
         </div>
 
-        {/* Right Side: Stacked Priority Badge */}
-        <div className="flex flex-col items-end shrink-0 pl-2">
-          <div 
-            className="flex flex-col items-center justify-center px-3 py-1.5 rounded-full min-w-[70px]"
-            style={{ backgroundColor: pi.color + "15" }}
-          >
-            <span className="text-[9px] font-bold leading-[1.2] tracking-wider uppercase" style={{ color: pi.color }}>
-              {pi.label}
-            </span>
-            <span className="text-[9px] font-bold leading-[1.2] tracking-wider uppercase" style={{ color: pi.color }}>
-              PRIORITY
-            </span>
-          </div>
-        </div>
+        {/* Delete action button */}
+        <button
+          onClick={(e) => { e.stopPropagation(); onDelete(task.id); }}
+          className="text-slate-300 hover:text-rose-600 transition-colors p-1 rounded-lg shrink-0 opacity-0 group-hover:opacity-100 cursor-pointer"
+          title="Delete task"
+        >
+          <Trash2 size={16} />
+        </button>
       </div>
 
-      {/* Bottom Footer: Dates & Avatars */}
-      <div className="flex items-center justify-between mt-6 pt-1">
-        {/* Dates */}
-        <div className={`flex items-center gap-4 text-xs font-semibold ${isOverdue ? "text-red-600" : "text-gray-500"}`}>
-          {(task.dueDate) && (
-            <div className="flex items-center gap-1.5">
-              <Calendar size={14} strokeWidth={2.5} className="text-gray-400" />
-              <span>{format(new Date(`${task.dueDate}T00:00:00`), "MMM dd, yyyy")}</span>
-            </div>
-          )}
-          {(task.dueTime) && (
-            <div className="flex items-center gap-1.5">
-              {/* Using Clock-style SVG since Calendar is already imported but Clock isn't mapped above */}
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-gray-400">
-                <circle cx="12" cy="12" r="10"></circle>
-                <polyline points="12 6 12 12 16 14"></polyline>
-              </svg>
-              <span>{task.dueTime}</span>
-            </div>
-          )}
-          {/* Delete Icon (shows on hover) */}
-          <button
-            className="opacity-100 md:opacity-0 md:group-hover:opacity-100 ml-1 size-7 flex items-center justify-center rounded-md text-gray-400 hover:text-red-600 hover:bg-red-50 transition-all focus:outline-none"
-            onClick={(e) => { e.stopPropagation(); onDelete(task.id); }}
-            title="Delete task"
-            aria-label="Delete task"
-          >
-            <Trash2 size={16} />
-          </button>
-        </div>
+      {/* Footer Info */}
+      <div className="flex flex-wrap items-center justify-between gap-2 mt-4 pt-3.5 border-t border-[#EFE4D6]">
+        {/* Tags & Due Date */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge
+            label={`${pi.label} Priority`}
+            color={pi.color}
+            size="sm"
+          />
 
-        {/* Mock Avatars */}
-        <div className="flex items-center -space-x-1.5">
-          <div className="w-6 h-6 rounded-full border-2 border-white flex items-center justify-center overflow-hidden bg-secondary-100 text-[10px] font-bold text-secondary-600 z-10">
-            JD
-          </div>
-          <div className="w-6 h-6 rounded-full border-2 border-white flex items-center justify-center overflow-hidden bg-primary-100 text-[10px] font-bold text-primary-600 z-0">
-            MR
-          </div>
+          {task.dueDate && (
+            <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+              isOverdue ? "bg-rose-100 text-rose-700 border border-rose-200" : "bg-[#FAF6EE] text-[#5D1C6A]"
+            }`}>
+              {isOverdue ? <AlertTriangle size={12} /> : <Calendar size={12} />}
+              {format(new Date(`${task.dueDate}T00:00:00`), "MMM d")}
+              {task.dueTime ? ` at ${task.dueTime}` : ""}
+            </span>
+          )}
         </div>
       </div>
     </motion.div>

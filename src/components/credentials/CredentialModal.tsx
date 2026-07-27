@@ -13,6 +13,7 @@ import { encryptData, decryptData } from "@/lib/encryption";
 import { NOTE_COLORS } from "@/lib/constants";
 import PasswordStrengthBar from "./PasswordStrengthBar";
 import PasswordGenerator from "./PasswordGenerator";
+import Button from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 
 interface CredentialModalProps {
@@ -33,7 +34,7 @@ export default function CredentialModal({ credential, isNew, onSave, onCreate, o
     const [password, setPassword] = useState("");
     const [url, setUrl] = useState("");
     const [notes, setNotes] = useState("");
-    const [color, setColor] = useState("#10B981");
+    const [color, setColor] = useState("#5D1C6A");
 
     const [showPassword, setShowPassword] = useState(false);
     const [showGenerator, setShowGenerator] = useState(false);
@@ -46,7 +47,7 @@ export default function CredentialModal({ credential, isNew, onSave, onCreate, o
             setUsername(credential.username || "");
             setUrl(credential.url || "");
             setNotes(credential.notes || "");
-            setColor(credential.color || "#10B981");
+            setColor(credential.color || "#5D1C6A");
 
             if (credential.encryptedPassword) {
                 const decrypted = decryptData(credential.encryptedPassword, secretKey);
@@ -63,7 +64,7 @@ export default function CredentialModal({ credential, isNew, onSave, onCreate, o
             setPassword("");
             setUrl("");
             setNotes("");
-            setColor("#10B981");
+            setColor("#5D1C6A");
         }
     }, [credential, isNew, secretKey]);
 
@@ -100,25 +101,9 @@ export default function CredentialModal({ credential, isNew, onSave, onCreate, o
         } finally {
             setIsSaving(false);
         }
-    }, [platform, username, password, url, notes, color, secretKey, isNew, credential, onSave, onCreate, onClose, toast]);
+    }, [platform, username, password, url, notes, color, isNew, credential, secretKey, onCreate, onSave, onClose, toast]);
 
-    const handleCopy = (text: string, label: string) => {
-        if (!text) return;
-        navigator.clipboard.writeText(text);
-        toast(`${label} copied to clipboard`, "info");
-    };
-
-    // Derive favicon
-    const faviconUrl = url
-        ? (() => {
-              try {
-                  const parsed = new URL(url.startsWith("http") ? url : `https://${url}`);
-                  return `https://www.google.com/s2/favicons?domain=${parsed.hostname}&sz=64`;
-              } catch {
-                  return null;
-              }
-          })()
-        : null;
+    if (!credential && !isNew) return null;
 
     return (
         <AnimatePresence>
@@ -126,241 +111,167 @@ export default function CredentialModal({ credential, isNew, onSave, onCreate, o
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="fixed inset-0 z-50 flex items-center justify-center p-4"
+                className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 overflow-y-auto"
                 onClick={onClose}
             >
-                {/* Backdrop */}
-                <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" />
-
-                {/* Modal */}
                 <motion.div
-                    initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                    initial={{ opacity: 0, scale: 0.95, y: 15 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                    transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                    exit={{ opacity: 0, scale: 0.95, y: 15 }}
                     onClick={(e) => e.stopPropagation()}
-                    className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-gray-200/60 overflow-hidden max-h-[100dvh] md:max-h-[90vh] flex flex-col"
+                    className="w-full max-w-lg bg-white border border-[#EFE4D6] rounded-3xl shadow-2xl overflow-hidden my-8"
                 >
-                    {/* Color accent bar */}
-                    <div className="h-1 w-full" style={{ backgroundColor: color }} />
-
                     {/* Header */}
-                    <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+                    <div className="flex items-center justify-between px-6 py-4.5 bg-[#FAF6EE] border-b border-[#EFE4D6]">
                         <div className="flex items-center gap-3">
-                            <div
-                                className="w-10 h-10 rounded-xl flex items-center justify-center shadow-sm border border-gray-100"
-                                style={{ backgroundColor: `${color}15` }}
-                            >
-                                {faviconUrl ? (
-                                    <img
-                                        src={faviconUrl}
-                                        alt=""
-                                        className="w-5 h-5 rounded-sm"
-                                        onError={(e) => {
-                                            (e.target as HTMLImageElement).style.display = "none";
-                                        }}
-                                    />
-                                ) : (
-                                    <ShieldCheck className="w-5 h-5" style={{ color }} />
-                                )}
+                            <div className="p-2 rounded-xl bg-[#F9F0FB] text-[#5D1C6A]">
+                                <KeyRound size={20} />
                             </div>
                             <div>
-                                <h2 className="text-lg font-bold text-primary-800">
-                                    {isNew ? "Add Credential" : "Edit Credential"}
-                                </h2>
-                                <p className="text-[11px] text-secondary-500 font-medium tracking-wide flex items-center gap-1">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-secondary-500 animate-pulse" />
-                                    END-TO-END ENCRYPTED
+                                <h3 className="text-base font-black text-[#2D0A35]">
+                                    {isNew ? "Add New Credential" : `Edit ${platform}`}
+                                </h3>
+                                <p className="text-[11px] font-semibold text-[#7A4B85]">
+                                    End-to-end client encrypted vault storage
                                 </p>
                             </div>
                         </div>
                         <button
                             onClick={onClose}
-                            className="p-2 rounded-xl text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+                            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                         >
-                            <X className="w-5 h-5" />
+                            <X size={18} />
                         </button>
                     </div>
 
-                    {/* Body */}
-                    <div className="flex-1 overflow-y-auto p-6 space-y-5">
-                        {/* Platform Name */}
-                        <div className="space-y-1.5">
-                            <label className="text-xs font-semibold text-primary-500 uppercase tracking-wider flex items-center gap-1.5">
-                                <Globe className="w-3.5 h-3.5" /> Platform Name
+                    {/* Form Body */}
+                    <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+                        {/* Platform / Service Title */}
+                        <div>
+                            <label className="block text-xs font-bold text-[#2D0A35] mb-1">
+                                Platform / Service Name *
                             </label>
                             <input
                                 type="text"
                                 value={platform}
                                 onChange={(e) => setPlatform(e.target.value)}
-                                placeholder="e.g. Google, GitHub, AWS"
-                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-primary-800 placeholder-gray-400 outline-none focus:border-secondary-400 focus:ring-2 focus:ring-secondary-400/20 transition-all text-sm font-medium"
-                                autoFocus
+                                placeholder="e.g. GitHub, AWS, Google, Stripe"
+                                className="w-full px-3.5 py-2.5 rounded-2xl bg-[#FAF6EE] border border-[#EFE4D6] text-[#2D0A35] text-xs font-bold focus:outline-none focus:border-[#5D1C6A] focus:bg-white focus:ring-2 focus:ring-[#5D1C6A]/10 transition-all"
+                                required
                             />
                         </div>
 
-                        {/* Login URL */}
-                        <div className="space-y-1.5">
-                            <label className="text-xs font-semibold text-primary-500 uppercase tracking-wider flex items-center gap-1.5">
-                                <LinkIcon className="w-3.5 h-3.5" /> Login URL
-                            </label>
-                            <div className="flex items-center gap-2">
-                                <input
-                                    type="url"
-                                    value={url}
-                                    onChange={(e) => setUrl(e.target.value)}
-                                    placeholder="https://accounts.google.com"
-                                    className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-primary-800 placeholder-gray-400 outline-none focus:border-secondary-400 focus:ring-2 focus:ring-secondary-400/20 transition-all text-sm font-mono"
-                                />
-                                {url && (
-                                    <a
-                                        href={url.startsWith("http") ? url : `https://${url}`}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="p-3 rounded-xl bg-blue-50 text-blue-500 border border-blue-100 hover:bg-blue-100 transition-colors shrink-0"
-                                    >
-                                        <ExternalLink className="w-4 h-4" />
-                                    </a>
-                                )}
-                            </div>
-                        </div>
-
                         {/* Username / Email */}
-                        <div className="space-y-1.5">
-                            <label className="text-xs font-semibold text-primary-500 uppercase tracking-wider flex items-center gap-1.5">
-                                <User className="w-3.5 h-3.5" /> Username / Email
+                        <div>
+                            <label className="block text-xs font-bold text-[#2D0A35] mb-1">
+                                Username or Email
                             </label>
-                            <div className="flex items-center gap-2">
-                                <input
-                                    type="text"
-                                    value={username}
-                                    onChange={(e) => setUsername(e.target.value)}
-                                    placeholder="user@example.com"
-                                    className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-primary-800 placeholder-gray-400 outline-none focus:border-secondary-400 focus:ring-2 focus:ring-secondary-400/20 transition-all text-sm"
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => handleCopy(username, "Username")}
-                                    className="p-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-400 hover:text-primary-700 hover:bg-gray-100 transition-colors shrink-0"
-                                >
-                                    <Copy className="w-4 h-4" />
-                                </button>
-                            </div>
+                            <input
+                                type="text"
+                                value={username}
+                                onChange={(e) => setUsername(e.target.value)}
+                                placeholder="e.g. admin@company.com"
+                                className="w-full px-3.5 py-2.5 rounded-2xl bg-[#FAF6EE] border border-[#EFE4D6] text-[#2D0A35] text-xs font-bold focus:outline-none focus:border-[#5D1C6A] focus:bg-white focus:ring-2 focus:ring-[#5D1C6A]/10 transition-all"
+                            />
                         </div>
 
                         {/* Password */}
-                        <div className="space-y-1.5">
-                            <label className="text-xs font-semibold text-primary-500 uppercase tracking-wider flex items-center gap-1.5">
-                                <KeyRound className="w-3.5 h-3.5" /> Password
-                            </label>
-                            <div className="flex items-center gap-2">
-                                <div className="relative flex-1">
-                                    <input
-                                        type={showPassword ? "text" : "password"}
-                                        value={password}
-                                        onChange={(e) => setPassword(e.target.value)}
-                                        placeholder="••••••••••••"
-                                        className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-4 pr-11 py-3 text-primary-800 placeholder-gray-400 outline-none focus:border-secondary-400 focus:ring-2 focus:ring-secondary-400/20 transition-all text-sm font-mono"
-                                    />
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowPassword(!showPassword)}
-                                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-primary-700 transition-colors"
-                                    >
-                                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                                    </button>
-                                </div>
+                        <div>
+                            <div className="flex items-center justify-between mb-1">
+                                <label className="block text-xs font-bold text-[#2D0A35]">
+                                    Password / Secret Key
+                                </label>
                                 <button
                                     type="button"
-                                    onClick={() => handleCopy(password, "Password")}
-                                    className="p-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-400 hover:text-primary-700 hover:bg-gray-100 transition-colors shrink-0"
+                                    onClick={() => setShowGenerator(!showGenerator)}
+                                    className="text-xs font-extrabold text-[#CA5995] hover:text-[#B23B7C] flex items-center gap-1 transition-colors cursor-pointer"
                                 >
-                                    <Copy className="w-4 h-4" />
+                                    <Sparkles size={13} />
+                                    {showGenerator ? "Hide Generator" : "Generate Password"}
+                                </button>
+                            </div>
+                            <div className="relative">
+                                <input
+                                    type={showPassword ? "text" : "password"}
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    placeholder="Enter or generate password"
+                                    className="w-full px-3.5 pr-10 py-2.5 rounded-2xl bg-[#FAF6EE] border border-[#EFE4D6] text-[#2D0A35] text-xs font-bold focus:outline-none focus:border-[#5D1C6A] focus:bg-white focus:ring-2 focus:ring-[#5D1C6A]/10 transition-all"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                                >
+                                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                                 </button>
                             </div>
 
-                            {/* Strength Bar */}
-                            <PasswordStrengthBar password={password} />
+                            {/* Password Strength Indicator */}
+                            <div className="mt-2">
+                                <PasswordStrengthBar password={password} />
+                            </div>
 
-                            {/* Generator Toggle */}
-                            <button
-                                type="button"
-                                onClick={() => setShowGenerator(!showGenerator)}
-                                className="flex items-center gap-1.5 text-xs font-medium text-secondary-600 hover:text-secondary-700 transition-colors mt-1"
-                            >
-                                <Sparkles className="w-3.5 h-3.5" />
-                                {showGenerator ? "Hide Generator" : "Generate Strong Password"}
-                            </button>
-
+                            {/* Password Generator Component */}
                             <AnimatePresence>
                                 {showGenerator && (
                                     <PasswordGenerator
                                         onAccept={(pw) => {
                                             setPassword(pw);
                                             setShowGenerator(false);
-                                            toast("Password applied", "success");
+                                            toast("Password generated & applied", "success");
                                         }}
                                     />
                                 )}
                             </AnimatePresence>
                         </div>
 
-                        {/* Notes (optional) */}
-                        <div className="space-y-1.5">
-                            <label className="text-xs font-semibold text-primary-500 uppercase tracking-wider flex items-center gap-1.5">
-                                <FileText className="w-3.5 h-3.5" /> Notes <span className="text-gray-300 font-normal normal-case">(optional)</span>
+                        {/* Website URL */}
+                        <div>
+                            <label className="block text-xs font-bold text-[#2D0A35] mb-1">
+                                Service URL (Optional)
                             </label>
-                            <textarea
-                                value={notes}
-                                onChange={(e) => setNotes(e.target.value)}
-                                placeholder="Recovery email, security questions, etc."
-                                rows={2}
-                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-primary-800 placeholder-gray-400 outline-none focus:border-secondary-400 focus:ring-2 focus:ring-secondary-400/20 transition-all text-sm resize-none"
+                            <input
+                                type="url"
+                                value={url}
+                                onChange={(e) => setUrl(e.target.value)}
+                                placeholder="https://github.com"
+                                className="w-full px-3.5 py-2.5 rounded-2xl bg-[#FAF6EE] border border-[#EFE4D6] text-[#2D0A35] text-xs font-bold focus:outline-none focus:border-[#5D1C6A] focus:bg-white focus:ring-2 focus:ring-[#5D1C6A]/10 transition-all"
                             />
                         </div>
 
-                        {/* Color Selector */}
-                        <div className="pt-3 border-t border-gray-100">
-                            <label className="text-xs font-semibold text-primary-500 uppercase tracking-wider mb-3 block">
-                                Identifier Color
+                        {/* Notes */}
+                        <div>
+                            <label className="block text-xs font-bold text-[#2D0A35] mb-1">
+                                Additional Vault Notes
                             </label>
-                            <div className="flex gap-2.5 flex-wrap">
-                                {NOTE_COLORS.map((c) => (
-                                    <button
-                                        key={c.value}
-                                        type="button"
-                                        onClick={() => setColor(c.accent)}
-                                        className={`w-7 h-7 rounded-full transition-all border-2 ${
-                                            color === c.accent
-                                                ? "border-primary-800 scale-110 shadow-md"
-                                                : "border-transparent hover:scale-105"
-                                        }`}
-                                        style={{ backgroundColor: c.accent }}
-                                        title={c.label}
-                                    />
-                                ))}
-                            </div>
+                            <textarea
+                                rows={2}
+                                value={notes}
+                                onChange={(e) => setNotes(e.target.value)}
+                                placeholder="Recovery codes, 2FA notes, or security pins..."
+                                className="w-full px-3.5 py-2.5 rounded-2xl bg-[#FAF6EE] border border-[#EFE4D6] text-[#2D0A35] text-xs font-medium focus:outline-none focus:border-[#5D1C6A] focus:bg-white focus:ring-2 focus:ring-[#5D1C6A]/10 transition-all resize-none"
+                            />
                         </div>
                     </div>
 
                     {/* Footer Actions */}
-                    <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-gray-100 bg-gray-50/50">
+                    <div className="flex items-center justify-end gap-3 px-6 py-4 bg-[#FAF6EE] border-t border-[#EFE4D6]">
                         <button
                             type="button"
                             onClick={onClose}
-                            className="px-5 py-2.5 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-100 transition-colors"
+                            className="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
                         >
                             Cancel
                         </button>
-                        <button
-                            type="button"
+                        <Button
                             onClick={handleSave}
                             disabled={isSaving}
-                            className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-secondary-600 hover:bg-secondary-700 disabled:opacity-50 transition-colors shadow-sm shadow-secondary-600/20"
+                            className="shadow-md shadow-[#5D1C6A]/20"
                         >
-                            <Save className="w-4 h-4" />
+                            <Save size={15} />
                             {isSaving ? "Saving..." : isNew ? "Save Credential" : "Update"}
-                        </button>
+                        </Button>
                     </div>
                 </motion.div>
             </motion.div>

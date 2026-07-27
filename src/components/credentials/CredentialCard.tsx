@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { ExternalLink, Trash2, Copy, Check, Pencil, Globe } from "lucide-react";
+import { ExternalLink, Trash2, Copy, Check, Pencil, Globe, KeyRound } from "lucide-react";
 import { Credential } from "@/types";
 import { formatDistanceToNow } from "date-fns";
 
@@ -57,110 +57,90 @@ export default function CredentialCard({ credential, onEdit, onDelete, onCopyPas
             exit={{ opacity: 0, scale: 0.95 }}
             whileHover={{ y: -3 }}
             onClick={onEdit}
-            className="group relative bg-white rounded-2xl border border-gray-200/80 shadow-sm hover:shadow-lg hover:border-gray-300 cursor-pointer transition-all duration-300 overflow-hidden"
+            className="group relative bg-white rounded-3xl border border-[#EFE4D6] shadow-xs hover:shadow-md hover:border-[#CA5995] cursor-pointer transition-all duration-300 overflow-hidden p-5"
         >
-            {/* Color accent top bar */}
-            <div
-                className="h-1 w-full"
-                style={{ backgroundColor: credential.color || "#10B981" }}
-            />
-
-            <div className="p-5">
-                {/* Header: Favicon + Platform */}
-                <div className="flex items-start justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                        <div
-                            className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 shadow-sm border border-gray-100"
-                            style={{ backgroundColor: `${credential.color || "#10B981"}10` }}
-                        >
-                            {faviconUrl ? (
-                                <img
-                                    src={faviconUrl}
-                                    alt=""
-                                    className="w-6 h-6 rounded-sm"
-                                    onError={(e) => {
-                                        (e.target as HTMLImageElement).style.display = "none";
-                                        (e.target as HTMLImageElement).nextElementSibling?.classList.remove("hidden");
-                                    }}
-                                />
-                            ) : null}
-                            <Globe
-                                className={`w-5 h-5 ${faviconUrl ? "hidden" : ""}`}
-                                style={{ color: credential.color || "#10B981" }}
+            {/* Top row: Favicon/Icon + Title */}
+            <div className="flex items-start justify-between gap-3 mb-3">
+                <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-2xl bg-[#F9F0FB] border border-purple-200 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
+                        {faviconUrl ? (
+                            <img
+                                src={faviconUrl}
+                                alt={credential.platform}
+                                className="w-5 h-5 object-contain"
+                                onError={(e) => {
+                                    (e.target as HTMLElement).style.display = "none";
+                                }}
                             />
-                        </div>
-                        <div className="min-w-0">
-                            <h3 className="font-semibold text-primary-800 text-[15px] truncate">
-                                {credential.platform || "Untitled"}
-                            </h3>
-                            <p className="text-xs text-primary-400 truncate mt-0.5">
-                                {credential.username || "No username"}
-                            </p>
-                        </div>
-                    </div>
-
-                    {/* Hover Actions */}
-                    <div className="flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
-                        <button
-                            onClick={(e) => { e.stopPropagation(); onEdit(); }}
-                            className="p-1.5 rounded-lg text-gray-400 hover:text-primary-700 hover:bg-gray-100 transition-colors"
-                            title="Edit"
-                        >
-                            <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        {credential.url && (
-                            <button
-                                onClick={handleOpenUrl}
-                                className="p-1.5 rounded-lg text-gray-400 hover:text-blue-500 hover:bg-blue-50 transition-colors"
-                                title="Open URL"
-                            >
-                                <ExternalLink className="w-3.5 h-3.5" />
-                            </button>
+                        ) : (
+                            <KeyRound size={18} className="text-[#5D1C6A]" />
                         )}
-                        <button
-                            onClick={handleDelete}
-                            className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
-                            title="Delete"
-                        >
-                            <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                    </div>
+                    <div>
+                        <h4 className="font-extrabold text-[#2D0A35] text-base group-hover:text-[#5D1C6A] transition-colors leading-snug">
+                            {credential.platform}
+                        </h4>
+                        <span className="inline-block mt-0.5 text-[10px] font-bold text-[#5D1C6A] bg-[#FFF1D3] px-2.5 py-0.5 rounded-full border border-[#FFE4A8]">
+                            Vault Key
+                        </span>
                     </div>
                 </div>
 
-                {/* Password Row */}
-                <div className="flex items-center gap-2 bg-gray-50 rounded-xl px-3.5 py-2.5 border border-gray-100">
-                    <div className="flex-1 flex items-center gap-2 min-w-0">
-                        <span className="text-[10px] uppercase font-bold tracking-widest text-secondary-600/70">
-                            Pass
-                        </span>
-                        <span className="text-primary-400 tracking-[3px] font-mono text-xs">
-                            ••••••••
-                        </span>
-                    </div>
+                {/* Quick actions */}
+                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    {credential.url && (
+                        <button
+                            onClick={handleOpenUrl}
+                            className="p-1.5 rounded-xl text-slate-400 hover:text-[#5D1C6A] hover:bg-[#F9F0FB] transition-colors cursor-pointer"
+                            title="Visit Website"
+                        >
+                            <ExternalLink size={14} />
+                        </button>
+                    )}
                     <button
-                        onClick={handleCopyPassword}
-                        className="p-1.5 rounded-md text-gray-400 hover:text-secondary-600 hover:bg-secondary-50 transition-all"
-                        title="Copy Password"
+                        onClick={onEdit}
+                        className="p-1.5 rounded-xl text-slate-400 hover:text-[#5D1C6A] hover:bg-[#F9F0FB] transition-colors cursor-pointer"
+                        title="Edit Credential"
                     >
-                        {copied ? (
-                            <Check className="w-3.5 h-3.5 text-secondary-500" />
-                        ) : (
-                            <Copy className="w-3.5 h-3.5" />
-                        )}
+                        <Pencil size={14} />
+                    </button>
+                    <button
+                        onClick={handleDelete}
+                        className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                        title="Delete Credential"
+                    >
+                        <Trash2 size={14} />
                     </button>
                 </div>
+            </div>
 
-                {/* Footer: URL + time */}
-                <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
-                    {credential.url ? (
-                        <span className="text-[11px] text-primary-400 truncate min-w-0 flex-1 font-mono">
-                            {credential.url.replace(/https?:\/\//, "").replace(/\/$/, "")}
-                        </span>
+            {/* Username / Login */}
+            <div className="space-y-1.5 my-3 bg-[#FAF6EE] p-3 rounded-2xl border border-[#EFE4D6]">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#7A4B85]">Username / Email</div>
+                <div className="text-xs font-black text-[#2D0A35] truncate">{credential.username || "—"}</div>
+            </div>
+
+            {/* Bottom Row: Copy Password Action */}
+            <div className="flex items-center justify-between pt-2">
+                <span className="text-[10px] font-semibold text-[#7A4B85]">{timeAgo}</span>
+                <button
+                    onClick={handleCopyPassword}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                        copied
+                            ? "bg-emerald-500 text-white"
+                            : "bg-[#5D1C6A] text-white hover:bg-[#461451] shadow-xs"
+                    }`}
+                >
+                    {copied ? (
+                        <>
+                            <Check size={13} /> Copied!
+                        </>
                     ) : (
-                        <span className="text-[11px] text-gray-300 italic">No URL</span>
+                        <>
+                            <Copy size={13} /> Copy Password
+                        </>
                     )}
-                    <span className="text-[10px] text-gray-300 shrink-0 ml-2">{timeAgo}</span>
-                </div>
+                </button>
             </div>
         </motion.div>
     );

@@ -4,8 +4,8 @@ import Link from "next/link";
 import { FileText, ArrowRight, Plus } from "lucide-react";
 import { motion } from "framer-motion";
 import { format } from "date-fns";
+import { parseContent } from "@/lib/noteHelpers";
 import { Note } from "@/types";
-import { parseNotePreview } from "@/lib/constants";
 
 interface RecentNotesProps {
   notes: Note[];
@@ -48,21 +48,21 @@ export default function RecentNotes({ notes }: RecentNotesProps) {
         ) : (
           <motion.div className="flex flex-col gap-3" variants={containerVariants} initial="hidden" animate="show">
             {notes.map((note) => {
-              const preview = parseNotePreview(note.content);
+              const preview = parseContent(note.content).text;
               return (
                 <motion.div key={note.id} variants={listItemVariants}>
                   <Link
                     href="/dashboard/notes"
-                    className="block rounded-[12px] bg-white border border-gray-100 px-4 py-3 shadow-[0px_2px_8px_rgba(0,0,0,0.02)] transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 group"
+                    className="block rounded-2xl bg-white border border-[#EFE4D6] px-4 py-3 shadow-2xs transition-all duration-200 hover:shadow-xs hover:border-[#CA5995] group"
                   >
                     <div className="flex justify-between items-start gap-2">
-                      <div className="text-sm font-semibold text-gray-900 truncate">{note.title}</div>
-                      <ArrowRight size={14} className="text-gray-400 shrink-0 mt-0.5 transition-transform group-hover:translate-x-0.5" />
+                      <div className="text-sm font-extrabold text-[#2D0A35] truncate">{note.title}</div>
+                      <ArrowRight size={14} className="text-slate-400 shrink-0 mt-0.5 transition-transform group-hover:translate-x-0.5" />
                     </div>
                     {preview && (
-                      <div className="text-xs text-gray-500 mt-1 line-clamp-2 leading-relaxed">{preview}</div>
+                      <div className="text-xs text-[#7A4B85] mt-1 line-clamp-2 leading-relaxed font-medium">{preview}</div>
                     )}
-                    <div className="text-[11px] font-medium text-gray-400 mt-2.5">
+                    <div className="text-[11px] font-bold text-[#5D1C6A] mt-2.5">
                       {note.updatedAt ? format(new Date(note.updatedAt), "MMM d, h:mm a") : ""}
                     </div>
                   </Link>

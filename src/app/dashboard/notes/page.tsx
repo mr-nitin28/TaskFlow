@@ -279,7 +279,7 @@ export default function NotesPage() {
           variant="primary"
           icon={<Plus size={16} />}
           onClick={() => setShowNew(!showNew)}
-          className="px-5 py-2.5 bg-gradient-to-r from-secondary-500 to-secondary-600 hover:from-secondary-600 hover:to-secondary-700 text-white shadow-sm font-semibold rounded-xl"
+          className="shadow-md shadow-[#5D1C6A]/20"
         >
           New Note
         </Button>

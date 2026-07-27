@@ -1,19 +1,18 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import { Bell, AlertTriangle, Clock, CheckCircle2 } from "lucide-react";
 import { useDeadlineAlerts } from "@/hooks/useDeadlineAlerts";
-import { Bell, AlertTriangle, Clock, CheckCheck, X } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
 
 export default function NotificationCenter() {
-  const { alerts, unreadCount, markAllAsRead, dismissAlert } = useDeadlineAlerts();
   const [isOpen, setIsOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { alerts, unreadCount, markAllAsRead, dismissAlert } = useDeadlineAlerts();
 
-  // Close menu when clicking outside
+  // Close when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setIsOpen(false);
       }
     };
@@ -22,102 +21,90 @@ export default function NotificationCenter() {
   }, []);
 
   return (
-    <div className="relative" ref={menuRef}>
+    <div className="relative" ref={containerRef}>
       {/* Bell Trigger Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="relative flex items-center justify-center size-10 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all border border-slate-200/60 focus:outline-none cursor-pointer"
-        aria-label="Notification Alerts"
+        className={`relative p-2 rounded-2xl text-[#5D1C6A] hover:bg-[#FFF1D3]/60 transition-colors cursor-pointer ${
+          isOpen ? "bg-[#FFF1D3] text-[#5D1C6A]" : ""
+        }`}
+        title="Workspace Deadline Alerts"
       >
-        <Bell size={18} />
+        <Bell size={19} />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 size-5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold flex items-center justify-center shadow-md ring-2 ring-white animate-pulse">
-            {unreadCount > 9 ? "9+" : unreadCount}
+          <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#CA5995] text-white font-extrabold text-[10px] flex items-center justify-center animate-pulse shadow-2xs">
+            {unreadCount}
           </span>
         )}
       </button>
 
-      {/* Dropdown Menu */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 8, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.96 }}
-            transition={{ duration: 0.15 }}
-            className="absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 overflow-hidden"
-          >
-            {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-100 bg-slate-50/50">
-              <div className="flex items-center gap-2">
-                <Bell size={16} className="text-emerald-600" />
-                <h4 className="text-sm font-bold text-slate-900">Deadline Alerts</h4>
-                {unreadCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                    {unreadCount} new
-                  </span>
-                )}
+      {/* Notifications Popover Dropdown */}
+      {isOpen && (
+        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-[#EFE4D6] rounded-3xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+          {/* Header */}
+          <div className="flex items-center justify-between px-5 py-4 bg-[#FAF6EE] border-b border-[#EFE4D6]">
+            <div className="flex items-center gap-2">
+              <div className="p-1.5 rounded-xl bg-[#F9F0FB] text-[#5D1C6A]">
+                <Bell size={15} />
               </div>
-
-              {alerts.length > 0 && (
-                <button
-                  onClick={markAllAsRead}
-                  className="text-xs text-emerald-600 hover:text-emerald-700 font-semibold flex items-center gap-1 cursor-pointer"
-                >
-                  <CheckCheck size={13} /> Mark all read
-                </button>
-              )}
+              <h3 className="text-xs font-extrabold text-[#2D0A35] uppercase tracking-wider">
+                Deadline & Overdue Alerts ({alerts.length})
+              </h3>
             </div>
+            {alerts.length > 0 && (
+              <button
+                onClick={markAllAsRead}
+                className="text-[11px] font-bold text-[#CA5995] hover:text-[#B23B7C] transition-colors cursor-pointer"
+              >
+                Mark all read
+              </button>
+            )}
+          </div>
 
-            {/* Alert List */}
-            <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
-              {alerts.length === 0 ? (
-                <div className="p-8 text-center text-xs text-slate-400">
-                  <Bell size={26} className="mx-auto mb-2 opacity-30 text-emerald-600" />
-                  No active deadline alerts. All tasks are on schedule!
-                </div>
-              ) : (
-                alerts.map((alert) => (
+          {/* Alert List */}
+          <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 p-2">
+            {alerts.length === 0 ? (
+              <div className="py-8 text-center text-xs font-medium text-slate-400 flex flex-col items-center justify-center gap-2">
+                <CheckCircle2 size={24} className="text-emerald-500" />
+                <span>No urgent deadline alerts. You're all caught up!</span>
+              </div>
+            ) : (
+              alerts.map((alert) => (
+                <div
+                  key={alert.id}
+                  onClick={() => dismissAlert(alert.id)}
+                  className={`p-3 rounded-2xl transition-colors cursor-pointer flex items-start gap-3 my-1 ${
+                    alert.read ? "bg-white opacity-70" : "bg-[#FFF1D3]/30 border border-[#FFE4A8]"
+                  }`}
+                >
                   <div
-                    key={alert.id}
-                    className={`p-3.5 flex items-start justify-between gap-3 transition-colors ${
-                      alert.type === "overdue" ? "bg-rose-50/50 hover:bg-rose-50" : "bg-emerald-50/30 hover:bg-emerald-50/60"
+                    className={`p-2 rounded-xl shrink-0 ${
+                      alert.type === "overdue"
+                        ? "bg-rose-100 text-rose-700"
+                        : "bg-amber-100 text-amber-800"
                     }`}
                   >
-                    <div className="flex items-start gap-2.5">
-                      {alert.type === "overdue" ? (
-                        <AlertTriangle size={16} className="text-rose-500 shrink-0 mt-0.5" />
-                      ) : (
-                        <Clock size={16} className="text-emerald-600 shrink-0 mt-0.5" />
-                      )}
-                      <div>
-                        <div className="text-xs font-bold text-slate-900">
-                          {alert.taskTitle}
-                        </div>
-                        <div className="text-[11px] text-slate-500 mt-0.5">
-                          {alert.type === "overdue" ? (
-                            <span className="text-rose-600 font-bold">Overdue</span>
-                          ) : (
-                            <span className="text-emerald-700 font-bold">Due Soon</span>
-                          )}{" "}
-                          · {alert.dueDate} {alert.dueTime ? `at ${alert.dueTime}` : ""}
-                        </div>
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={() => dismissAlert(alert.id)}
-                      className="text-slate-400 hover:text-slate-600 p-1 rounded-md transition-colors cursor-pointer"
-                    >
-                      <X size={13} />
-                    </button>
+                    {alert.type === "overdue" ? <AlertTriangle size={15} /> : <Clock size={15} />}
                   </div>
-                ))
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-extrabold text-xs text-[#2D0A35] truncate">
+                        {alert.taskTitle}
+                      </span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 capitalize">
+                        {alert.type === "overdue" ? "Overdue" : "Due Soon"}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 font-medium mt-0.5 line-clamp-2">
+                      Due on {alert.dueDate} {alert.dueTime ? `at ${alert.dueTime}` : ""}
+                    </p>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

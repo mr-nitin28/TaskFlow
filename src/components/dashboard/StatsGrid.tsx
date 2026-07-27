@@ -15,25 +15,29 @@ const CARDS = [
     key: "tasks",
     label: "Total Tasks",
     icon: Layers,
-    color: "#0f172a", // Dark gray
+    color: "#5D1C6A",
+    bg: "bg-[#F9F0FB]",
   },
   {
     key: "progress",
     label: "In Progress",
     icon: MoreHorizontal,
-    color: "#f59e0b", // Yellow/orange
+    color: "#CA5995",
+    bg: "bg-[#FDF2F8]",
   },
   {
     key: "done",
     label: "Completed",
     icon: CheckCircle2,
-    color: "#10b981", // Green
+    color: "#FFB090",
+    bg: "bg-[#FFF6F0]",
   },
   {
     key: "notes",
-    label: "Notes",
+    label: "Saved Notes",
     icon: FileText,
-    color: "#0f172a", // Dark gray
+    color: "#5D1C6A",
+    bg: "bg-[#FFF1D3]/60",
   },
 ] as const;
 
@@ -64,29 +68,21 @@ export default function StatsGrid({ totalTasks, inProgress, completed, totalNote
     >
       {CARDS.map((card, i) => {
         const Icon = card.icon;
-        const isColoredBg = card.key === "progress" || card.key === "done";
         return (
           <motion.div
             key={card.key}
             variants={cardVariants}
-            className="flex flex-col bg-white rounded-[20px] p-6 shadow-[0px_2px_12px_rgba(0,0,0,0.03)] border justify-between border-gray-100 min-h-[140px]"
+            className="bg-white rounded-3xl border border-[#EFE4D6] p-6 shadow-xs hover:shadow-md transition-shadow"
           >
-            <div className="flex justify-between items-start w-full">
-              <span className="text-sm font-semibold text-gray-500">
+            <div className="flex items-center justify-between mb-4">
+              <span className="text-xs font-extrabold text-[#7A4B85] uppercase tracking-wider">
                 {card.label}
               </span>
-              <div
-                className="flex items-center justify-center size-7 rounded-sm"
-                style={{ 
-                  backgroundColor: isColoredBg ? `${card.color}15` : "transparent",
-                  color: card.color 
-                }}
-              >
-                <Icon size={isColoredBg ? 16 : 18} strokeWidth={isColoredBg ? 3 : 2} />
+              <div className={`p-2.5 rounded-2xl ${card.bg}`} style={{ color: card.color }}>
+                <Icon size={18} />
               </div>
             </div>
-            
-            <div className="text-[40px] font-bold text-gray-900 leading-none tracking-tight">
+            <div className="text-3xl font-black text-[#2D0A35] tracking-tight">
               {values[i]}
             </div>
           </motion.div>

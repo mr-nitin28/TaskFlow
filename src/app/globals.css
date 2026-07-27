@@ -4,81 +4,68 @@
 @custom-variant dark (&:is(.dark *));
 
 /* ══════════════════════════════════════════════════════
-   Design Tokens — TaskFlow (Unified 4-Color System)
-   Primary:   #1E293B  (dark slate)
-   Secondary: #10B981  (emerald)  ← main CTA / action
-   Tertiary:  #F59E0B  (amber)    ← highlights / favorites
-   Neutral:   #F8FAFC  (off-white)
-   Danger:    #EF4444  (red)
+   Design Tokens — Royal Midnight Plum & Warm Cream
+   Primary:   #5D1C6A  (Deep Royal Midnight Plum)
+   Secondary: #CA5995  (Rose Orchid / Berry)
+   Tertiary:  #FFB090  (Peach Apricot / Coral)
+   Sand Cream:#FFF1D3  (Warm Cream Canvas)
+   Neutral:   #FAF6EE  (Soft Canvas Surface)
    ══════════════════════════════════════════════════════ */
 
 @theme inline {
   /* ── Brand Colors ────────────────────────────── */
-  --color-brand-primary: #1E293B;
-  --color-brand-secondary: #10B981;
-  --color-brand-tertiary: #F59E0B;
-  --color-brand-accent: #10B981;
-  --color-brand-danger: #EF4444;
+  --color-brand-primary: #5D1C6A;
+  --color-brand-secondary: #CA5995;
+  --color-brand-tertiary: #FFB090;
+  --color-brand-accent: #CA5995;
+  --color-brand-sand: #FFF1D3;
+  --color-brand-danger: #E11D48;
 
-  /* ── Primary scale (slate) ───────────────────── */
-  --color-primary-50: #F8FAFC;
-  --color-primary-100: #F1F5F9;
-  --color-primary-200: #E2E8F0;
-  --color-primary-300: #CBD5E1;
-  --color-primary-400: #94A3B8;
-  --color-primary-500: #64748B;
-  --color-primary-600: #475569;
-  --color-primary-700: #334155;
-  --color-primary-800: #1E293B;
-  --color-primary-900: #0F172A;
+  /* ── Primary Scale (Midnight Plum) ───────────── */
+  --color-plum-50: #F9F0FB;
+  --color-plum-100: #F3DCF7;
+  --color-plum-200: #E6B5EE;
+  --color-plum-300: #D386E2;
+  --color-plum-400: #B752CE;
+  --color-plum-500: #932FB0;
+  --color-plum-600: #762291;
+  --color-plum-700: #5D1C6A;
+  --color-plum-800: #461451;
+  --color-plum-900: #2D0A35;
 
-  /* ── Secondary scale (emerald) ───────────────── */
-  --color-secondary-50: #ECFDF5;
-  --color-secondary-100: #D1FAE5;
-  --color-secondary-200: #A7F3D0;
-  --color-secondary-300: #6EE7B7;
-  --color-secondary-400: #34D399;
-  --color-secondary-500: #10B981;
-  --color-secondary-600: #059669;
-  --color-secondary-700: #047857;
+  /* ── Secondary Scale (Rose Orchid / Berry) ────── */
+  --color-rose-50: #FDF2F8;
+  --color-rose-100: #FCE7F3;
+  --color-rose-200: #FBCFE8;
+  --color-rose-300: #F472B6;
+  --color-rose-400: #E84393;
+  --color-rose-500: #CA5995;
+  --color-rose-600: #B23B7C;
+  --color-rose-700: #932B64;
 
-  /* ── Tertiary scale (amber) ──────────────────── */
-  --color-tertiary-50: #FFFBEB;
-  --color-tertiary-100: #FEF3C7;
-  --color-tertiary-200: #FDE68A;
-  --color-tertiary-300: #FCD34D;
-  --color-tertiary-400: #FBBF24;
-  --color-tertiary-500: #F59E0B;
-  --color-tertiary-600: #D97706;
-  --color-tertiary-700: #B45309;
+  /* ── Peach Apricot Scale ─────────────────────── */
+  --color-peach-50: #FFF6F0;
+  --color-peach-100: #FFEAE0;
+  --color-peach-200: #FFD4C2;
+  --color-peach-300: #FFB090;
+  --color-peach-400: #F88F66;
+  --color-peach-500: #E06D41;
 
-  /* ── Accent scale (emerald ← unified) ──────────── */
-  --color-accent-50: #ECFDF5;
-  --color-accent-100: #D1FAE5;
-  --color-accent-200: #A7F3D0;
-  --color-accent-400: #34D399;
-  --color-accent-500: #10B981;
-  --color-accent-600: #059669;
-  --color-accent-700: #047857;
+  /* ── Warm Sand Cream Scale ───────────────────── */
+  --color-cream-50: #FFFCF5;
+  --color-cream-100: #FFF8E8;
+  --color-cream-200: #FFF1D3;
+  --color-cream-300: #FFE4A8;
 
-  /* ── Danger scale (red) ──────────────────────── */
-  --color-danger-50: #FEF2F2;
-  --color-danger-100: #FEE2E2;
-  --color-danger-200: #FECACA;
-  --color-danger-400: #F87171;
-  --color-danger-500: #EF4444;
-  --color-danger-600: #DC2626;
-  --color-danger-700: #B91C1C;
-
-  /* ── Semantic aliases ────────────────────────── */
+  /* ── Semantic Aliases ────────────────────────── */
   --color-surface: #FFFFFF;
-  --color-surface-raised: #F8FAFC;
-  --color-surface-sunken: #F1F5F9;
-  --color-border-default: #E2E8F0;
-  --color-border-light: #F1F5F9;
-  --color-text-primary: #1E293B;
-  --color-text-secondary: #64748B;
-  --color-text-muted: #94A3B8;
+  --color-surface-raised: #FFFDF9;
+  --color-surface-sunken: #FAF6EE;
+  --color-border-default: #EFE4D6;
+  --color-border-light: #F7EFE4;
+  --color-text-primary: #2D0A35;
+  --color-text-secondary: #7A4B85;
+  --color-text-muted: #9E77A8;
 
   --font-sans: var(--font-sans), system-ui, -apple-system, sans-serif;
   --radius-sm: 0.375rem;
@@ -100,123 +87,24 @@
     background: var(--color-surface-sunken);
     color: var(--color-text-primary);
     font-family: var(--font-sans);
-    line-height: 1.55;
+    min-height: 100vh;
+    overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
   }
-
-  ::selection { background: rgba(16, 185, 129, 0.15); color: var(--color-text-primary); }
-  a { transition: color 0.2s ease; }
-  :focus-visible { outline: 2px solid var(--color-brand-accent); outline-offset: 2px; border-radius: 4px; }
 }
 
-/* ── Scrollbar ─────────────────────────────────── */
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--color-primary-300); border-radius: 10px; }
-
-/* ── Gradient text utility ─────────────────────── */
-.gradient-text {
-  background: linear-gradient(135deg, var(--color-brand-secondary), var(--color-secondary-700));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+/* Custom Scrollbar Styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
 }
-
-/* ══════════════════════════════════════════════════════
-   Keyframe Animations
-   ══════════════════════════════════════════════════════ */
-
-@keyframes spin { to { transform: rotate(360deg); } }
-@keyframes fadeInUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes scaleIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
-@keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
-@keyframes pulseGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.25); } 50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); } }
-@keyframes floatIcon { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
-@keyframes countUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes ringDraw { from { stroke-dashoffset: 251.2; } }
-@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-
-/* ══════════════════════════════════════════════════════
-   Responsive Overrides
-   ══════════════════════════════════════════════════════ */
-
-@media (max-width: 768px) {
-  ::-webkit-scrollbar { width: 0; height: 0; }
-  input, select, textarea { font-size: 16px !important; }
-  body { line-height: 1.5; }
+::-webkit-scrollbar-track {
+  background: #FAF6EE;
 }
-@media (max-width: 480px) { body { font-size: 14px; } }
-
-/* ══════════════════════════════════════════════════════
-   TipTap Editor Styles
-   ══════════════════════════════════════════════════════ */
-
-.tiptap-editor-content p.is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; color: #adb5bd; pointer-events: none; height: 0; }
-.tiptap-editor-content a { color: var(--color-brand-accent); text-decoration: underline; cursor: pointer; transition: color 0.2s; }
-.tiptap-editor-content a:hover { color: var(--color-accent-700); }
-.tiptap-editor-content ul { list-style-type: disc; padding-left: 28px; margin: 12px 0; }
-.tiptap-editor-content ol { list-style-type: decimal; padding-left: 28px; margin: 12px 0; }
-.tiptap-editor-content li { margin-bottom: 6px; }
-.tiptap-editor-content li p { margin: 0; }
-.tiptap-editor-content code { background: var(--color-primary-100); padding: 3px 6px; border-radius: 6px; font-family: 'Fira Code', monospace; font-size: 0.9em; color: var(--color-brand-accent); }
-.tiptap-editor-content pre { background: var(--color-primary-900); color: var(--color-primary-50); padding: 16px; border-radius: 10px; overflow-x: auto; margin: 16px 0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
-.tiptap-editor-content pre code { background: transparent; padding: 0; color: inherit; font-size: 0.9em; }
-.tiptap-editor-content blockquote { border-left: 4px solid var(--color-brand-secondary); padding-left: 18px; margin-left: 0; margin-right: 0; font-style: italic; color: var(--color-primary-600); background: var(--color-secondary-50); padding-top: 8px; padding-bottom: 8px; border-radius: 0 8px 8px 0; }
-.tiptap-editor-content h1 { font-size: 2.25em; font-weight: 800; margin-top: 1.5em; margin-bottom: 0.5em; color: var(--color-primary-900); letter-spacing: -0.02em; line-height: 1.2; }
-.tiptap-editor-content h2 { font-size: 1.75em; font-weight: 700; margin-top: 1.5em; margin-bottom: 0.5em; color: var(--color-primary-800); letter-spacing: -0.01em; line-height: 1.3; }
-.tiptap-editor-content h3 { font-size: 1.35em; font-weight: 600; margin-top: 1.25em; margin-bottom: 0.5em; color: var(--color-primary-700); line-height: 1.4; }
-.tiptap-editor-content p { margin-bottom: 1em; margin-top: 0; line-height: 1.8; color: var(--color-primary-700); font-size: 1em; }
-.tiptap-editor-content p:first-child { margin-top: 0; }
-.tiptap-editor-content p:last-child { margin-bottom: 0; }
-.tiptap-editor-content .ProseMirror-gapcursor { position: relative; }
-.tiptap-editor-content .ProseMirror-gapcursor:after { border-top: 2px solid var(--color-brand-accent); }
-
-.tiptap-editor-content table { border-collapse: collapse; table-layout: fixed; width: 100%; margin: 1.5rem 0; border-radius: 8px; border: 1px solid var(--color-border-default); }
-.tiptap-editor-content table td, .tiptap-editor-content table th { min-width: 1em; border: 1px solid var(--color-border-default); padding: 10px 14px; vertical-align: top; position: relative; background: var(--color-surface); }
-.tiptap-editor-content table th { font-weight: 600; text-align: left; background-color: var(--color-surface-raised); color: var(--color-text-primary); }
-.tiptap-editor-content table .selectedCell:after { z-index: 2; position: absolute; content: ""; inset: 0; background: rgba(79, 70, 229, 0.08); pointer-events: none; }
-.tiptap-editor-content table tr:nth-child(even) td { background: var(--color-surface-raised); }
-.tiptap-editor-content table tr:hover td { background: var(--color-surface-sunken); }
-.tiptap-editor-content table .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: -2px; width: 4px; background-color: var(--color-brand-accent); pointer-events: none; }
-
-/* ── Note view content ─────────────────────────── */
-.note-view-content img { max-width: 100%; height: auto; border-radius: 12px; display: block; margin: 24px 0; background: var(--color-surface-raised); border: 1px solid var(--color-border-default); box-shadow: 0 4px 12px rgba(0,0,0,0.05); object-fit: contain; transition: transform 0.2s, box-shadow 0.2s; }
-.note-view-content img:hover { box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
-.note-view-content a { color: var(--color-brand-accent); text-decoration: underline; transition: color 0.15s; }
-.note-view-content a:hover { color: var(--color-accent-700); }
-.note-view-content ul { list-style-type: disc; padding-left: 28px; margin: 12px 0; }
-.note-view-content ol { list-style-type: decimal; padding-left: 28px; margin: 12px 0; }
-.note-view-content li { margin-bottom: 6px; }
-.note-view-content li p { margin: 0; }
-.note-view-content code { background: var(--color-primary-100); padding: 3px 6px; border-radius: 6px; font-family: 'Fira Code', monospace; font-size: 0.9em; color: var(--color-brand-accent); }
-.note-view-content pre { background: var(--color-primary-900); color: var(--color-primary-50); padding: 16px; border-radius: 10px; overflow-x: auto; margin: 16px 0; }
-.note-view-content pre code { background: transparent; padding: 0; color: inherit; }
-.note-view-content blockquote { border-left: 4px solid var(--color-brand-secondary); padding-left: 18px; font-style: italic; color: var(--color-primary-600); background: var(--color-secondary-50); padding-top: 8px; padding-bottom: 8px; border-radius: 0 8px 8px 0; }
-.note-view-content h1 { font-size: 2.25em; font-weight: 800; margin-top: 1.5em; margin-bottom: 0.5em; color: var(--color-primary-900); }
-.note-view-content h2 { font-size: 1.75em; font-weight: 700; margin-top: 1.5em; margin-bottom: 0.5em; color: var(--color-primary-800); }
-.note-view-content h3 { font-size: 1.35em; font-weight: 600; margin-top: 1.25em; margin-bottom: 0.5em; color: var(--color-primary-700); }
-.note-view-content p { margin-bottom: 1em; line-height: 1.8; color: var(--color-primary-700); font-size: 1.05em; }
-.note-view-content table { border-collapse: collapse; table-layout: fixed; width: 100%; margin: 16px 0; border-radius: 8px; border: 1px solid var(--color-border-default); }
-.note-view-content td, .note-view-content th { min-width: 1em; border: 1px solid var(--color-border-default); padding: 10px 14px; vertical-align: top; }
-.note-view-content th { font-weight: 700; text-align: left; background-color: var(--color-surface-raised); }
-
-.note-preview-text img { display: none !important; }
-.note-preview-text p { margin: 0 !important; }
-.note-preview-text h1, .note-preview-text h2, .note-preview-text h3 { margin: 0 !important; font-size: inherit !important; }
-
-.note-scroll-area { scroll-behavior: smooth; }
-.note-scroll-area::-webkit-scrollbar { width: 6px; }
-.note-scroll-area::-webkit-scrollbar-track { background: transparent; }
-.note-scroll-area::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 3px; }
-.note-scroll-area::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.5); }
-
-@media (max-width: 768px) {
-  .tiptap-editor-content { padding: 18px 16px !important; min-height: 200px !important; }
-  .note-view-content h1 { font-size: 1.6em; }
-  .note-view-content h2 { font-size: 1.35em; }
-  .note-view-content h3 { font-size: 1.15em; }
-  .note-view-content p { font-size: 0.95em; line-height: 1.7; }
-  .note-view-content img { margin: 16px 0; border-radius: 10px; }
+::-webkit-scrollbar-thumb {
+  background: #E6B5EE;
+  border-radius: 9999px;
 }
-
-p { margin: 0; }
+::-webkit-scrollbar-thumb:hover {
+  background: #CA5995;
+}

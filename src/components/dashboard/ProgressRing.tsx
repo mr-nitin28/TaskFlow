@@ -17,40 +17,40 @@ export default function ProgressRing({ completionPct, done, total, inProgress }:
   const strokeOffset = CIRCUMFERENCE - (completionPct / 100) * CIRCUMFERENCE;
 
   return (
-    <div className="flex items-center gap-5 rounded-2xl border border-border-default bg-surface p-5 mb-6 shadow-sm">
+    <div className="flex items-center gap-5 rounded-3xl border border-[#EFE4D6] bg-white p-6 mb-8 shadow-xs">
       {/* Ring SVG */}
       <svg className="size-20 shrink-0 -rotate-90" viewBox="0 0 100 100">
         <defs>
-          <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="var(--color-brand-secondary)" />
-            <stop offset="100%" stopColor="#059669" />
+          <linearGradient id="plumProgressGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#5D1C6A" />
+            <stop offset="100%" stopColor="#CA5995" />
           </linearGradient>
         </defs>
         {/* Background ring */}
         <circle
           cx="50" cy="50" r={RADIUS}
           fill="none"
-          stroke="var(--color-border-default)"
+          stroke="#FAF6EE"
           strokeWidth="7"
         />
         {/* Foreground ring */}
         <circle
           cx="50" cy="50" r={RADIUS}
           fill="none"
-          stroke="url(#progressGradient)"
+          stroke="url(#plumProgressGradient)"
           strokeWidth="7"
           strokeLinecap="round"
           strokeDasharray={CIRCUMFERENCE}
           strokeDashoffset={strokeOffset}
-          className="transition-[stroke-dashoffset] duration-700 ease-out animate-[ringDraw_1s_ease_both]"
+          className="transition-[stroke-dashoffset] duration-700 ease-out"
         />
         {/* Percentage text */}
         <text
           x="50" y="50"
           textAnchor="middle"
           dominantBaseline="central"
-          className="fill-text-primary text-lg font-extrabold rotate-90 origin-center"
-          style={{ fontSize: "22px" }}
+          className="fill-[#2D0A35] text-lg font-black rotate-90 origin-center"
+          style={{ fontSize: "20px" }}
         >
           {completionPct}%
         </text>
@@ -58,10 +58,10 @@ export default function ProgressRing({ completionPct, done, total, inProgress }:
 
       {/* Info */}
       <div>
-        <div className="text-sm font-bold text-text-primary mb-1">Completion Rate</div>
-        <div className="text-xs text-text-muted leading-relaxed">
-          {done} of {total} tasks completed · {inProgress} in progress
-        </div>
+        <div className="text-sm font-extrabold text-[#2D0A35]">Overall Task Completion</div>
+        <p className="text-xs text-[#7A4B85] font-semibold mt-0.5">
+          {done} of {total} tasks completed ({inProgress} currently in progress)
+        </p>
       </div>
     </div>
   );

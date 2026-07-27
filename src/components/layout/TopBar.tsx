@@ -1,50 +1,68 @@
 "use client";
 
+import React, { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { Settings } from "lucide-react";
-import Link from "next/link";
+import { Search, Menu, Sparkles, FolderKanban } from "lucide-react";
 import NotificationCenter from "@/components/layout/NotificationCenter";
 
-export default function TopBar() {
+interface TopBarProps {
+  onMobileMenuClick?: () => void;
+}
+
+export default function TopBar({ onMobileMenuClick }: TopBarProps) {
   const { user } = useAuth();
+  const [globalSearch, setGlobalSearch] = useState("");
+
+  const initials = user?.email
+    ? user.email.substring(0, 2).toUpperCase()
+    : "G";
 
   return (
-    <header className="flex items-center justify-between h-[76px] px-4 sm:px-8 bg-white border-b border-slate-200/80 shrink-0 shadow-xs">
-      {/* Left side: Avatar and Workspace Name */}
-      <div className="flex items-center gap-3.5 min-w-0 flex-1">
-        <div className="flex items-center justify-center size-10 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-600 text-white font-extrabold text-[15px] shadow-sm shadow-emerald-500/20 shrink-0">
-          {user ? (user.user_metadata?.display_name?.charAt(0).toUpperCase() || "U") : "G"}
-        </div>
-        <div className="flex flex-col min-w-0">
-          <span className="text-[15px] font-extrabold text-slate-900 leading-tight tracking-tight truncate">
-            {user ? `${user.user_metadata?.display_name || user.email}'s Workspace` : "Guest Workspace"}
-          </span>
-          {!user ? (
-            <span className="text-[11px] font-semibold text-emerald-600 flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block animate-pulse" />
-              Guest Mode — Local Browser Storage
-            </span>
-          ) : (
-            <span className="text-[11px] font-semibold text-slate-400">
-              Cloud Synced & Protected
-            </span>
-          )}
+    <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-[#EFE4D6] px-4 sm:px-8 flex items-center justify-between shadow-2xs">
+      {/* Mobile Hamburger & Search */}
+      <div className="flex items-center gap-3">
+        <button
+          onClick={onMobileMenuClick}
+          className="lg:hidden p-2 rounded-xl text-slate-500 hover:text-[#5D1C6A] hover:bg-[#FFF1D3]/50 transition-colors cursor-pointer"
+        >
+          <Menu size={20} />
+        </button>
+
+        {/* Global Search Bar */}
+        <div className="relative w-48 sm:w-80">
+          <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7A4B85]" />
+          <input
+            type="text"
+            value={globalSearch}
+            onChange={(e) => setGlobalSearch(e.target.value)}
+            placeholder="Quick search workspace..."
+            className="w-full pl-10 pr-4 py-2 bg-[#FAF6EE] border border-[#EFE4D6] rounded-2xl text-xs font-semibold text-[#2D0A35] placeholder:text-[#9E77A8] focus:outline-none focus:border-[#5D1C6A] focus:bg-white focus:ring-2 focus:ring-[#5D1C6A]/10 transition-all"
+          />
         </div>
       </div>
 
-      {/* Center: Search / Empty spacer */}
-      <div className="hidden md:flex flex-1 justify-center max-w-md"></div>
-
-      {/* Right side: Notifications & Settings */}
-      <div className="flex items-center justify-end gap-3 shrink-0">
+      {/* Right Controls: Notifications & User Profile */}
+      <div className="flex items-center gap-3">
+        {/* Real-time Notification Dropdown */}
         <NotificationCenter />
-        <Link
-          href="/dashboard/settings"
-          className="flex items-center justify-center size-10 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-all border border-slate-200/60"
-          aria-label="Settings"
-        >
-          <Settings size={18} />
-        </Link>
+
+        {/* Divider */}
+        <div className="h-6 w-px bg-[#EFE4D6]" />
+
+        {/* User Profile Badge */}
+        <div className="flex items-center gap-2.5 cursor-pointer p-1 rounded-2xl hover:bg-[#FAF6EE] transition-colors">
+          <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-[#5D1C6A] to-[#CA5995] text-white font-black text-xs flex items-center justify-center shadow-xs">
+            {initials}
+          </div>
+          <div className="hidden sm:flex flex-col text-left">
+            <span className="text-xs font-extrabold text-[#2D0A35] leading-tight truncate max-w-[130px]">
+              {user?.email ? user.email.split("@")[0] : "Guest User"}
+            </span>
+            <span className="text-[10px] font-bold text-[#7A4B85] capitalize">
+              {user ? "Pro Workspace" : "Guest Mode"}
+            </span>
+          </div>
+        </div>
       </div>
     </header>
   );

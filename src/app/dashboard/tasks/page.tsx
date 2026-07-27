@@ -180,7 +180,7 @@ function TasksContent() {
               <motion.div
                 initial={{ width: 0 }}
                 animate={{ width: `${progressPct}%` }}
-                className="h-full bg-[#10b981] rounded-full"
+                className="h-full bg-gradient-to-r from-[#5D1C6A] to-[#CA5995] rounded-full"
                 transition={{ duration: 0.6, ease: "easeOut" }}
               />
             </div>
@@ -188,22 +188,21 @@ function TasksContent() {
         </div>
 
         {/* Milestones Card */}
-        <div className="bg-[#0b1021] rounded-2xl p-6 shadow-md flex flex-col justify-between relative overflow-hidden min-h-[140px]">
+        <div className="bg-[#2D0A35] rounded-3xl p-6 shadow-xs flex flex-col justify-between relative overflow-hidden min-h-[140px] border border-[#3D1047]">
           <div className="relative z-10">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-7 h-7 rounded-full bg-yellow-500/20 flex items-center justify-center">
-                <svg className="w-4 h-4 text-yellow-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <div className="w-7 h-7 rounded-full bg-[#CA5995]/20 flex items-center justify-center text-[#FFB090]">
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
                 </svg>
               </div>
-              <span className="text-[11px] font-bold text-gray-400 tracking-wider">MILESTONES</span>
+              <span className="text-[11px] font-bold text-purple-200/80 tracking-wider uppercase">Milestones</span>
             </div>
-            <h3 className="text-white text-[22px] font-bold mt-1 tracking-tight">Next Release</h3>
-            <p className="text-gray-400 text-sm font-medium mt-0.5">Oct 24</p>
+            <h3 className="text-white text-[22px] font-black mt-1 tracking-tight">Active Release</h3>
+            <p className="text-purple-200/80 text-xs font-semibold mt-0.5">Sprint Goal Q3</p>
           </div>
           
-          {/* Decorative background element */}
-          <div className="absolute -right-8 -bottom-8 w-40 h-40 bg-secondary-500/10 rounded-full blur-2xl"></div>
+          <div className="absolute -right-8 -bottom-8 w-40 h-40 bg-[#CA5995]/15 rounded-full blur-2xl"></div>
         </div>
       </div>
 
@@ -212,7 +211,7 @@ function TasksContent() {
             variant="primary"
             icon={<Plus size={16} />}
             onClick={() => setShowForm(!showForm)}
-            className="px-5 py-2.5 bg-[#0f172a] hover:bg-[#1e293b] text-white shadow-sm font-semibold rounded-xl"
+            className="shadow-md shadow-[#5D1C6A]/20"
           >
             New Task
           </Button>

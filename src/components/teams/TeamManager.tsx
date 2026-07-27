@@ -4,7 +4,6 @@ import React, { useState, useEffect } from "react";
 import { useData } from "@/context/DataContext";
 import { useAuth } from "@/context/AuthContext";
 import { Team, TeamMember } from "@/types";
-import { motion, AnimatePresence } from "framer-motion";
 import { Users, UserPlus, Shield, Trash2, Plus, Crown, Mail, ChevronRight, Settings2, ShieldAlert, CheckCircle2, ChevronDown } from "lucide-react";
 import Button from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
@@ -62,7 +61,7 @@ export default function TeamManager() {
 
   // Determine current user's membership and role in the selected team
   const currentUserMembership = members.find((m) => m.userId === (user?.id || "guest"));
-  const currentUserRole = currentUserMembership?.role; // 'leader' | 'manager' | 'member'
+  const currentUserRole = currentUserMembership?.role;
   const isPrivileged = currentUserRole === "leader" || currentUserRole === "manager";
 
   const handleCreateTeam = async (e: React.FormEvent) => {
@@ -114,16 +113,16 @@ export default function TeamManager() {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 text-slate-900">
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 text-[#2D0A35]">
       {/* ── Left Column: Teams List & Creation ── */}
       <div className="space-y-6">
-        <div className="bg-white rounded-3xl border border-slate-200/90 p-6 shadow-xs">
-          <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4">
+        <div className="bg-white rounded-3xl border border-[#EFE4D6] p-6 shadow-xs">
+          <h3 className="text-xs font-black text-[#7A4B85] uppercase tracking-wider mb-4">
             My Teams ({teams.length})
           </h3>
           
           {teams.length === 0 ? (
-            <div className="text-center py-6 text-slate-500 text-xs font-medium">
+            <div className="text-center py-6 text-[#7A4B85] text-xs font-medium">
               You are not a member of any teams yet. Create your first team below.
             </div>
           ) : (
@@ -136,17 +135,17 @@ export default function TeamManager() {
                     onClick={() => setSelectedTeam(t)}
                     className={`w-full flex items-center justify-between p-3.5 rounded-2xl text-left border transition-all cursor-pointer ${
                       active
-                        ? "border-emerald-500 bg-emerald-50/50 text-emerald-950 font-bold shadow-xs"
-                        : "border-slate-200/80 hover:bg-slate-50 text-slate-600 hover:text-slate-900"
+                        ? "border-[#5D1C6A] bg-[#F9F0FB] text-[#5D1C6A] font-extrabold shadow-xs"
+                        : "border-[#EFE4D6] hover:bg-[#FAF6EE] text-[#7A4B85] hover:text-[#2D0A35]"
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className={`p-2 rounded-xl ${active ? "bg-emerald-600 text-white shadow-xs" : "bg-slate-100 text-slate-500"}`}>
+                      <div className={`p-2 rounded-xl ${active ? "bg-[#5D1C6A] text-white shadow-xs" : "bg-[#FAF6EE] text-[#7A4B85]"}`}>
                         <Users size={16} />
                       </div>
                       <span className="truncate text-sm">{t.name}</span>
                     </div>
-                    <ChevronRight size={14} className={active ? "text-emerald-600" : "text-slate-400"} />
+                    <ChevronRight size={14} className={active ? "text-[#5D1C6A]" : "text-slate-400"} />
                   </button>
                 );
               })}
@@ -154,15 +153,15 @@ export default function TeamManager() {
           )}
 
           {/* Create Team Form */}
-          <form onSubmit={handleCreateTeam} className="mt-6 pt-5 border-t border-slate-100 space-y-3">
-            <label className="block text-xs font-bold text-slate-700">Create New Team</label>
+          <form onSubmit={handleCreateTeam} className="mt-6 pt-5 border-t border-[#EFE4D6] space-y-3">
+            <label className="block text-xs font-bold text-[#2D0A35]">Create New Team</label>
             <div className="flex gap-2">
               <input
                 type="text"
                 value={newTeamName}
                 onChange={(e) => setNewTeamName(e.target.value)}
                 placeholder="Team name..."
-                className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs font-medium focus:outline-none focus:border-emerald-500 focus:bg-white transition-all"
+                className="flex-1 px-3.5 py-2.5 rounded-2xl bg-[#FAF6EE] border border-[#EFE4D6] text-[#2D0A35] text-xs font-medium focus:outline-none focus:border-[#5D1C6A] focus:bg-white transition-all"
               />
               <Button type="submit" disabled={creatingTeam || !newTeamName.trim()}>
                 <Plus size={16} />
@@ -175,41 +174,38 @@ export default function TeamManager() {
       {/* ── Right Column: Selected Team Details & Roster ── */}
       <div className="lg:col-span-2">
         {selectedTeam ? (
-          <div className="bg-white rounded-3xl border border-slate-200/90 p-6 shadow-xs space-y-6">
+          <div className="bg-white rounded-3xl border border-[#EFE4D6] p-6 shadow-xs space-y-6">
             {/* Header Row */}
-            <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 pb-5 border-b border-slate-100">
+            <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 pb-5 border-b border-[#EFE4D6]">
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-xl font-extrabold text-slate-900">{selectedTeam.name}</h2>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                  <h2 className="text-xl font-black text-[#2D0A35]">{selectedTeam.name}</h2>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#F9F0FB] text-[#5D1C6A] border border-purple-200">
                     Active Workspace
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 mt-1 font-medium">
+                <p className="text-xs text-[#7A4B85] mt-1 font-semibold">
                   Roster & permissions management for {members.length} team members.
                 </p>
               </div>
 
               {/* Action Buttons */}
               <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setIsInviteModalOpen(true)}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-500/20 transition-all cursor-pointer"
-                >
+                <Button onClick={() => setIsInviteModalOpen(true)} className="shadow-md shadow-[#5D1C6A]/20">
                   <UserPlus size={15} /> Invite Member
-                </button>
+                </Button>
               </div>
             </div>
 
             {/* Members List */}
             <div className="space-y-3">
-              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+              <h3 className="text-xs font-black text-[#7A4B85] uppercase tracking-wider">
                 Team Members ({members.length})
               </h3>
 
               {loadingMembers ? (
                 <div className="flex justify-center items-center py-10">
-                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-emerald-600" />
+                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-[#5D1C6A]" />
                 </div>
               ) : members.length === 0 ? (
                 <div className="text-center py-10 text-slate-400 text-xs font-medium">
@@ -223,24 +219,24 @@ export default function TeamManager() {
                   return (
                     <div
                       key={member.id}
-                      className="flex items-center justify-between p-4 rounded-2xl bg-slate-50/60 border border-slate-200/80 hover:bg-slate-50 transition-colors"
+                      className="flex items-center justify-between p-4 rounded-2xl bg-[#FAF6EE]/60 border border-[#EFE4D6] hover:bg-[#FAF6EE] transition-colors"
                     >
                       <div className="flex items-center gap-3.5">
-                        <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 font-extrabold text-sm flex items-center justify-center shadow-2xs">
+                        <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#5D1C6A] to-[#CA5995] text-white font-black text-sm flex items-center justify-center shadow-2xs">
                           {profile?.displayName?.charAt(0) || profile?.email?.charAt(0) || "U"}
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="font-extrabold text-sm text-slate-900">
+                            <span className="font-extrabold text-sm text-[#2D0A35]">
                               {profile?.displayName || profile?.email || "Team Member"}
                             </span>
                             {isSelf && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FFF1D3] text-[#5D1C6A]">
                                 You
                               </span>
                             )}
                           </div>
-                          <span className="text-xs text-slate-500 font-medium block">
+                          <span className="text-xs text-[#7A4B85] font-medium block">
                             {profile?.email}
                           </span>
                         </div>
@@ -258,13 +254,13 @@ export default function TeamManager() {
                           <span
                             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold capitalize border ${
                               member.role === "leader"
-                                ? "bg-amber-100 text-amber-800 border-amber-200"
+                                ? "bg-[#FFF1D3] text-[#5D1C6A] border-[#FFE4A8]"
                                 : member.role === "manager"
-                                ? "bg-emerald-100 text-emerald-800 border-emerald-200"
-                                : "bg-slate-200/60 text-slate-700 border-slate-200"
+                                ? "bg-[#FDF2F8] text-[#CA5995] border-pink-200"
+                                : "bg-[#FAF6EE] text-[#7A4B85] border-[#EFE4D6]"
                             }`}
                           >
-                            {member.role === "leader" && <Crown size={11} className="text-amber-600" />}
+                            {member.role === "leader" && <Crown size={11} className="text-[#CA5995]" />}
                             {member.role}
                           </span>
                         )}
@@ -287,14 +283,14 @@ export default function TeamManager() {
             </div>
           </div>
         ) : (
-          <div className="bg-white rounded-3xl border border-slate-200/90 p-12 text-center shadow-xs flex flex-col items-center justify-center gap-4">
-            <div className="w-16 h-16 bg-emerald-50 text-emerald-600 border border-emerald-100 rounded-2xl flex items-center justify-center">
+          <div className="bg-white rounded-3xl border border-[#EFE4D6] p-12 text-center shadow-xs flex flex-col items-center justify-center gap-4">
+            <div className="w-16 h-16 bg-[#F9F0FB] text-[#5D1C6A] border border-purple-200 rounded-2xl flex items-center justify-center">
               <Users size={32} />
             </div>
             <div>
-              <h2 className="text-lg font-extrabold text-slate-900">No Team Selected</h2>
-              <p className="text-xs text-slate-500 max-w-sm mt-1 mx-auto font-medium leading-relaxed">
-                Select a team from the list on the left, or create a new team to manage users and assign workloads.
+              <h2 className="text-lg font-black text-[#2D0A35]">No Team Selected</h2>
+              <p className="text-xs text-[#7A4B85] max-w-sm mt-1 mx-auto font-semibold leading-relaxed">
+                Select a team from the left menu or create a new workspace to get started.
               </p>
             </div>
           </div>
