@@ -9,8 +9,52 @@ export interface Task {
     dueTime?: string;
     recurrence?: "none" | "daily" | "weekly" | "weekdays";
     order: number;
+    teamId?: string;
+    projectId?: string;
+    assignedTo?: string;
+    estimatedHours?: number;
+    actualHours?: number;
     createdAt: Date;
     updatedAt: Date;
+}
+
+export type ProjectStatus = "active" | "planning" | "completed" | "on_hold";
+export type InviteStatus = "pending" | "accepted" | "expired" | "cancelled";
+
+export interface Project {
+    id: string;
+    teamId: string;
+    name: string;
+    description?: string;
+    color: string;
+    status: ProjectStatus;
+    startDate: string;
+    endDate?: string;
+    createdBy?: string;
+    createdAt: Date;
+    updatedAt: Date;
+}
+
+export interface TeamInvitation {
+    id: string;
+    teamId: string;
+    email: string;
+    role: "leader" | "manager" | "member";
+    token: string;
+    status: InviteStatus;
+    invitedBy: string;
+    createdAt: Date;
+    expiresAt: Date;
+}
+
+export interface WorkloadMetrics {
+    userId: string;
+    displayName: string;
+    email: string;
+    activeTaskCount: number;
+    workloadIndex: number;
+    saturationState: "underloaded" | "optimal" | "overloaded";
+    onTimeCompletionRate: number;
 }
 
 export type NoteStatus = "active" | "archived" | "draft";
@@ -36,14 +80,12 @@ export interface RichNoteContent {
     order?: number;
 }
 
-
 export interface Credential {
     id: string;
     uid: string;
     platform: string;
     username: string;
     encryptedPassword?: string;
-    // We can also let the UI decipher it as rawPassword for edit/view in state, but never stored raw
     rawPassword?: string; 
     url?: string;
     color?: string;
@@ -51,3 +93,29 @@ export interface Credential {
     createdAt: Date;
     updatedAt: Date;
 }
+
+export interface Profile {
+    id: string;
+    displayName: string;
+    email: string;
+    jobTitle?: string;
+    updatedAt: Date;
+}
+
+export interface Team {
+    id: string;
+    name: string;
+    createdBy: string;
+    createdAt: Date;
+}
+
+export interface TeamMember {
+    id: string;
+    teamId: string;
+    userId: string;
+    role: "leader" | "manager" | "member";
+    joinedAt: Date;
+    profile?: Profile;
+}
+
+

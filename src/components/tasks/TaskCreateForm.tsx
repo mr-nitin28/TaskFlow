@@ -6,6 +6,9 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { TaskSchema, TaskFormValues } from "@/lib/validations";
 import Button from "@/components/ui/Button";
+import { useData } from "@/context/DataContext";
+import { useEffect, useState } from "react";
+import { TeamMember } from "@/types";
 
 // Shared Tailwind classes for form inputs
 const inputCls = "w-full rounded-xl border border-border-default bg-surface px-3.5 py-2.5 text-sm font-medium text-text-primary outline-none transition-colors focus:border-secondary-500 focus:ring-2 focus:ring-secondary-500/10";
@@ -21,12 +24,24 @@ interface TaskCreateFormProps {
 }
 
 export default function TaskCreateForm({ visible, saving, onSubmit, onCancel }: TaskCreateFormProps) {
+  const { teams, fetchTeamMembers } = useData();
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
+
   const { register, handleSubmit, reset, watch, formState: { errors } } = useForm<TaskFormValues>({
     resolver: zodResolver(TaskSchema),
-    defaultValues: { title: "", description: "", priority: "medium", status: "todo", dueDate: "", dueTime: "", recurrence: "none" },
+    defaultValues: { title: "", description: "", priority: "medium", status: "todo", dueDate: "", dueTime: "", recurrence: "none", teamId: "", assignedTo: "" },
   });
 
   const watchDueDate = watch("dueDate");
+  const watchTeamId = watch("teamId");
+
+  useEffect(() => {
+    if (watchTeamId) {
+      fetchTeamMembers(watchTeamId).then(setTeamMembers);
+    } else {
+      setTeamMembers([]);
+    }
+  }, [watchTeamId, fetchTeamMembers]);
 
   const handleFormSubmit = async (data: TaskFormValues) => {
     await onSubmit(data);
@@ -75,6 +90,42 @@ export default function TaskCreateForm({ visible, saving, onSubmit, onCancel }: 
                   <div className="relative">
                     <Clock size={15} className={iconCls} />
                     <input type="time" className={`${inputCls} pl-10`} {...register("dueTime")} />
+                  </div>
+                </div>
+              </div>
+
+              {/* Team & Assignee Selection */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <div>
+                  <label className={labelCls}>Workspace / Team</label>
+                  <div className="relative">
+                    <select className={selectCls} {...register("teamId")}>
+                      <option value="">👤 Personal (No Team)</option>
+                      {teams.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          👥 {t.name}
+                        </option>
+                      ))}
+                    </select>
+                    <ArrowUpDown size={13} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-primary-300 pointer-events-none" />
+                  </div>
+                </div>
+                <div>
+                  <label className={labelCls}>Assignee</label>
+                  <div className="relative">
+                    <select 
+                      className={selectCls} 
+                      {...register("assignedTo")} 
+                      disabled={!watchTeamId}
+                    >
+                      <option value="">Unassigned</option>
+                      {teamMembers.map((m) => (
+                        <option key={m.userId} value={m.userId}>
+                          👤 {m.profile?.displayName || m.profile?.email || "Team Member"}
+                        </option>
+                      ))}
+                    </select>
+                    <ArrowUpDown size={13} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-primary-300 pointer-events-none" />
                   </div>
                 </div>
               </div>

@@ -12,6 +12,8 @@ export const TaskSchema = z.object({
   dueTime: z.string().optional().nullable(),
   recurrence: z.enum(["none", "daily", "weekly", "weekdays"]).optional().nullable(),
   order: z.number().int().optional(),
+  teamId: z.string().optional().nullable(),
+  assignedTo: z.string().optional().nullable(),
 });
 
 export type TaskFormValues = z.infer<typeof TaskSchema>;

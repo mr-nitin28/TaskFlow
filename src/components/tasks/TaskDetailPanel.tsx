@@ -1,11 +1,14 @@
 "use client";
 
-import { Edit3, X, Loader2, Trash2, Calendar, Clock, Repeat } from "lucide-react";
+import { Edit3, X, Loader2, Trash2, Calendar, Clock, Repeat, ArrowUpDown } from "lucide-react";
 import { motion } from "framer-motion";
 import { format } from "date-fns";
 import { Task } from "@/types";
 import { STATUS_CONFIG, PRIORITY_CONFIG } from "@/lib/constants";
 import Button from "@/components/ui/Button";
+import { useData } from "@/context/DataContext";
+import { useEffect, useState } from "react";
+import { TeamMember } from "@/types";
 
 const inputCls = "w-full rounded-xl border border-border-default bg-surface px-3.5 py-2.5 text-sm font-medium text-text-primary outline-none transition-colors focus:border-secondary-500 focus:ring-2 focus:ring-secondary-500/10";
 const labelCls = "block text-xs font-bold text-text-muted uppercase tracking-wider mb-2";
@@ -21,6 +24,17 @@ interface TaskDetailPanelProps {
 }
 
 export default function TaskDetailPanel({ task, saving, isMobile, onUpdate, onDelete, onClose }: TaskDetailPanelProps) {
+  const { teams, fetchTeamMembers } = useData();
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
+
+  useEffect(() => {
+    if (task.teamId) {
+      fetchTeamMembers(task.teamId).then(setTeamMembers);
+    } else {
+      setTeamMembers([]);
+    }
+  }, [task.teamId, fetchTeamMembers]);
+
   return (
     <motion.div
       initial={{ opacity: 0, x: isMobile ? 0 : 20, y: isMobile ? 20 : 0 }}
@@ -136,6 +150,48 @@ export default function TaskDetailPanel({ task, saving, isMobile, onUpdate, onDe
               <div className="relative">
                 <Clock size={13} className={iconCls} />
                 <input type="time" className={`${inputCls} pl-9`} value={task.dueTime || ""} onChange={(e) => onUpdate(task, { dueTime: e.target.value || undefined })} />
+              </div>
+            </div>
+          </div>
+
+          {/* Team & Assignee */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={labelCls}>Team / Workspace</label>
+              <div className="relative">
+                <select
+                  className={`${inputCls} cursor-pointer appearance-none`}
+                  value={task.teamId || ""}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    onUpdate(task, { teamId: val || undefined, assignedTo: undefined });
+                  }}
+                >
+                  <option value="">👤 Personal (No Team)</option>
+                  {teams.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      👥 {t.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label className={labelCls}>Assignee</label>
+              <div className="relative">
+                <select
+                  className={`${inputCls} cursor-pointer appearance-none`}
+                  value={task.assignedTo || ""}
+                  disabled={!task.teamId}
+                  onChange={(e) => onUpdate(task, { assignedTo: e.target.value || undefined })}
+                >
+                  <option value="">Unassigned</option>
+                  {teamMembers.map((m) => (
+                    <option key={m.userId} value={m.userId}>
+                      👤 {m.profile?.displayName || m.profile?.email || "Team Member"}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
           </div>
