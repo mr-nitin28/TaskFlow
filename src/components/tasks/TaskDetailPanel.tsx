@@ -1,10 +1,11 @@
 "use client";
 
-import { Edit3, X, Loader2, Trash2, Calendar, Clock, Repeat, ArrowUpDown } from "lucide-react";
-import { motion } from "framer-motion";
+import { Edit3, X, Loader2, Trash2, Calendar, Clock, Repeat, ArrowUpDown, Bug, ExternalLink, FileText, CheckCircle2 } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
-import { Task } from "@/types";
+import { Task, BugReport } from "@/types";
 import { STATUS_CONFIG, PRIORITY_CONFIG } from "@/lib/constants";
+import { BUG_RESOLUTION_CONFIG } from "@/lib/testBugHelpers";
 import Button from "@/components/ui/Button";
 import { useData } from "@/context/DataContext";
 import { useEffect, useState } from "react";
@@ -24,8 +25,12 @@ interface TaskDetailPanelProps {
 }
 
 export default function TaskDetailPanel({ task, saving, isMobile, onUpdate, onDelete, onClose }: TaskDetailPanelProps) {
-  const { teams, fetchTeamMembers } = useData();
+  const { teams, projects, bugs, fetchTeamMembers } = useData();
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
+  const [showEvidenceModal, setShowEvidenceModal] = useState(false);
+
+  const linkedBug = bugs.find((b) => b.linkedTaskId === task.id || b.id === task.linkedBugId);
+  const availableProjects = task.teamId ? projects.filter((p) => p.teamId === task.teamId) : [];
 
   useEffect(() => {
     if (task.teamId) {
@@ -154,8 +159,8 @@ export default function TaskDetailPanel({ task, saving, isMobile, onUpdate, onDe
             </div>
           </div>
 
-          {/* Team & Assignee */}
-          <div className="grid grid-cols-2 gap-3">
+          {/* Team, Project & Assignee Selection */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className={labelCls}>Team / Workspace</label>
               <div className="relative">
@@ -164,7 +169,7 @@ export default function TaskDetailPanel({ task, saving, isMobile, onUpdate, onDe
                   value={task.teamId || ""}
                   onChange={(e) => {
                     const val = e.target.value;
-                    onUpdate(task, { teamId: val || undefined, assignedTo: undefined });
+                    onUpdate(task, { teamId: val || undefined, projectId: undefined, assignedTo: undefined });
                   }}
                 >
                   <option value="">👤 Personal (No Team)</option>
@@ -174,9 +179,31 @@ export default function TaskDetailPanel({ task, saving, isMobile, onUpdate, onDe
                     </option>
                   ))}
                 </select>
+                <ArrowUpDown size={13} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-primary-300 pointer-events-none" />
               </div>
             </div>
+
             <div>
+              <label className={labelCls}>Project</label>
+              <div className="relative">
+                <select
+                  className={`${inputCls} cursor-pointer appearance-none`}
+                  value={task.projectId || ""}
+                  disabled={!task.teamId || availableProjects.length === 0}
+                  onChange={(e) => onUpdate(task, { projectId: e.target.value || undefined })}
+                >
+                  <option value="">📁 No Project (General)</option>
+                  {availableProjects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      📁 {p.name}
+                    </option>
+                  ))}
+                </select>
+                <ArrowUpDown size={13} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-primary-300 pointer-events-none" />
+              </div>
+            </div>
+
+            <div className="sm:col-span-2">
               <label className={labelCls}>Assignee</label>
               <div className="relative">
                 <select
@@ -192,9 +219,61 @@ export default function TaskDetailPanel({ task, saving, isMobile, onUpdate, onDe
                     </option>
                   ))}
                 </select>
+                <ArrowUpDown size={13} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-primary-300 pointer-events-none" />
               </div>
             </div>
           </div>
+
+          {/* Linked Bug & Reality-Checker Evidence */}
+          {linkedBug && (
+            <div className="rounded-2xl border border-rose-200 bg-rose-50/50 p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 rounded-lg bg-rose-100 text-rose-700">
+                    <Bug size={16} />
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold text-rose-900 flex items-center gap-2">
+                      <span>{linkedBug.displayId}: {linkedBug.title}</span>
+                      <span
+                        className="px-2 py-0.5 rounded-full text-[10px] font-bold border"
+                        style={{
+                          backgroundColor: BUG_RESOLUTION_CONFIG[linkedBug.resolutionStatus]?.bg || "#FEE2E2",
+                          color: BUG_RESOLUTION_CONFIG[linkedBug.resolutionStatus]?.color || "#DC2626",
+                          borderColor: BUG_RESOLUTION_CONFIG[linkedBug.resolutionStatus]?.border || "#FCA5A5",
+                        }}
+                      >
+                        {BUG_RESOLUTION_CONFIG[linkedBug.resolutionStatus]?.label || linkedBug.resolutionStatus}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-rose-700 font-medium mt-0.5">
+                      Severity: <span className="capitalize">{linkedBug.severity}</span> · Priority: <span className="capitalize">{linkedBug.priority}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Reality-Checker Proof / Log Preview */}
+              <div className="pt-2 border-t border-rose-200/60 flex items-center justify-between text-xs">
+                <div className="flex items-center gap-1.5 text-rose-800">
+                  <FileText size={14} className="text-rose-600" />
+                  <span className="font-semibold">Reality-Checker Proof / Log:</span>
+                  <span className="text-slate-600">
+                    {linkedBug.proofType === "text_log" ? "Pasted Log Attached" : linkedBug.proofType === "image" ? "Screenshot Attached" : "No evidence added"}
+                  </span>
+                </div>
+                {linkedBug.proofContent && (
+                  <button
+                    type="button"
+                    onClick={() => setShowEvidenceModal(true)}
+                    className="text-xs font-bold text-[#5D1C6A] hover:underline flex items-center gap-1 cursor-pointer"
+                  >
+                    View Proof <ExternalLink size={12} />
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Recurrence (only when due date set) */}
           {task.dueDate && (
@@ -229,7 +308,7 @@ export default function TaskDetailPanel({ task, saving, isMobile, onUpdate, onDe
         </div>
 
         {/* ── Footer ── */}
-        <div className="flex items-center justify-between flex-wrap gap-2 px-5 py-3.5 bg-surface-raised border-t border-border-default shrink-0">
+        <div className="flex items-center justify-between flex-wrap gap-2 px-5 py-3.5 bg-surface-raised border-b border-border-default shrink-0">
           <div className="text-[11px] text-text-muted leading-relaxed">
             <div>Created {format(new Date(task.createdAt), "MMM d, yyyy")}</div>
             <div>Updated {format(new Date(task.updatedAt), "MMM d, yyyy 'at' h:mm a")}</div>
@@ -239,6 +318,65 @@ export default function TaskDetailPanel({ task, saving, isMobile, onUpdate, onDe
           </Button>
         </div>
       </div>
+
+      {/* Reality-Checker Proof Modal */}
+      {showEvidenceModal && linkedBug && (
+        <div
+          className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          onClick={() => setShowEvidenceModal(false)}
+        >
+          <div
+            className="w-full max-w-xl max-h-[85vh] bg-white rounded-3xl p-6 shadow-2xl overflow-y-auto space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b pb-3">
+              <div className="flex items-center gap-2">
+                <FileText className="text-[#CA5995]" size={20} />
+                <h3 className="font-extrabold text-[#2D0A35] text-base">
+                  Reality-Checker Proof / Log — {linkedBug.displayId}
+                </h3>
+              </div>
+              <button
+                onClick={() => setShowEvidenceModal(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="text-xs text-slate-600 space-y-1">
+              <div><strong>Bug Title:</strong> {linkedBug.title}</div>
+              <div><strong>Recorded by:</strong> {linkedBug.proofContributorName || "Team Member"}</div>
+              {linkedBug.proofUpdatedAt && (
+                <div><strong>Recorded at:</strong> {format(new Date(linkedBug.proofUpdatedAt), "MMM d, yyyy 'at' h:mm a")}</div>
+              )}
+            </div>
+
+            <div className="mt-3">
+              {linkedBug.proofType === "text_log" ? (
+                <div className="bg-slate-900 text-slate-100 font-mono text-xs p-4 rounded-2xl overflow-x-auto whitespace-pre-wrap leading-relaxed shadow-inner">
+                  {linkedBug.proofContent}
+                </div>
+              ) : linkedBug.proofType === "image" && linkedBug.proofContent ? (
+                <div className="rounded-2xl overflow-hidden border border-slate-200">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={linkedBug.proofContent} alt="Evidence" className="w-full object-contain max-h-[60vh]" />
+                </div>
+              ) : (
+                <div className="p-8 text-center text-slate-400 text-xs italic">
+                  No evidence was attached to this bug report.
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end pt-2">
+              <Button variant="secondary" size="sm" onClick={() => setShowEvidenceModal(false)}>
+                Close
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </motion.div>
   );
 }

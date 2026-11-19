@@ -12,6 +12,7 @@ export interface Task {
     teamId?: string;
     projectId?: string;
     assignedTo?: string;
+    linkedBugId?: string;
     estimatedHours?: number;
     actualHours?: number;
     createdAt: Date;
@@ -117,5 +118,112 @@ export interface TeamMember {
     joinedAt: Date;
     profile?: Profile;
 }
+
+// ── Test Cases & Execution Types ───────────────────────
+export type TestPriority = "low" | "medium" | "high";
+export type TestSeverity = "low" | "medium" | "high" | "critical";
+export type TestRunOutcome = "passed" | "failed" | "blocked";
+export type TestCaseStatus = "active" | "archived";
+
+export interface TestCase {
+    id: string;
+    displayId: string; // e.g. TC-001
+    projectId: string;
+    teamId: string;
+    module: string;
+    testScenario: string;
+    priority: TestPriority;
+    severity: TestSeverity;
+    testSteps: string;
+    testData: string;
+    expectedResult: string;
+    status: TestCaseStatus;
+    createdBy?: string;
+    createdAt: Date;
+    updatedAt: Date;
+}
+
+export interface TestRun {
+    id: string;
+    testCaseId: string;
+    projectId: string;
+    releaseVersion: string;
+    snapshotSteps: string;
+    snapshotTestData: string;
+    snapshotExpectedResult: string;
+    actualResult: string;
+    outcome: TestRunOutcome;
+    notes?: string;
+    testerId?: string;
+    testerName: string;
+    linkedBugIds?: string[];
+    executedAt: Date;
+    createdAt: Date;
+}
+
+// ── Bug Reports Types ──────────────────────────────────
+export type BugSeverity = "low" | "medium" | "high" | "critical";
+export type BugPriority = "low" | "medium" | "high";
+export type BugResolutionStatus = "open" | "in_progress" | "ready_to_verify" | "closed" | "reopened";
+export type BugProofType = "none" | "text_log" | "image";
+
+export interface BugReport {
+    id: string;
+    displayId: string; // e.g. BUG-001
+    projectId: string;
+    teamId: string;
+    linkedTestId?: string; // TestCase id
+    linkedTestDisplayId?: string; // e.g. TC-001
+    linkedTestRunId?: string;
+    linkedTaskId?: string; // Task id
+    title: string;
+    severity: BugSeverity;
+    priority: BugPriority;
+    stepsToReproduce: string;
+    expectedResult: string;
+    actualResult: string;
+    resolutionStatus: BugResolutionStatus;
+    reopenReason?: string;
+    proofType: BugProofType;
+    proofContent?: string;
+    proofContributorName?: string;
+    proofUpdatedAt?: Date;
+    reportedBy?: string;
+    reportedByName?: string;
+    createdAt: Date;
+    updatedAt: Date;
+}
+
+// ── Risk Management Types ──────────────────────────────
+export type RiskLikelihood = 1 | 2 | 3 | 4 | 5;
+export type RiskImpact = 1 | 2 | 3 | 4 | 5;
+export type RiskLevel = "low" | "medium" | "high" | "critical";
+export type RiskStatus = "open" | "closed" | "reopened";
+
+export interface RiskItem {
+    id: string;
+    displayId: string; // e.g. RSK-001
+    projectId: string;
+    teamId: string;
+    assetName: string;
+    threatDescription: string;
+    likelihood: RiskLikelihood;
+    impact: RiskImpact;
+    score: number; // likelihood * impact (1-25)
+    level: RiskLevel;
+    mitigation: string;
+    ownerId?: string;
+    ownerName?: string;
+    reviewDate?: string;
+    status: RiskStatus;
+    linkedBugId?: string;
+    linkedBugDisplayId?: string;
+    linkedTestRunId?: string;
+    linkedTaskId?: string;
+    createdBy?: string;
+    createdAt: Date;
+    updatedAt: Date;
+}
+
 
 

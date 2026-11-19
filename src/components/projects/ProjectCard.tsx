@@ -2,8 +2,9 @@
 
 import React from "react";
 import { Project, Task } from "@/types";
-import { Calendar, CheckCircle2, Clock, Edit2, Trash2, Layers } from "lucide-react";
+import { Calendar, CheckCircle2, Clock, Edit2, Trash2, Layers, ArrowUpRight, Play, Bug, ShieldAlert } from "lucide-react";
 import { format } from "date-fns";
+import { useData } from "@/context/DataContext";
 
 interface ProjectCardProps {
   project: Project;
@@ -29,10 +30,15 @@ export default function ProjectCard({
   onSelect,
   isSelected,
 }: ProjectCardProps) {
+  const { testCases, bugs, risks } = useData();
   const projectTasks = tasks.filter((t) => t.projectId === project.id);
   const totalTasks = projectTasks.length;
   const completedTasks = projectTasks.filter((t) => t.status === "done").length;
   const progress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+
+  const caseCount = testCases.filter((tc) => tc.projectId === project.id).length;
+  const openBugsCount = bugs.filter((b) => b.projectId === project.id && b.resolutionStatus !== "closed").length;
+  const openRisksCount = risks.filter((r) => r.projectId === project.id && r.status !== "closed").length;
 
   const statusBadge = STATUS_BADGES[project.status] || STATUS_BADGES.active;
 
@@ -114,7 +120,30 @@ export default function ProjectCard({
         </div>
       </div>
 
-      {/* Footer Dates */}
+      {/* QA & Reliability Mini Badges */}
+      <div className="flex flex-wrap items-center gap-2 mb-3.5 pt-1">
+        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-50 text-[#5D1C6A] border border-purple-200">
+          <Play size={10} /> {caseCount} Tests
+        </span>
+
+        {openBugsCount > 0 ? (
+          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+            <Bug size={10} /> {openBugsCount} Open Bug{openBugsCount > 1 ? "s" : ""}
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-50 text-slate-500 border border-slate-200">
+            <Bug size={10} /> 0 Bugs
+          </span>
+        )}
+
+        {openRisksCount > 0 && (
+          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+            <ShieldAlert size={10} /> {openRisksCount} Risk{openRisksCount > 1 ? "s" : ""}
+          </span>
+        )}
+      </div>
+
+      {/* Footer Dates & Open Link */}
       <div className="flex items-center justify-between text-[11px] text-[#7A4B85] font-semibold pt-3 border-t border-[#EFE4D6]">
         <div className="flex items-center gap-1.5">
           <Calendar size={13} className="text-[#CA5995]" />
@@ -124,12 +153,11 @@ export default function ProjectCard({
               : "No start date"}
           </span>
         </div>
-        {project.endDate && (
-          <div className="flex items-center gap-1.5">
-            <Clock size={13} className="text-[#5D1C6A]" />
-            <span>Target: {format(new Date(project.endDate), "MMM d, yyyy")}</span>
-          </div>
-        )}
+
+        <div className="flex items-center gap-1 text-[11px] font-bold text-[#5D1C6A] group-hover:text-[#CA5995] transition-colors">
+          <span>Open Workspace</span>
+          <ArrowUpRight size={13} />
+        </div>
       </div>
     </div>
   );

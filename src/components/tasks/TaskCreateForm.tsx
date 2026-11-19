@@ -19,21 +19,46 @@ const iconCls = "absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted poin
 interface TaskCreateFormProps {
   visible: boolean;
   saving: boolean;
+  defaultProjectId?: string;
+  defaultTeamId?: string;
   onSubmit: (data: TaskFormValues) => Promise<void>;
   onCancel: () => void;
 }
 
-export default function TaskCreateForm({ visible, saving, onSubmit, onCancel }: TaskCreateFormProps) {
-  const { teams, fetchTeamMembers } = useData();
+export default function TaskCreateForm({
+  visible,
+  saving,
+  defaultProjectId,
+  defaultTeamId,
+  onSubmit,
+  onCancel,
+}: TaskCreateFormProps) {
+  const { teams, projects, fetchTeamMembers } = useData();
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
 
-  const { register, handleSubmit, reset, watch, formState: { errors } } = useForm<TaskFormValues>({
+  const { register, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm<TaskFormValues>({
     resolver: zodResolver(TaskSchema),
-    defaultValues: { title: "", description: "", priority: "medium", status: "todo", dueDate: "", dueTime: "", recurrence: "none", teamId: "", assignedTo: "" },
+    defaultValues: {
+      title: "",
+      description: "",
+      priority: "medium",
+      status: "todo",
+      dueDate: "",
+      dueTime: "",
+      recurrence: "none",
+      teamId: defaultTeamId || "",
+      projectId: defaultProjectId || "",
+      assignedTo: "",
+    },
   });
 
   const watchDueDate = watch("dueDate");
   const watchTeamId = watch("teamId");
+
+  useEffect(() => {
+    if (defaultProjectId) setValue("projectId", defaultProjectId);
+    if (defaultTeamId) setValue("teamId", defaultTeamId);
+  }, [defaultProjectId, defaultTeamId, setValue]);
 
   useEffect(() => {
     if (watchTeamId) {
@@ -43,9 +68,30 @@ export default function TaskCreateForm({ visible, saving, onSubmit, onCancel }: 
     }
   }, [watchTeamId, fetchTeamMembers]);
 
+  // Available projects for the selected team
+  const availableProjects = watchTeamId
+    ? projects.filter((p) => p.teamId === watchTeamId)
+    : [];
+
   const handleFormSubmit = async (data: TaskFormValues) => {
-    await onSubmit(data);
-    reset();
+    await onSubmit({
+      ...data,
+      teamId: data.teamId || defaultTeamId || undefined,
+      projectId: data.projectId || defaultProjectId || undefined,
+      assignedTo: data.assignedTo || undefined,
+    });
+    reset({
+      title: "",
+      description: "",
+      priority: "medium",
+      status: "todo",
+      dueDate: "",
+      dueTime: "",
+      recurrence: "none",
+      teamId: defaultTeamId || "",
+      projectId: defaultProjectId || "",
+      assignedTo: "",
+    });
   };
 
   return (
@@ -94,12 +140,21 @@ export default function TaskCreateForm({ visible, saving, onSubmit, onCancel }: 
                 </div>
               </div>
 
-              {/* Team & Assignee Selection */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              {/* Team, Project & Assignee Selection */}
+              <div className={`grid grid-cols-1 ${defaultProjectId ? "md:grid-cols-2" : "md:grid-cols-3"} gap-3.5`}>
                 <div>
                   <label className={labelCls}>Workspace / Team</label>
                   <div className="relative">
-                    <select className={selectCls} {...register("teamId")}>
+                    <select
+                      className={selectCls}
+                      {...register("teamId")}
+                      onChange={(e) => {
+                        register("teamId").onChange(e);
+                        if (!defaultProjectId) setValue("projectId", "");
+                        setValue("assignedTo", "");
+                      }}
+                      disabled={Boolean(defaultTeamId)}
+                    >
                       <option value="">👤 Personal (No Team)</option>
                       {teams.map((t) => (
                         <option key={t.id} value={t.id}>
@@ -110,6 +165,28 @@ export default function TaskCreateForm({ visible, saving, onSubmit, onCancel }: 
                     <ArrowUpDown size={13} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-primary-300 pointer-events-none" />
                   </div>
                 </div>
+
+                {!defaultProjectId && (
+                  <div>
+                    <label className={labelCls}>Project</label>
+                    <div className="relative">
+                      <select
+                        className={selectCls}
+                        {...register("projectId")}
+                        disabled={!watchTeamId || availableProjects.length === 0}
+                      >
+                        <option value="">📁 No Project (General)</option>
+                        {availableProjects.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            📁 {p.name}
+                          </option>
+                        ))}
+                      </select>
+                      <ArrowUpDown size={13} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-primary-300 pointer-events-none" />
+                    </div>
+                  </div>
+                )}
+
                 <div>
                   <label className={labelCls}>Assignee</label>
                   <div className="relative">

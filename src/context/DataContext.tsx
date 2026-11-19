@@ -3,7 +3,16 @@
 import React, { createContext, useContext, useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "./AuthContext";
-import { Task, Note, Credential, NoteStatus, Team, TeamMember, Profile, Project, TeamInvitation, ProjectStatus, InviteStatus } from "@/types";
+import {
+    Task, Note, Credential, NoteStatus, Team, TeamMember, Profile, Project,
+    TeamInvitation, ProjectStatus, InviteStatus,
+    TestCase, TestRun, BugReport, RiskItem,
+    TestPriority, TestSeverity, TestRunOutcome, TestCaseStatus,
+    BugSeverity, BugPriority, BugResolutionStatus, BugProofType,
+    RiskLikelihood, RiskImpact, RiskLevel, RiskStatus
+} from "@/types";
+import { calculateRiskScore, getRiskLevel } from "@/lib/riskScoring";
+import { getNextDisplayId } from "@/lib/testBugHelpers";
 
 interface DbProfile {
     id: string;
@@ -100,6 +109,95 @@ interface DbCredential {
     created_at: string;
     updated_at: string;
 }
+
+interface DbTestCase {
+    id: string;
+    display_id: string;
+    project_id: string;
+    team_id: string;
+    module: string;
+    test_scenario: string;
+    priority: string;
+    severity: string;
+    test_steps: string;
+    test_data: string;
+    expected_result: string;
+    status: string;
+    created_by: string | null;
+    created_at: string;
+    updated_at: string;
+}
+
+interface DbTestRun {
+    id: string;
+    test_case_id: string;
+    project_id: string;
+    release_version: string;
+    snapshot_steps: string;
+    snapshot_test_data: string;
+    snapshot_expected_result: string;
+    actual_result: string;
+    outcome: string;
+    notes: string | null;
+    tester_id: string | null;
+    tester_name: string;
+    linked_bug_ids: string[] | null;
+    executed_at: string;
+    created_at: string;
+}
+
+interface DbBugReport {
+    id: string;
+    display_id: string;
+    project_id: string;
+    team_id: string;
+    linked_test_id: string | null;
+    linked_test_display_id: string | null;
+    linked_test_run_id: string | null;
+    linked_task_id: string | null;
+    title: string;
+    severity: string;
+    priority: string;
+    steps_to_reproduce: string;
+    expected_result: string;
+    actual_result: string;
+    resolution_status: string;
+    reopen_reason: string | null;
+    proof_type: string;
+    proof_content: string | null;
+    proof_contributor_name: string | null;
+    proof_updated_at: string | null;
+    reported_by: string | null;
+    reported_by_name: string | null;
+    created_at: string;
+    updated_at: string;
+}
+
+interface DbRiskItem {
+    id: string;
+    display_id: string;
+    project_id: string;
+    team_id: string;
+    asset_name: string;
+    threat_description: string;
+    likelihood: number;
+    impact: number;
+    score: number;
+    level: string;
+    mitigation: string;
+    owner_id: string | null;
+    owner_name: string | null;
+    review_date: string | null;
+    status: string;
+    linked_bug_id: string | null;
+    linked_bug_display_id: string | null;
+    linked_test_run_id: string | null;
+    linked_task_id: string | null;
+    created_by: string | null;
+    created_at: string;
+    updated_at: string;
+}
+
 import useSWR from "swr";
 
 const GUEST_TASKS_KEY = "taskflow_guest_tasks";
@@ -110,6 +208,10 @@ const GUEST_TEAM_MEMBERS_KEY = "taskflow_guest_team_members";
 const GUEST_PROFILES_KEY = "taskflow_guest_profiles";
 const GUEST_PROJECTS_KEY = "taskflow_guest_projects";
 const GUEST_INVITATIONS_KEY = "taskflow_guest_invitations";
+const GUEST_TEST_CASES_KEY = "taskflow_guest_test_cases";
+const GUEST_TEST_RUNS_KEY = "taskflow_guest_test_runs";
+const GUEST_BUGS_KEY = "taskflow_guest_bugs";
+const GUEST_RISKS_KEY = "taskflow_guest_risks";
 
 function getGuestData<T>(key: string): T[] {
     if (typeof window === "undefined") return [];
@@ -117,8 +219,10 @@ function getGuestData<T>(key: string): T[] {
         const data = JSON.parse(localStorage.getItem(key) || "[]");
         return (data as Record<string, unknown>[]).map((item) => ({
             ...item,
-            createdAt: new Date(item.createdAt as string),
-            updatedAt: new Date(item.updatedAt as string),
+            createdAt: item.createdAt ? new Date(item.createdAt as string) : new Date(),
+            updatedAt: item.updatedAt ? new Date(item.updatedAt as string) : new Date(),
+            executedAt: item.executedAt ? new Date(item.executedAt as string) : undefined,
+            proofUpdatedAt: item.proofUpdatedAt ? new Date(item.proofUpdatedAt as string) : undefined,
         })) as unknown as T[];
     } catch {
         return [];
@@ -180,6 +284,22 @@ interface DataContextType {
     acceptInvitation: (token: string) => Promise<void>;
     cancelInvitation: (invitationId: string) => Promise<void>;
     fetchTeamInvitations: (teamId: string) => Promise<TeamInvitation[]>;
+
+    // ── Test Cases, Bugs & Risks Extensions ────────────────
+    testCases: TestCase[];
+    testRuns: TestRun[];
+    bugs: BugReport[];
+    risks: RiskItem[];
+    createTestCase: (tc: Partial<TestCase>) => Promise<TestCase | null>;
+    updateTestCase: (id: string, updates: Partial<TestCase>) => Promise<void>;
+    deleteTestCase: (id: string) => Promise<void>;
+    createTestRun: (run: Partial<TestRun>) => Promise<TestRun | null>;
+    createBug: (bug: Partial<BugReport>) => Promise<BugReport | null>;
+    updateBug: (id: string, updates: Partial<BugReport>) => Promise<void>;
+    deleteBug: (id: string) => Promise<void>;
+    createRisk: (risk: Partial<RiskItem>) => Promise<RiskItem | null>;
+    updateRisk: (id: string, updates: Partial<RiskItem>) => Promise<void>;
+    deleteRisk: (id: string) => Promise<void>;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -260,7 +380,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             .eq("user_id", user.id);
             
         if (error || !data) return [];
-        return (data as any[]).map((item) => {
+        return (data as unknown as { teams: DbTeam | null }[]).map((item) => {
             const t = item.teams;
             if (!t) return null;
             return {
@@ -315,7 +435,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             id: inv.id,
             teamId: inv.team_id,
             email: inv.email,
-            role: inv.role as any,
+            role: inv.role as TeamMember["role"],
             token: inv.token,
             status: inv.status,
             invitedBy: inv.invited_by,
@@ -346,7 +466,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         if (error || !data) return [];
         
         const uniqueProfiles = new Map<string, Profile>();
-        (data as any[]).forEach((item) => {
+        (data as unknown as { user_id: string; profiles: DbProfile | null }[]).forEach((item) => {
             const p = item.profiles;
             if (p) {
                 uniqueProfiles.set(p.id, {
@@ -359,6 +479,134 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             }
         });
         return Array.from(uniqueProfiles.values());
+    };
+
+    const fetchTestCases = async (): Promise<TestCase[]> => {
+        if (!user) return getGuestData<TestCase>(GUEST_TEST_CASES_KEY);
+        const teamIds = teams.map((t) => t.id);
+        if (teamIds.length === 0) return [];
+        const { data, error } = await supabase
+            .from("test_cases")
+            .select("*")
+            .in("team_id", teamIds);
+        if (error || !data) return [];
+        return (data as DbTestCase[]).map((tc) => ({
+            id: tc.id,
+            displayId: tc.display_id,
+            projectId: tc.project_id,
+            teamId: tc.team_id,
+            module: tc.module,
+            testScenario: tc.test_scenario,
+            priority: tc.priority as TestPriority,
+            severity: tc.severity as TestSeverity,
+            testSteps: tc.test_steps,
+            testData: tc.test_data,
+            expectedResult: tc.expected_result,
+            status: tc.status as TestCaseStatus,
+            createdBy: tc.created_by || undefined,
+            createdAt: new Date(tc.created_at),
+            updatedAt: new Date(tc.updated_at),
+        }));
+    };
+
+    const fetchTestRuns = async (): Promise<TestRun[]> => {
+        if (!user) return getGuestData<TestRun>(GUEST_TEST_RUNS_KEY);
+        const projectIds = projects.map((p) => p.id);
+        if (projectIds.length === 0) return [];
+        const { data, error } = await supabase
+            .from("test_runs")
+            .select("*")
+            .in("project_id", projectIds);
+        if (error || !data) return [];
+        return (data as DbTestRun[]).map((tr) => ({
+            id: tr.id,
+            testCaseId: tr.test_case_id,
+            projectId: tr.project_id,
+            releaseVersion: tr.release_version,
+            snapshotSteps: tr.snapshot_steps,
+            snapshotTestData: tr.snapshot_test_data,
+            snapshotExpectedResult: tr.snapshot_expected_result,
+            actualResult: tr.actual_result,
+            outcome: tr.outcome as TestRunOutcome,
+            notes: tr.notes || undefined,
+            testerId: tr.tester_id || undefined,
+            testerName: tr.tester_name,
+            linkedBugIds: tr.linked_bug_ids || [],
+            executedAt: new Date(tr.executed_at),
+            createdAt: new Date(tr.created_at),
+        }));
+    };
+
+    const fetchBugs = async (): Promise<BugReport[]> => {
+        if (!user) return getGuestData<BugReport>(GUEST_BUGS_KEY);
+        const teamIds = teams.map((t) => t.id);
+        if (teamIds.length === 0) return [];
+        const { data, error } = await supabase
+            .from("bugs")
+            .select("*")
+            .in("team_id", teamIds);
+        if (error || !data) return [];
+        return (data as DbBugReport[]).map((b) => ({
+            id: b.id,
+            displayId: b.display_id,
+            projectId: b.project_id,
+            teamId: b.team_id,
+            linkedTestId: b.linked_test_id || undefined,
+            linkedTestDisplayId: b.linked_test_display_id || undefined,
+            linkedTestRunId: b.linked_test_run_id || undefined,
+            linkedTaskId: b.linked_task_id || undefined,
+            title: b.title,
+            severity: b.severity as BugSeverity,
+            priority: b.priority as BugPriority,
+            stepsToReproduce: b.steps_to_reproduce,
+            expectedResult: b.expected_result,
+            actualResult: b.actual_result,
+            resolutionStatus: b.resolution_status as BugResolutionStatus,
+            reopenReason: b.reopen_reason || undefined,
+            proofType: (b.proof_type || "none") as BugProofType,
+            proofContent: b.proof_content || undefined,
+            proofContributorName: b.proof_contributor_name || undefined,
+            proofUpdatedAt: b.proof_updated_at ? new Date(b.proof_updated_at) : undefined,
+            reportedBy: b.reported_by || undefined,
+            reportedByName: b.reported_by_name || undefined,
+            createdAt: new Date(b.created_at),
+            updatedAt: new Date(b.updated_at),
+        }));
+    };
+
+    const fetchRisks = async (): Promise<RiskItem[]> => {
+        if (!user) return getGuestData<RiskItem>(GUEST_RISKS_KEY);
+        const teamIds = teams.map((t) => t.id);
+        if (teamIds.length === 0) return [];
+        const { data, error } = await supabase
+            .from("risks")
+            .select("*")
+            .in("team_id", teamIds);
+        if (error || !data) return [];
+        return (data as DbRiskItem[]).map((r) => ({
+            id: r.id,
+            displayId: r.display_id,
+            projectId: r.project_id,
+            teamId: r.team_id,
+            assetName: r.asset_name,
+            threatDescription: r.threat_description,
+            likelihood: r.likelihood as RiskLikelihood,
+            impact: r.impact as RiskImpact,
+            score: r.score,
+            level: r.level as RiskLevel,
+            mitigation: r.mitigation,
+            ownerId: r.owner_id || undefined,
+            ownerName: r.owner_name || undefined,
+            reviewDate: r.review_date || undefined,
+            status: r.status as RiskStatus,
+            linkedBugId: r.linked_bug_id || undefined,
+            linkedBugDisplayId: r.linked_bug_display_id || undefined,
+            linkedTestRunId: r.linked_test_run_id || undefined,
+            linkedTaskId: r.linked_task_id || undefined,
+            createdBy: r.created_by || undefined,
+            createdAt: new Date(r.created_at),
+            updatedAt: new Date(r.updated_at),
+        }));
     };
 
     // --- SWR Hooks ---
@@ -390,10 +638,26 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         authLoading ? null : (user ? `credentials-${user.id}` : 'credentials-guest'), fetchCredentials, swrOpts
     );
 
-    const loading = authLoading || tasksLoading || notesLoading || credentialsLoading || teamsLoading || profilesLoading || projectsLoading || invitationsLoading;
+    const { data: testCases = [], mutate: mutateTestCases, isLoading: testCasesLoading } = useSWR(
+        authLoading ? null : (user ? `test-cases-${user.id}-${projects.map(p => p.id).join(",")}` : 'test-cases-guest'), fetchTestCases, swrOpts
+    );
+    const { data: testRuns = [], mutate: mutateTestRuns, isLoading: testRunsLoading } = useSWR(
+        authLoading ? null : (user ? `test-runs-${user.id}-${projects.map(p => p.id).join(",")}` : 'test-runs-guest'), fetchTestRuns, swrOpts
+    );
+    const { data: bugs = [], mutate: mutateBugs, isLoading: bugsLoading } = useSWR(
+        authLoading ? null : (user ? `bugs-${user.id}-${projects.map(p => p.id).join(",")}` : 'bugs-guest'), fetchBugs, swrOpts
+    );
+    const { data: risks = [], mutate: mutateRisks, isLoading: risksLoading } = useSWR(
+        authLoading ? null : (user ? `risks-${user.id}-${projects.map(p => p.id).join(",")}` : 'risks-guest'), fetchRisks, swrOpts
+    );
+
+    const loading = authLoading || tasksLoading || notesLoading || credentialsLoading || teamsLoading || profilesLoading || projectsLoading || invitationsLoading || testCasesLoading || testRunsLoading || bugsLoading || risksLoading;
 
     const refreshData = async () => {
-        await Promise.all([mutateTasks(), mutateNotes(), mutateCredentials(), mutateProjects(), mutateInvitations()]);
+        await Promise.all([
+            mutateTasks(), mutateNotes(), mutateCredentials(), mutateProjects(),
+            mutateInvitations(), mutateTestCases(), mutateTestRuns(), mutateBugs(), mutateRisks()
+        ]);
     };
 
     // --- Realtime Subscriptions ---
@@ -452,9 +716,16 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
                 recurrence: task.recurrence || null, 
                 task_order: tasks.length,
                 team_id: task.teamId || null,
+                project_id: task.projectId || null,
                 assigned_to: task.assignedTo || null,
             }).select().single();
-            if (!error && data) {
+
+            if (error) {
+                console.error("Failed to create task in Supabase:", error);
+                throw error;
+            }
+
+            if (data) {
                 const nt: Task = {
                     id: data.id, 
                     uid: data.uid, 
@@ -466,6 +737,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
                     dueTime: data.due_time, 
                     recurrence: data.recurrence,
                     teamId: data.team_id,
+                    projectId: data.project_id,
                     assignedTo: data.assigned_to,
                     order: data.task_order, 
                     createdAt: new Date(data.created_at), 
@@ -487,6 +759,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
                 dueTime: task.dueTime,
                 recurrence: task.recurrence || "none", 
                 teamId: task.teamId,
+                projectId: task.projectId,
                 assignedTo: task.assignedTo,
                 order: tasks.length, 
                 createdAt: new Date(), 
@@ -506,6 +779,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     const updateTask = async (id: string, updates: Partial<Task>) => {
         updateTaskOptimistic(id, updates);
         if (user) {
+            // eslint-disable-next-line react-hooks/purity
             realtimeCooldown.current = Date.now() + 3000;
             const db: Record<string, unknown> = { updated_at: new Date().toISOString() };
             if ("title" in updates) db.title = updates.title;
@@ -517,11 +791,27 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             if ("recurrence" in updates) db.recurrence = updates.recurrence || null;
             if ("order" in updates) db.task_order = updates.order;
             if ("teamId" in updates) db.team_id = updates.teamId || null;
+            if ("projectId" in updates) db.project_id = updates.projectId || null;
             if ("assignedTo" in updates) db.assigned_to = updates.assignedTo || null;
-            await supabase.from("tasks").update(db).eq("id", id);
+            
+            const { error } = await supabase.from("tasks").update(db).eq("id", id);
+            if (error) {
+                console.error("Failed to update task in Supabase:", error);
+                throw error;
+            }
             mutateTasks(); // Revalidate
         } else {
             saveGuestData(GUEST_TASKS_KEY, tasks.map(t => t.id === id ? { ...t, ...updates, updatedAt: new Date() } : t));
+        }
+
+        // Auto-advance linked bug to ready_to_verify when fix task is completed
+        if (updates.status === "done") {
+            const linkedBugs = bugs.filter((b) => b.linkedTaskId === id);
+            for (const b of linkedBugs) {
+                if (b.resolutionStatus === "open" || b.resolutionStatus === "in_progress") {
+                    await updateBug(b.id, { resolutionStatus: "ready_to_verify" });
+                }
+            }
         }
     };
 
@@ -799,7 +1089,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
                 id: crypto.randomUUID(),
                 teamId,
                 userId: fakeId,
-                role: role as any,
+                role: role as TeamMember["role"],
                 joinedAt: new Date()
             };
             const currentGuestMembers = getGuestData<TeamMember>(GUEST_TEAM_MEMBERS_KEY);
@@ -840,7 +1130,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         } else {
             const currentGuestMembers = getGuestData<TeamMember>(GUEST_TEAM_MEMBERS_KEY);
             const next = currentGuestMembers.map(tm => 
-                (tm.teamId === teamId && tm.userId === memberId) ? { ...tm, role: role as any } : tm
+                (tm.teamId === teamId && tm.userId === memberId) ? { ...tm, role: role as TeamMember["role"] } : tm
             );
             saveGuestData(GUEST_TEAM_MEMBERS_KEY, next);
             await mutateProfiles();
@@ -872,11 +1162,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             
         if (error || !data) return [];
         
-        return (data as any[]).map(item => ({
+        return (data as unknown as (DbTeamMember & { profiles?: DbProfile })[]).map(item => ({
             id: item.id,
             teamId: item.team_id,
             userId: item.user_id,
-            role: item.role as any,
+            role: item.role as TeamMember["role"],
             joinedAt: new Date(item.joined_at),
             profile: item.profiles ? {
                 id: item.profiles.id,
@@ -946,7 +1236,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
     const updateProject = async (id: string, updates: Partial<Project>): Promise<void> => {
         if (user) {
-            const dbUpdates: Record<string, any> = { updated_at: new Date().toISOString() };
+            const dbUpdates: Record<string, unknown> = { updated_at: new Date().toISOString() };
             if (updates.name !== undefined) dbUpdates.name = updates.name;
             if (updates.description !== undefined) dbUpdates.description = updates.description;
             if (updates.color !== undefined) dbUpdates.color = updates.color;
@@ -1001,7 +1291,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
                 id: data.id,
                 teamId: data.team_id,
                 email: data.email,
-                role: data.role as any,
+                role: data.role as TeamMember["role"],
                 token: data.token,
                 status: data.status,
                 invitedBy: data.invited_by,
@@ -1078,13 +1368,512 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             id: inv.id,
             teamId: inv.team_id,
             email: inv.email,
-            role: inv.role as any,
+            role: inv.role as TeamMember["role"],
             token: inv.token,
             status: inv.status,
             invitedBy: inv.invited_by,
             createdAt: new Date(inv.created_at),
             expiresAt: new Date(inv.expires_at)
         }));
+    };
+
+    // ── Test Cases Mutations ──────────────────────────────
+    const createTestCase = async (tc: Partial<TestCase>): Promise<TestCase | null> => {
+        const displayId = tc.displayId || getNextDisplayId("TC", testCases.map(t => t.displayId));
+        if (user) {
+            const { data, error } = await supabase.from("test_cases").insert({
+                display_id: displayId,
+                project_id: tc.projectId,
+                team_id: tc.teamId,
+                module: tc.module || "General",
+                test_scenario: tc.testScenario || "",
+                priority: tc.priority || "medium",
+                severity: tc.severity || "medium",
+                test_steps: tc.testSteps || "",
+                test_data: tc.testData || "",
+                expected_result: tc.expectedResult || "",
+                status: tc.status || "active",
+                created_by: user.id,
+            }).select().single();
+
+            if (error) {
+                console.error("Failed to create test case in Supabase:", error);
+                throw new Error(error.message);
+            }
+            if (data) {
+                const ntc: TestCase = {
+                    id: data.id,
+                    displayId: data.display_id,
+                    projectId: data.project_id,
+                    teamId: data.team_id,
+                    module: data.module,
+                    testScenario: data.test_scenario,
+                    priority: data.priority as TestPriority,
+                    severity: data.severity as TestSeverity,
+                    testSteps: data.test_steps,
+                    testData: data.test_data,
+                    expectedResult: data.expected_result,
+                    status: data.status as TestCaseStatus,
+                    createdBy: data.created_by,
+                    createdAt: new Date(data.created_at),
+                    updatedAt: new Date(data.updated_at),
+                };
+                mutateTestCases([...testCases, ntc], false);
+                return ntc;
+            }
+            return null;
+        } else {
+            const ntc: TestCase = {
+                id: crypto.randomUUID(),
+                displayId,
+                projectId: tc.projectId || "",
+                teamId: tc.teamId || "",
+                module: tc.module || "General",
+                testScenario: tc.testScenario || "",
+                priority: tc.priority || "medium",
+                severity: tc.severity || "medium",
+                testSteps: tc.testSteps || "",
+                testData: tc.testData || "",
+                expectedResult: tc.expectedResult || "",
+                status: tc.status || "active",
+                createdAt: new Date(),
+                updatedAt: new Date(),
+            };
+            const next = [...testCases, ntc];
+            mutateTestCases(next, false);
+            saveGuestData(GUEST_TEST_CASES_KEY, next);
+            return ntc;
+        }
+    };
+
+    const updateTestCase = async (id: string, updates: Partial<TestCase>): Promise<void> => {
+        const next = testCases.map(tc => tc.id === id ? { ...tc, ...updates, updatedAt: new Date() } : tc);
+        mutateTestCases(next, false);
+        if (user) {
+            const db: Record<string, unknown> = { updated_at: new Date().toISOString() };
+            if ("module" in updates) db.module = updates.module;
+            if ("testScenario" in updates) db.test_scenario = updates.testScenario;
+            if ("priority" in updates) db.priority = updates.priority;
+            if ("severity" in updates) db.severity = updates.severity;
+            if ("testSteps" in updates) db.test_steps = updates.testSteps;
+            if ("testData" in updates) db.test_data = updates.testData;
+            if ("expectedResult" in updates) db.expected_result = updates.expectedResult;
+            if ("status" in updates) db.status = updates.status;
+
+            const { error } = await supabase.from("test_cases").update(db).eq("id", id);
+            if (error) {
+                console.error("Failed to update test case in Supabase:", error);
+                throw new Error(error.message);
+            }
+            mutateTestCases();
+        } else {
+            saveGuestData(GUEST_TEST_CASES_KEY, next);
+        }
+    };
+
+    const deleteTestCase = async (id: string): Promise<void> => {
+        const next = testCases.filter(tc => tc.id !== id);
+        mutateTestCases(next, false);
+        if (user) {
+            const { error } = await supabase.from("test_cases").delete().eq("id", id);
+            if (error) throw new Error(error.message);
+            mutateTestCases();
+        } else {
+            saveGuestData(GUEST_TEST_CASES_KEY, next);
+        }
+    };
+
+    // ── Test Runs Mutations ───────────────────────────────
+    const createTestRun = async (run: Partial<TestRun>): Promise<TestRun | null> => {
+        const parentCase = testCases.find(tc => tc.id === run.testCaseId);
+        const snapshotSteps = run.snapshotSteps || parentCase?.testSteps || "";
+        const snapshotTestData = run.snapshotTestData || parentCase?.testData || "";
+        const snapshotExpectedResult = run.snapshotExpectedResult || parentCase?.expectedResult || "";
+
+        if (user) {
+            const { data, error } = await supabase.from("test_runs").insert({
+                test_case_id: run.testCaseId,
+                project_id: run.projectId,
+                release_version: run.releaseVersion || "v1.0",
+                snapshot_steps: snapshotSteps,
+                snapshot_test_data: snapshotTestData,
+                snapshot_expected_result: snapshotExpectedResult,
+                actual_result: run.actualResult || "",
+                outcome: run.outcome || "passed",
+                notes: run.notes || null,
+                tester_id: user.id,
+                tester_name: run.testerName || user.email || "Tester",
+                linked_bug_ids: run.linkedBugIds || [],
+                executed_at: run.executedAt ? new Date(run.executedAt).toISOString() : new Date().toISOString(),
+            }).select().single();
+
+            if (error) {
+                console.error("Failed to create test run in Supabase:", error);
+                throw new Error(error.message);
+            }
+            if (data) {
+                const ntr: TestRun = {
+                    id: data.id,
+                    testCaseId: data.test_case_id,
+                    projectId: data.project_id,
+                    releaseVersion: data.release_version,
+                    snapshotSteps: data.snapshot_steps,
+                    snapshotTestData: data.snapshot_test_data,
+                    snapshotExpectedResult: data.snapshot_expected_result,
+                    actualResult: data.actual_result,
+                    outcome: data.outcome as TestRunOutcome,
+                    notes: data.notes || undefined,
+                    testerId: data.tester_id || undefined,
+                    testerName: data.tester_name,
+                    linkedBugIds: data.linked_bug_ids || [],
+                    executedAt: new Date(data.executed_at),
+                    createdAt: new Date(data.created_at),
+                };
+                mutateTestRuns([...testRuns, ntr], false);
+                return ntr;
+            }
+            return null;
+        } else {
+            const ntr: TestRun = {
+                id: crypto.randomUUID(),
+                testCaseId: run.testCaseId || "",
+                projectId: run.projectId || "",
+                releaseVersion: run.releaseVersion || "v1.0",
+                snapshotSteps,
+                snapshotTestData,
+                snapshotExpectedResult,
+                actualResult: run.actualResult || "",
+                outcome: run.outcome || "passed",
+                notes: run.notes,
+                testerName: run.testerName || "Guest Tester",
+                linkedBugIds: run.linkedBugIds || [],
+                executedAt: run.executedAt ? new Date(run.executedAt) : new Date(),
+                createdAt: new Date(),
+            };
+            const next = [...testRuns, ntr];
+            mutateTestRuns(next, false);
+            saveGuestData(GUEST_TEST_RUNS_KEY, next);
+            return ntr;
+        }
+    };
+
+    // ── Bug Reports Mutations ─────────────────────────────
+    const createBug = async (bug: Partial<BugReport>): Promise<BugReport | null> => {
+        const displayId = bug.displayId || getNextDisplayId("BUG", bugs.map(b => b.displayId));
+        const linkedTc = bug.linkedTestId ? testCases.find(tc => tc.id === bug.linkedTestId) : null;
+        const linkedTestDisplayId = bug.linkedTestDisplayId || linkedTc?.displayId;
+
+        if (user) {
+            const { data, error } = await supabase.from("bugs").insert({
+                display_id: displayId,
+                project_id: bug.projectId,
+                team_id: bug.teamId,
+                linked_test_id: bug.linkedTestId || null,
+                linked_test_display_id: linkedTestDisplayId || null,
+                linked_test_run_id: bug.linkedTestRunId || null,
+                linked_task_id: bug.linkedTaskId || null,
+                title: bug.title || "Untitled Bug",
+                severity: bug.severity || "medium",
+                priority: bug.priority || "medium",
+                steps_to_reproduce: bug.stepsToReproduce || "",
+                expected_result: bug.expectedResult || "",
+                actual_result: bug.actualResult || "",
+                resolution_status: bug.resolutionStatus || "open",
+                reopen_reason: bug.reopenReason || null,
+                proof_type: bug.proofType || "none",
+                proof_content: bug.proofContent || null,
+                proof_contributor_name: bug.proofContributorName || user.email || "Reporter",
+                proof_updated_at: bug.proofContent ? new Date().toISOString() : null,
+                reported_by: user.id,
+                reported_by_name: bug.reportedByName || user.email || "Reporter",
+            }).select().single();
+
+            if (error) {
+                console.error("Failed to create bug report in Supabase:", error);
+                throw new Error(error.message);
+            }
+            if (data) {
+                const nb: BugReport = {
+                    id: data.id,
+                    displayId: data.display_id,
+                    projectId: data.project_id,
+                    teamId: data.team_id,
+                    linkedTestId: data.linked_test_id || undefined,
+                    linkedTestDisplayId: data.linked_test_display_id || undefined,
+                    linkedTestRunId: data.linked_test_run_id || undefined,
+                    linkedTaskId: data.linked_task_id || undefined,
+                    title: data.title,
+                    severity: data.severity as BugSeverity,
+                    priority: data.priority as BugPriority,
+                    stepsToReproduce: data.steps_to_reproduce,
+                    expectedResult: data.expected_result,
+                    actualResult: data.actual_result,
+                    resolutionStatus: data.resolution_status as BugResolutionStatus,
+                    reopenReason: data.reopen_reason || undefined,
+                    proofType: (data.proof_type || "none") as BugProofType,
+                    proofContent: data.proof_content || undefined,
+                    proofContributorName: data.proof_contributor_name || undefined,
+                    proofUpdatedAt: data.proof_updated_at ? new Date(data.proof_updated_at) : undefined,
+                    reportedBy: data.reported_by || undefined,
+                    reportedByName: data.reported_by_name || undefined,
+                    createdAt: new Date(data.created_at),
+                    updatedAt: new Date(data.updated_at),
+                };
+                mutateBugs([...bugs, nb], false);
+
+                if (bug.linkedTestRunId) {
+                    const targetRun = testRuns.find(r => r.id === bug.linkedTestRunId);
+                    if (targetRun) {
+                        const updatedLinked = Array.from(new Set([...(targetRun.linkedBugIds || []), displayId]));
+                        await supabase.from("test_runs").update({ linked_bug_ids: updatedLinked }).eq("id", bug.linkedTestRunId);
+                        mutateTestRuns(testRuns.map(r => r.id === bug.linkedTestRunId ? { ...r, linkedBugIds: updatedLinked } : r), false);
+                    }
+                }
+                return nb;
+            }
+            return null;
+        } else {
+            const nb: BugReport = {
+                id: crypto.randomUUID(),
+                displayId,
+                projectId: bug.projectId || "",
+                teamId: bug.teamId || "",
+                linkedTestId: bug.linkedTestId,
+                linkedTestDisplayId,
+                linkedTestRunId: bug.linkedTestRunId,
+                linkedTaskId: bug.linkedTaskId,
+                title: bug.title || "Untitled Bug",
+                severity: bug.severity || "medium",
+                priority: bug.priority || "medium",
+                stepsToReproduce: bug.stepsToReproduce || "",
+                expectedResult: bug.expectedResult || "",
+                actualResult: bug.actualResult || "",
+                resolutionStatus: bug.resolutionStatus || "open",
+                reopenReason: bug.reopenReason,
+                proofType: bug.proofType || "none",
+                proofContent: bug.proofContent,
+                proofContributorName: bug.proofContributorName || "Guest Contributor",
+                proofUpdatedAt: bug.proofContent ? new Date() : undefined,
+                createdAt: new Date(),
+                updatedAt: new Date(),
+            };
+            const next = [...bugs, nb];
+            mutateBugs(next, false);
+            saveGuestData(GUEST_BUGS_KEY, next);
+
+            if (bug.linkedTestRunId) {
+                const nextRuns = testRuns.map(r => {
+                    if (r.id === bug.linkedTestRunId) {
+                        return { ...r, linkedBugIds: Array.from(new Set([...(r.linkedBugIds || []), displayId])) };
+                    }
+                    return r;
+                });
+                mutateTestRuns(nextRuns, false);
+                saveGuestData(GUEST_TEST_RUNS_KEY, nextRuns);
+            }
+            return nb;
+        }
+    };
+
+    const updateBug = async (id: string, updates: Partial<BugReport>): Promise<void> => {
+        const next = bugs.map(b => b.id === id ? { ...b, ...updates, updatedAt: new Date() } : b);
+        mutateBugs(next, false);
+        if (user) {
+            const db: Record<string, unknown> = { updated_at: new Date().toISOString() };
+            if ("title" in updates) db.title = updates.title;
+            if ("severity" in updates) db.severity = updates.severity;
+            if ("priority" in updates) db.priority = updates.priority;
+            if ("stepsToReproduce" in updates) db.steps_to_reproduce = updates.stepsToReproduce;
+            if ("expectedResult" in updates) db.expected_result = updates.expectedResult;
+            if ("actualResult" in updates) db.actual_result = updates.actualResult;
+            if ("resolutionStatus" in updates) db.resolution_status = updates.resolutionStatus;
+            if ("reopenReason" in updates) db.reopen_reason = updates.reopenReason || null;
+            if ("linkedTaskId" in updates) db.linked_task_id = updates.linkedTaskId || null;
+            if ("proofType" in updates) db.proof_type = updates.proofType;
+            if ("proofContent" in updates) {
+                db.proof_content = updates.proofContent || null;
+                db.proof_updated_at = new Date().toISOString();
+            }
+            if ("proofContributorName" in updates) db.proof_contributor_name = updates.proofContributorName || null;
+
+            const { error } = await supabase.from("bugs").update(db).eq("id", id);
+            if (error) {
+                console.error("Failed to update bug report in Supabase:", error);
+                throw new Error(error.message);
+            }
+            mutateBugs();
+        } else {
+            saveGuestData(GUEST_BUGS_KEY, next);
+        }
+    };
+
+    const deleteBug = async (id: string): Promise<void> => {
+        const next = bugs.filter(b => b.id !== id);
+        mutateBugs(next, false);
+        if (user) {
+            const { error } = await supabase.from("bugs").delete().eq("id", id);
+            if (error) throw new Error(error.message);
+            mutateBugs();
+        } else {
+            saveGuestData(GUEST_BUGS_KEY, next);
+        }
+    };
+
+    // ── Risk Management Mutations ─────────────────────────
+    const createRisk = async (risk: Partial<RiskItem>): Promise<RiskItem | null> => {
+        const displayId = risk.displayId || getNextDisplayId("RSK", risks.map(r => r.displayId));
+        const likelihood = risk.likelihood || 3;
+        const impact = risk.impact || 3;
+        const score = calculateRiskScore(likelihood, impact);
+        const level = getRiskLevel(score);
+
+        if (user) {
+            const { data, error } = await supabase.from("risks").insert({
+                display_id: displayId,
+                project_id: risk.projectId,
+                team_id: risk.teamId,
+                asset_name: risk.assetName || "",
+                threat_description: risk.threatDescription || "",
+                likelihood,
+                impact,
+                score,
+                level,
+                mitigation: risk.mitigation || "",
+                owner_id: risk.ownerId || null,
+                owner_name: risk.ownerName || null,
+                review_date: risk.reviewDate || null,
+                status: risk.status || "open",
+                linked_bug_id: risk.linkedBugId || null,
+                linked_bug_display_id: risk.linkedBugDisplayId || null,
+                linked_test_run_id: risk.linkedTestRunId || null,
+                linked_task_id: risk.linkedTaskId || null,
+                created_by: user.id,
+            }).select().single();
+
+            if (error) {
+                console.error("Failed to create risk item in Supabase:", error);
+                throw new Error(error.message);
+            }
+            if (data) {
+                const nr: RiskItem = {
+                    id: data.id,
+                    displayId: data.display_id,
+                    projectId: data.project_id,
+                    teamId: data.team_id,
+                    assetName: data.asset_name,
+                    threatDescription: data.threat_description,
+                    likelihood: data.likelihood as RiskLikelihood,
+                    impact: data.impact as RiskImpact,
+                    score: data.score,
+                    level: data.level as RiskLevel,
+                    mitigation: data.mitigation,
+                    ownerId: data.owner_id || undefined,
+                    ownerName: data.owner_name || undefined,
+                    reviewDate: data.review_date || undefined,
+                    status: data.status as RiskStatus,
+                    linkedBugId: data.linked_bug_id || undefined,
+                    linkedBugDisplayId: data.linked_bug_display_id || undefined,
+                    linkedTestRunId: data.linked_test_run_id || undefined,
+                    linkedTaskId: data.linked_task_id || undefined,
+                    createdBy: data.created_by || undefined,
+                    createdAt: new Date(data.created_at),
+                    updatedAt: new Date(data.updated_at),
+                };
+                mutateRisks([...risks, nr], false);
+                return nr;
+            }
+            return null;
+        } else {
+            const nr: RiskItem = {
+                id: crypto.randomUUID(),
+                displayId,
+                projectId: risk.projectId || "",
+                teamId: risk.teamId || "",
+                assetName: risk.assetName || "",
+                threatDescription: risk.threatDescription || "",
+                likelihood,
+                impact,
+                score,
+                level,
+                mitigation: risk.mitigation || "",
+                ownerId: risk.ownerId,
+                ownerName: risk.ownerName,
+                reviewDate: risk.reviewDate,
+                status: risk.status || "open",
+                linkedBugId: risk.linkedBugId,
+                linkedBugDisplayId: risk.linkedBugDisplayId,
+                linkedTestRunId: risk.linkedTestRunId,
+                linkedTaskId: risk.linkedTaskId,
+                createdAt: new Date(),
+                updatedAt: new Date(),
+            };
+            const next = [...risks, nr];
+            mutateRisks(next, false);
+            saveGuestData(GUEST_RISKS_KEY, next);
+            return nr;
+        }
+    };
+
+    const updateRisk = async (id: string, updates: Partial<RiskItem>): Promise<void> => {
+        let recalcScore: number | undefined;
+        let recalcLevel: RiskLevel | undefined;
+
+        const current = risks.find(r => r.id === id);
+        const l = updates.likelihood ?? current?.likelihood;
+        const i = updates.impact ?? current?.impact;
+        if (l !== undefined && i !== undefined) {
+            recalcScore = calculateRiskScore(l, i);
+            recalcLevel = getRiskLevel(recalcScore);
+        }
+
+        const mergedUpdates: Partial<RiskItem> = {
+            ...updates,
+            ...(recalcScore !== undefined ? { score: recalcScore } : {}),
+            ...(recalcLevel !== undefined ? { level: recalcLevel } : {}),
+            updatedAt: new Date(),
+        };
+
+        const next = risks.map(r => r.id === id ? { ...r, ...mergedUpdates } : r);
+        mutateRisks(next, false);
+
+        if (user) {
+            const db: Record<string, unknown> = { updated_at: new Date().toISOString() };
+            if ("assetName" in updates) db.asset_name = updates.assetName;
+            if ("threatDescription" in updates) db.threat_description = updates.threatDescription;
+            if ("likelihood" in updates) db.likelihood = updates.likelihood;
+            if ("impact" in updates) db.impact = updates.impact;
+            if (recalcScore !== undefined) db.score = recalcScore;
+            if (recalcLevel !== undefined) db.level = recalcLevel;
+            if ("mitigation" in updates) db.mitigation = updates.mitigation;
+            if ("ownerId" in updates) db.owner_id = updates.ownerId || null;
+            if ("ownerName" in updates) db.owner_name = updates.ownerName || null;
+            if ("reviewDate" in updates) db.review_date = updates.reviewDate || null;
+            if ("status" in updates) db.status = updates.status;
+            if ("linkedBugId" in updates) db.linked_bug_id = updates.linkedBugId || null;
+            if ("linkedBugDisplayId" in updates) db.linked_bug_display_id = updates.linkedBugDisplayId || null;
+            if ("linkedTaskId" in updates) db.linked_task_id = updates.linkedTaskId || null;
+
+            const { error } = await supabase.from("risks").update(db).eq("id", id);
+            if (error) {
+                console.error("Failed to update risk item in Supabase:", error);
+                throw new Error(error.message);
+            }
+            mutateRisks();
+        } else {
+            saveGuestData(GUEST_RISKS_KEY, next);
+        }
+    };
+
+    const deleteRisk = async (id: string): Promise<void> => {
+        const next = risks.filter(r => r.id !== id);
+        mutateRisks(next, false);
+        if (user) {
+            const { error } = await supabase.from("risks").delete().eq("id", id);
+            if (error) throw new Error(error.message);
+            mutateRisks();
+        } else {
+            saveGuestData(GUEST_RISKS_KEY, next);
+        }
     };
 
     return (
@@ -1113,7 +1902,23 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             inviteTeamMember,
             acceptInvitation,
             cancelInvitation,
-            fetchTeamInvitations
+            fetchTeamInvitations,
+
+            // ── Test Cases, Bugs & Risks Extensions ────────────────
+            testCases,
+            testRuns,
+            bugs,
+            risks,
+            createTestCase,
+            updateTestCase,
+            deleteTestCase,
+            createTestRun,
+            createBug,
+            updateBug,
+            deleteBug,
+            createRisk,
+            updateRisk,
+            deleteRisk
         }}>
             {children}
         </DataContext.Provider>

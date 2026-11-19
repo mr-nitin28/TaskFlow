@@ -16,6 +16,7 @@ import GuestBanner from "@/components/ui/GuestBanner";
 import Loader from "@/components/ui/Loader";
 import EmptyState from "@/components/ui/EmptyState";
 import Button from "@/components/ui/Button";
+import { useToast } from "@/components/ui/Toast";
 import TaskToolbar, { type SortOption } from "@/components/tasks/TaskToolbar";
 import TaskCreateForm from "@/components/tasks/TaskCreateForm";
 import TaskCard from "@/components/tasks/TaskCard";
@@ -25,6 +26,7 @@ function TasksContent() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { toast } = useToast();
 
   const { user } = useAuth();
   const isMobile = useIsMobile();
@@ -90,17 +92,27 @@ function TasksContent() {
   /** Create a new task from the form */
   const handleCreate = async (data: TaskFormValues) => {
     setSaving(true);
-    await createTask({
-      title: data.title.trim(),
-      description: data.description?.trim() || undefined,
-      status: data.status,
-      priority: data.priority,
-      dueDate: data.dueDate || undefined,
-      dueTime: data.dueTime || undefined,
-      recurrence: data.recurrence && data.recurrence !== "none" ? data.recurrence : undefined,
-    });
-    setShowForm(false);
-    setSaving(false);
+    try {
+      await createTask({
+        title: data.title.trim(),
+        description: data.description?.trim() || undefined,
+        status: data.status,
+        priority: data.priority,
+        dueDate: data.dueDate || undefined,
+        dueTime: data.dueTime || undefined,
+        recurrence: data.recurrence && data.recurrence !== "none" ? data.recurrence : undefined,
+        teamId: data.teamId || undefined,
+        projectId: data.projectId || undefined,
+        assignedTo: data.assignedTo || undefined,
+      });
+      setShowForm(false);
+      toast("Task created successfully", "success");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to create task";
+      toast(msg, "error");
+    } finally {
+      setSaving(false);
+    }
   };
 
   /** Delete a task */
@@ -122,8 +134,14 @@ function TasksContent() {
     if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
     autoSaveTimer.current = setTimeout(async () => {
       setSaving(true);
-      await updateTask(task.id, updates);
-      setSaving(false);
+      try {
+        await updateTask(task.id, updates);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : "Failed to save task update";
+        toast(msg, "error");
+      } finally {
+        setSaving(false);
+      }
     }, 600);
   };
 

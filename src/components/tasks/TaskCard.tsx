@@ -1,11 +1,12 @@
 "use client";
 
-import { Trash2, Calendar, AlertTriangle } from "lucide-react";
+import { Trash2, Calendar, AlertTriangle, Folder, Bug } from "lucide-react";
 import { motion } from "framer-motion";
 import { format } from "date-fns";
 import { Task } from "@/types";
 import { STATUS_CONFIG, PRIORITY_CONFIG } from "@/lib/constants";
 import Badge from "@/components/ui/Badge";
+import { useData } from "@/context/DataContext";
 
 interface TaskCardProps {
   task: Task;
@@ -16,10 +17,14 @@ interface TaskCardProps {
 }
 
 export default function TaskCard({ task, isSelected, onSelect, onCycleStatus, onDelete }: TaskCardProps) {
+  const { projects, bugs } = useData();
   const si = STATUS_CONFIG[task.status] ?? STATUS_CONFIG.todo;
   const pi = PRIORITY_CONFIG[task.priority] ?? PRIORITY_CONFIG.medium;
   const StatusIcon = si.icon;
   const isOverdue = !!(task.dueDate && task.status !== "done" && new Date(`${task.dueDate}T${task.dueTime || "23:59"}`) < new Date());
+
+  const project = task.projectId ? projects.find((p) => p.id === task.projectId) : null;
+  const linkedBug = bugs.find((b) => b.linkedTaskId === task.id || b.id === task.linkedBugId);
 
   return (
     <motion.div
@@ -97,6 +102,26 @@ export default function TaskCard({ task, isSelected, onSelect, onCycleStatus, on
               {isOverdue ? <AlertTriangle size={12} /> : <Calendar size={12} />}
               {format(new Date(`${task.dueDate}T00:00:00`), "MMM d")}
               {task.dueTime ? ` at ${task.dueTime}` : ""}
+            </span>
+          )}
+
+          {project && (
+            <span
+              className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border border-purple-200 bg-[#F9F0FB] text-[#5D1C6A]"
+              title={`Project: ${project.name}`}
+            >
+              <Folder size={11} style={{ color: project.color || "#5D1C6A" }} />
+              <span className="truncate max-w-[100px]">{project.name}</span>
+            </span>
+          )}
+
+          {linkedBug && (
+            <span
+              className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border border-rose-200 bg-rose-50 text-rose-700"
+              title={`Linked to Bug: ${linkedBug.displayId}`}
+            >
+              <Bug size={11} />
+              <span>{linkedBug.displayId}</span>
             </span>
           )}
         </div>
