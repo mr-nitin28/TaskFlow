@@ -277,7 +277,8 @@ CREATE POLICY "Members viewable by team members" ON public.team_members
 
 CREATE POLICY "Members insertable by leaders and managers" ON public.team_members
     FOR INSERT WITH CHECK (
-        public.is_team_manager_or_leader(team_id, auth.uid())
+        user_id = auth.uid()
+        OR public.is_team_manager_or_leader(team_id, auth.uid())
         OR EXISTS (
             SELECT 1 FROM public.teams t 
             WHERE t.id = team_members.team_id AND t.created_by = auth.uid()
@@ -301,15 +302,6 @@ CREATE POLICY "Members deletable by leaders and managers" ON public.team_members
             SELECT 1 FROM public.teams t 
             WHERE t.id = team_members.team_id AND t.created_by = auth.uid()
         )
-    );
-    FOR DELETE USING (
-        EXISTS (
-            SELECT 1 FROM public.team_members tm 
-            WHERE tm.team_id = team_members.team_id 
-              AND tm.user_id = auth.uid() 
-              AND tm.role IN ('leader', 'manager')
-        )
-        OR auth.uid() = user_id
     );
 
 -- ─────────────────────────────────────────────────────────────────────────
@@ -401,6 +393,7 @@ CREATE POLICY "Invitations viewable by team members" ON public.team_invitations
     FOR SELECT USING (
         invited_by = auth.uid()
         OR public.is_team_member(team_id, auth.uid())
+        OR LOWER(email) = LOWER(auth.jwt()->>'email')
     );
 
 CREATE POLICY "Invitations insertable by team leaders and managers" ON public.team_invitations
@@ -417,6 +410,7 @@ CREATE POLICY "Invitations updatable by team leaders and managers" ON public.tea
     FOR UPDATE USING (
         invited_by = auth.uid()
         OR public.is_team_manager_or_leader(team_id, auth.uid())
+        OR LOWER(email) = LOWER(auth.jwt()->>'email')
         OR EXISTS (
             SELECT 1 FROM public.teams t 
             WHERE t.id = team_invitations.team_id AND t.created_by = auth.uid()

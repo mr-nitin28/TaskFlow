@@ -375,6 +375,34 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     const fetchTeams = async (): Promise<Team[]> => {
         if (!user) return getGuestData<Team>(GUEST_TEAMS_KEY);
 
+        // 0. Auto-claim any pending invitations for this user's email
+        if (user.email) {
+            try {
+                const { data: pendingInvites } = await supabase
+                    .from("team_invitations")
+                    .select("id, team_id, role")
+                    .eq("email", user.email.toLowerCase())
+                    .eq("status", "pending");
+
+                if (pendingInvites && pendingInvites.length > 0) {
+                    for (const inv of pendingInvites) {
+                        await supabase
+                            .from("team_members")
+                            .upsert(
+                                { team_id: inv.team_id, user_id: user.id, role: inv.role },
+                                { onConflict: "team_id,user_id" }
+                            );
+                        await supabase
+                            .from("team_invitations")
+                            .update({ status: "accepted" })
+                            .eq("id", inv.id);
+                    }
+                }
+            } catch (err) {
+                console.error("Error auto-claiming team invitations:", err);
+            }
+        }
+
         // 1. Fetch teams where user is an active member
         const { data: memberData, error: memberError } = await supabase
             .from("team_members")
