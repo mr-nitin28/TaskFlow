@@ -55,6 +55,7 @@ function ProjectsPageContent() {
     bugs,
     risks,
     fetchTeamMembers,
+    createTeam,
     createProject,
     updateProject,
     deleteProject,
@@ -216,11 +217,20 @@ function ProjectsPageContent() {
 
   const handleSaveProject = async (projectData: Partial<Project>) => {
     try {
+      let targetTeamId = projectData.teamId || selectedTeamId || teams[0]?.id;
+      if (!targetTeamId) {
+        toast("Creating your workspace...", "info");
+        const newTeam = await createTeam("My Workspace");
+        if (newTeam) {
+          targetTeamId = newTeam.id;
+          setSelectedTeamId(newTeam.id);
+        }
+      }
       if (editingProject) {
-        await updateProject(editingProject.id, projectData);
+        await updateProject(editingProject.id, { ...projectData, teamId: targetTeamId });
         toast("Project updated successfully!", "success");
       } else {
-        const created = await createProject(projectData);
+        const created = await createProject({ ...projectData, teamId: targetTeamId });
         if (created) {
           toast(`Project "${created.name}" created!`, "success");
           navigateToProjectView(created.id, "tasks");
@@ -608,10 +618,18 @@ function ProjectsPageContent() {
 
         <div className="flex items-center gap-3">
           <Button
-            onClick={() => {
-              if (!selectedTeamId) {
-                toast("Please create or select a team first", "error");
-                return;
+            onClick={async () => {
+              let teamId = selectedTeamId;
+              if (!teamId && teams.length > 0) {
+                teamId = teams[0].id;
+                setSelectedTeamId(teamId);
+              }
+              if (!teamId) {
+                toast("Initializing your workspace...", "info");
+                const newTeam = await createTeam("My Workspace");
+                if (newTeam) {
+                  setSelectedTeamId(newTeam.id);
+                }
               }
               setEditingProject(null);
               setIsProjectModalOpen(true);
@@ -741,15 +759,13 @@ function ProjectsPageContent() {
       )}
 
       {/* Project Modal */}
-      {selectedTeamId && (
-        <ProjectModal
-          isOpen={isProjectModalOpen}
-          onClose={() => setIsProjectModalOpen(false)}
-          onSave={handleSaveProject}
-          initialData={editingProject}
-          teamId={selectedTeamId}
-        />
-      )}
+      <ProjectModal
+        isOpen={isProjectModalOpen}
+        onClose={() => setIsProjectModalOpen(false)}
+        onSave={handleSaveProject}
+        initialData={editingProject}
+        teamId={selectedTeamId || teams[0]?.id || ""}
+      />
     </div>
   );
 }

@@ -374,22 +374,79 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     // --- Team, Profile, Project & Invitation Fetchers ---
     const fetchTeams = async (): Promise<Team[]> => {
         if (!user) return getGuestData<Team>(GUEST_TEAMS_KEY);
-        const { data, error } = await supabase
+
+        // 1. Fetch teams where user is an active member
+        const { data: memberData, error: memberError } = await supabase
             .from("team_members")
             .select("team_id, teams:team_id(*)")
             .eq("user_id", user.id);
             
-        if (error || !data) return [];
-        return (data as unknown as { teams: DbTeam | null }[]).map((item) => {
-            const t = item.teams;
-            if (!t) return null;
-            return {
-                id: t.id,
-                name: t.name,
-                createdBy: t.created_by,
-                createdAt: new Date(t.created_at)
-            };
-        }).filter(Boolean) as Team[];
+        let userTeams: Team[] = [];
+        if (!memberError && memberData) {
+            userTeams = (memberData as unknown as { teams: DbTeam | null }[]).map((item) => {
+                const t = item.teams;
+                if (!t) return null;
+                return {
+                    id: t.id,
+                    name: t.name,
+                    createdBy: t.created_by,
+                    createdAt: new Date(t.created_at)
+                };
+            }).filter(Boolean) as Team[];
+        }
+
+        // 2. Also check teams created by the user (self-heal missing membership rows)
+        const { data: createdTeams } = await supabase
+            .from("teams")
+            .select("*")
+            .eq("created_by", user.id);
+
+        if (createdTeams && createdTeams.length > 0) {
+            for (const ct of createdTeams as DbTeam[]) {
+                if (!userTeams.some(t => t.id === ct.id)) {
+                    userTeams.push({
+                        id: ct.id,
+                        name: ct.name,
+                        createdBy: ct.created_by,
+                        createdAt: new Date(ct.created_at)
+                    });
+                    // Self-heal membership in database
+                    supabase
+                        .from("team_members")
+                        .upsert(
+                            { team_id: ct.id, user_id: user.id, role: "leader" },
+                            { onConflict: "team_id,user_id" }
+                        )
+                        .then(() => {});
+                }
+            }
+        }
+
+        // 3. Auto-provision default workspace if registered user has zero teams
+        if (userTeams.length === 0) {
+            const teamId = crypto.randomUUID();
+            const { error: teamInsertErr } = await supabase
+                .from("teams")
+                .insert({ id: teamId, name: "My Workspace", created_by: user.id });
+
+            if (!teamInsertErr) {
+                await supabase
+                    .from("team_members")
+                    .upsert(
+                        { team_id: teamId, user_id: user.id, role: "leader" },
+                        { onConflict: "team_id,user_id" }
+                    );
+
+                userTeams = [{
+                    id: teamId,
+                    name: "My Workspace",
+                    createdBy: user.id,
+                    createdAt: new Date()
+                }];
+            }
+        }
+
+        return userTeams;
     };
 
     const fetchProjects = async (): Promise<Project[]> => {
@@ -987,27 +1044,29 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     // --- Team & Membership Mutators ---
     const createTeam = async (name: string): Promise<Team | null> => {
         if (user) {
-            const { data: teamData, error: teamError } = await supabase
+            const teamId = crypto.randomUUID();
+            const { error: teamError } = await supabase
                 .from("teams")
-                .insert({ name, created_by: user.id })
-                .select()
-                .single();
-            if (teamError || !teamData) return null;
-            
-            const { error: memberError } = await supabase
-                .from("team_members")
-                .insert({ team_id: teamData.id, user_id: user.id, role: "leader" });
-                
-            if (memberError) {
-                await supabase.from("teams").delete().eq("id", teamData.id);
+                .insert({ id: teamId, name, created_by: user.id });
+
+            if (teamError) {
+                console.error("createTeam error:", teamError);
                 return null;
             }
             
+            // Ensure creator is recorded as leader in team_members
+            await supabase
+                .from("team_members")
+                .upsert(
+                    { team_id: teamId, user_id: user.id, role: "leader" },
+                    { onConflict: "team_id,user_id" }
+                );
+            
             const newTeam: Team = {
-                id: teamData.id,
-                name: teamData.name,
-                createdBy: teamData.created_by,
-                createdAt: new Date(teamData.created_at)
+                id: teamId,
+                name,
+                createdBy: user.id,
+                createdAt: new Date()
             };
             
             await mutateTeams([...teams, newTeam], false);
@@ -1180,13 +1239,20 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
     // --- Project Operations ---
     const createProject = async (projectData: Partial<Project>): Promise<Project | null> => {
-        if (!projectData.teamId || !projectData.name) return null;
+        let targetTeamId = projectData.teamId || teams[0]?.id;
+        if (!targetTeamId && user) {
+            const defaultTeam = await createTeam("My Workspace");
+            if (defaultTeam) targetTeamId = defaultTeam.id;
+        }
+        if (!targetTeamId || !projectData.name) return null;
 
         if (user) {
+            const projectId = crypto.randomUUID();
             const { data, error } = await supabase
                 .from("projects")
                 .insert([{
-                    team_id: projectData.teamId,
+                    id: projectId,
+                    team_id: targetTeamId,
                     name: projectData.name,
                     description: projectData.description || null,
                     color: projectData.color || "#6366F1",
@@ -1198,7 +1264,10 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
                 .select()
                 .single();
 
-            if (error || !data) throw new Error(error?.message || "Failed to create project");
+            if (error || !data) {
+                console.error("createProject error:", error);
+                throw new Error(error?.message || "Failed to create project");
+            }
             await mutateProjects();
             return {
                 id: data.id,
@@ -1216,7 +1285,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         } else {
             const newProject: Project = {
                 id: `guest_proj_${Date.now()}`,
-                teamId: projectData.teamId,
+                teamId: targetTeamId,
                 name: projectData.name,
                 description: projectData.description,
                 color: projectData.color || "#6366F1",

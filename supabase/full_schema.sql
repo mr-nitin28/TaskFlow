@@ -83,9 +83,11 @@ CREATE POLICY "Public profiles are viewable by everyone" ON public.profiles
 CREATE POLICY "Users can update their own profile" ON public.profiles
     FOR UPDATE USING (auth.uid() = id);
 
--- Trigger: auto-sync user creation to profiles
+-- Trigger: auto-sync user creation to profiles + auto-provision default workspace
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER AS $$
+DECLARE
+    new_team_id UUID := gen_random_uuid();
 BEGIN
     INSERT INTO public.profiles (id, display_name, email, job_title, updated_at)
     VALUES (
@@ -99,6 +101,16 @@ BEGIN
         display_name = COALESCE(EXCLUDED.display_name, public.profiles.display_name),
         email = COALESCE(EXCLUDED.email, public.profiles.email),
         updated_at = NOW();
+
+    -- Automatically provision a default workspace for every new user
+    INSERT INTO public.teams (id, name, created_by, created_at)
+    VALUES (new_team_id, 'My Workspace', NEW.id, NOW())
+    ON CONFLICT DO NOTHING;
+
+    INSERT INTO public.team_members (team_id, user_id, role, joined_at)
+    VALUES (new_team_id, NEW.id, 'leader', NOW())
+    ON CONFLICT DO NOTHING;
+
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
@@ -171,6 +183,7 @@ END $$;
 
 CREATE POLICY "Teams are viewable by members" ON public.teams
     FOR SELECT USING (
+        created_by = auth.uid() OR
         EXISTS (
             SELECT 1 FROM public.team_members 
             WHERE team_members.team_id = teams.id AND team_members.user_id = auth.uid()
@@ -179,6 +192,22 @@ CREATE POLICY "Teams are viewable by members" ON public.teams
 
 CREATE POLICY "Teams can be created by authenticated users" ON public.teams
     FOR INSERT WITH CHECK (auth.uid() = created_by);
+
+-- Trigger: auto-add team creator as 'leader' in team_members
+CREATE OR REPLACE FUNCTION public.handle_new_team()
+RETURNS TRIGGER AS $$
+BEGIN
+    INSERT INTO public.team_members (team_id, user_id, role, joined_at)
+    VALUES (NEW.id, NEW.created_by, 'leader', NOW())
+    ON CONFLICT (team_id, user_id) DO NOTHING;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+DROP TRIGGER IF EXISTS on_team_created ON public.teams;
+CREATE TRIGGER on_team_created
+    AFTER INSERT ON public.teams
+    FOR EACH ROW EXECUTE FUNCTION public.handle_new_team();
 
 CREATE POLICY "Teams can be updated by team leaders/managers" ON public.teams
     FOR UPDATE USING (
