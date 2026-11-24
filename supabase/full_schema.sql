@@ -173,25 +173,40 @@ CREATE TABLE IF NOT EXISTS public.team_members (
 
 ALTER TABLE public.team_members ENABLE ROW LEVEL SECURITY;
 
--- Team Policies
-DO $$ BEGIN
-    DROP POLICY IF EXISTS "Teams are viewable by members" ON public.teams;
-    DROP POLICY IF EXISTS "Teams can be created by authenticated users" ON public.teams;
-    DROP POLICY IF EXISTS "Teams can be updated by team leaders/managers" ON public.teams;
-    DROP POLICY IF EXISTS "Teams can be deleted by team leaders" ON public.teams;
-END $$;
-
-CREATE POLICY "Teams are viewable by members" ON public.teams
-    FOR SELECT USING (
-        created_by = auth.uid() OR
-        EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = teams.id AND team_members.user_id = auth.uid()
-        )
+-- ── SECURITY DEFINER HELPER FUNCTIONS (Bypasses RLS recursion) ───────────
+CREATE OR REPLACE FUNCTION public.is_team_member(check_team_id UUID, check_user_id UUID)
+RETURNS BOOLEAN AS $$
+BEGIN
+    RETURN EXISTS (
+        SELECT 1 FROM public.team_members
+        WHERE team_id = check_team_id AND user_id = check_user_id
     );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public STABLE;
 
-CREATE POLICY "Teams can be created by authenticated users" ON public.teams
-    FOR INSERT WITH CHECK (auth.uid() = created_by);
+CREATE OR REPLACE FUNCTION public.is_team_manager_or_leader(check_team_id UUID, check_user_id UUID)
+RETURNS BOOLEAN AS $$
+BEGIN
+    RETURN EXISTS (
+        SELECT 1 FROM public.team_members
+        WHERE team_id = check_team_id 
+          AND user_id = check_user_id 
+          AND role IN ('leader', 'manager')
+    );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public STABLE;
+
+CREATE OR REPLACE FUNCTION public.is_team_leader(check_team_id UUID, check_user_id UUID)
+RETURNS BOOLEAN AS $$
+BEGIN
+    RETURN EXISTS (
+        SELECT 1 FROM public.team_members
+        WHERE team_id = check_team_id 
+          AND user_id = check_user_id 
+          AND role = 'leader'
+    );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public STABLE;
 
 -- Trigger: auto-add team creator as 'leader' in team_members
 CREATE OR REPLACE FUNCTION public.handle_new_team()
@@ -209,69 +224,84 @@ CREATE TRIGGER on_team_created
     AFTER INSERT ON public.teams
     FOR EACH ROW EXECUTE FUNCTION public.handle_new_team();
 
+-- Team Policies
+DO $$ BEGIN
+    DROP POLICY IF EXISTS "Teams are viewable by members" ON public.teams;
+    DROP POLICY IF EXISTS "Teams can be created by authenticated users" ON public.teams;
+    DROP POLICY IF EXISTS "Teams can be updated by team leaders/managers" ON public.teams;
+    DROP POLICY IF EXISTS "Teams can be deleted by team leaders" ON public.teams;
+END $$;
+
+CREATE POLICY "Teams are viewable by members" ON public.teams
+    FOR SELECT USING (
+        created_by = auth.uid() 
+        OR public.is_team_member(id, auth.uid())
+    );
+
+CREATE POLICY "Teams can be created by authenticated users" ON public.teams
+    FOR INSERT WITH CHECK (auth.uid() = created_by);
+
 CREATE POLICY "Teams can be updated by team leaders/managers" ON public.teams
     FOR UPDATE USING (
-        EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = teams.id 
-              AND team_members.user_id = auth.uid() 
-              AND team_members.role IN ('leader', 'manager')
-        )
+        created_by = auth.uid() 
+        OR public.is_team_manager_or_leader(id, auth.uid())
     );
 
 CREATE POLICY "Teams can be deleted by team leaders" ON public.teams
     FOR DELETE USING (
-        EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = teams.id 
-              AND team_members.user_id = auth.uid() 
-              AND team_members.role = 'leader'
-        )
+        created_by = auth.uid() 
+        OR public.is_team_leader(id, auth.uid())
     );
 
--- Team Members Policies
+-- Team Members Policies (NON-RECURSIVE)
 DO $$ BEGIN
     DROP POLICY IF EXISTS "Members are viewable by other team members" ON public.team_members;
+    DROP POLICY IF EXISTS "Members viewable by team members" ON public.team_members;
     DROP POLICY IF EXISTS "Members can be added by team leaders/managers" ON public.team_members;
+    DROP POLICY IF EXISTS "Members insertable by leaders and managers" ON public.team_members;
     DROP POLICY IF EXISTS "Members can be updated by team leaders/managers" ON public.team_members;
+    DROP POLICY IF EXISTS "Members updatable by leaders and managers" ON public.team_members;
     DROP POLICY IF EXISTS "Members can be removed by team leaders/managers" ON public.team_members;
+    DROP POLICY IF EXISTS "Members deletable by leaders and managers" ON public.team_members;
 END $$;
 
-CREATE POLICY "Members are viewable by other team members" ON public.team_members
+CREATE POLICY "Members viewable by team members" ON public.team_members
     FOR SELECT USING (
-        EXISTS (
-            SELECT 1 FROM public.team_members tm 
-            WHERE tm.team_id = team_members.team_id AND tm.user_id = auth.uid()
+        user_id = auth.uid() 
+        OR public.is_team_member(team_id, auth.uid())
+        OR EXISTS (
+            SELECT 1 FROM public.teams t 
+            WHERE t.id = team_members.team_id AND t.created_by = auth.uid()
         )
     );
 
-CREATE POLICY "Members can be added by team leaders/managers" ON public.team_members
+CREATE POLICY "Members insertable by leaders and managers" ON public.team_members
     FOR INSERT WITH CHECK (
-        EXISTS (
-            SELECT 1 FROM public.team_members tm 
-            WHERE tm.team_id = team_members.team_id 
-              AND tm.user_id = auth.uid() 
-              AND tm.role IN ('leader', 'manager')
-        )
-        OR
-        -- Allow the creator of a team to insert the first member row as leader
-        NOT EXISTS (
-            SELECT 1 FROM public.team_members tm 
-            WHERE tm.team_id = team_members.team_id
+        public.is_team_manager_or_leader(team_id, auth.uid())
+        OR EXISTS (
+            SELECT 1 FROM public.teams t 
+            WHERE t.id = team_members.team_id AND t.created_by = auth.uid()
         )
     );
 
-CREATE POLICY "Members can be updated by team leaders/managers" ON public.team_members
+CREATE POLICY "Members updatable by leaders and managers" ON public.team_members
     FOR UPDATE USING (
-        EXISTS (
-            SELECT 1 FROM public.team_members tm 
-            WHERE tm.team_id = team_members.team_id 
-              AND tm.user_id = auth.uid() 
-              AND tm.role IN ('leader', 'manager')
+        public.is_team_manager_or_leader(team_id, auth.uid())
+        OR EXISTS (
+            SELECT 1 FROM public.teams t 
+            WHERE t.id = team_members.team_id AND t.created_by = auth.uid()
         )
     );
 
-CREATE POLICY "Members can be removed by team leaders/managers" ON public.team_members
+CREATE POLICY "Members deletable by leaders and managers" ON public.team_members
+    FOR DELETE USING (
+        user_id = auth.uid()
+        OR public.is_team_manager_or_leader(team_id, auth.uid())
+        OR EXISTS (
+            SELECT 1 FROM public.teams t 
+            WHERE t.id = team_members.team_id AND t.created_by = auth.uid()
+        )
+    );
     FOR DELETE USING (
         EXISTS (
             SELECT 1 FROM public.team_members tm 
@@ -325,40 +355,37 @@ END $$;
 
 CREATE POLICY "Projects viewable by team members" ON public.projects
     FOR SELECT USING (
-        EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = projects.team_id 
-              AND team_members.user_id = auth.uid()
-        )
+        created_by = auth.uid()
+        OR public.is_team_member(team_id, auth.uid())
     );
 
 CREATE POLICY "Projects insertable by team leaders and managers" ON public.projects
     FOR INSERT WITH CHECK (
-        EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = projects.team_id 
-              AND team_members.user_id = auth.uid() 
-              AND team_members.role IN ('leader', 'manager')
+        created_by = auth.uid()
+        OR public.is_team_manager_or_leader(team_id, auth.uid())
+        OR EXISTS (
+            SELECT 1 FROM public.teams t 
+            WHERE t.id = projects.team_id AND t.created_by = auth.uid()
         )
     );
 
 CREATE POLICY "Projects updatable by team leaders and managers" ON public.projects
     FOR UPDATE USING (
-        EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = projects.team_id 
-              AND team_members.user_id = auth.uid() 
-              AND team_members.role IN ('leader', 'manager')
+        created_by = auth.uid()
+        OR public.is_team_manager_or_leader(team_id, auth.uid())
+        OR EXISTS (
+            SELECT 1 FROM public.teams t 
+            WHERE t.id = projects.team_id AND t.created_by = auth.uid()
         )
     );
 
 CREATE POLICY "Projects deletable by team leaders" ON public.projects
     FOR DELETE USING (
-        EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = projects.team_id 
-              AND team_members.user_id = auth.uid() 
-              AND team_members.role = 'leader'
+        created_by = auth.uid()
+        OR public.is_team_leader(team_id, auth.uid())
+        OR EXISTS (
+            SELECT 1 FROM public.teams t 
+            WHERE t.id = projects.team_id AND t.created_by = auth.uid()
         )
     );
 
@@ -367,34 +394,42 @@ DO $$ BEGIN
     DROP POLICY IF EXISTS "Invitations viewable by team members" ON public.team_invitations;
     DROP POLICY IF EXISTS "Invitations insertable by team leaders and managers" ON public.team_invitations;
     DROP POLICY IF EXISTS "Invitations updatable by team leaders and managers" ON public.team_invitations;
+    DROP POLICY IF EXISTS "Invitations deletable by team leaders and managers" ON public.team_invitations;
 END $$;
 
 CREATE POLICY "Invitations viewable by team members" ON public.team_invitations
     FOR SELECT USING (
-        EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = team_invitations.team_id 
-              AND team_members.user_id = auth.uid()
-        )
+        invited_by = auth.uid()
+        OR public.is_team_member(team_id, auth.uid())
     );
 
 CREATE POLICY "Invitations insertable by team leaders and managers" ON public.team_invitations
     FOR INSERT WITH CHECK (
-        EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = team_invitations.team_id 
-              AND team_members.user_id = auth.uid() 
-              AND team_members.role IN ('leader', 'manager')
+        invited_by = auth.uid()
+        OR public.is_team_manager_or_leader(team_id, auth.uid())
+        OR EXISTS (
+            SELECT 1 FROM public.teams t 
+            WHERE t.id = team_invitations.team_id AND t.created_by = auth.uid()
         )
     );
 
 CREATE POLICY "Invitations updatable by team leaders and managers" ON public.team_invitations
     FOR UPDATE USING (
-        EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = team_invitations.team_id 
-              AND team_members.user_id = auth.uid() 
-              AND team_members.role IN ('leader', 'manager')
+        invited_by = auth.uid()
+        OR public.is_team_manager_or_leader(team_id, auth.uid())
+        OR EXISTS (
+            SELECT 1 FROM public.teams t 
+            WHERE t.id = team_invitations.team_id AND t.created_by = auth.uid()
+        )
+    );
+
+CREATE POLICY "Invitations deletable by team leaders and managers" ON public.team_invitations
+    FOR DELETE USING (
+        invited_by = auth.uid()
+        OR public.is_team_manager_or_leader(team_id, auth.uid())
+        OR EXISTS (
+            SELECT 1 FROM public.teams t 
+            WHERE t.id = team_invitations.team_id AND t.created_by = auth.uid()
         )
     );
 
@@ -459,38 +494,27 @@ END $$;
 CREATE POLICY "Team tasks are viewable by team members" ON public.tasks
     FOR SELECT USING (
         uid = auth.uid() OR
-        (team_id IS NOT NULL AND EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = tasks.team_id AND team_members.user_id = auth.uid()
-        ))
+        (team_id IS NOT NULL AND public.is_team_member(team_id, auth.uid()))
     );
 
 CREATE POLICY "Team tasks can be inserted by team members" ON public.tasks
     FOR INSERT WITH CHECK (
         uid = auth.uid() OR
-        (team_id IS NOT NULL AND EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = tasks.team_id AND team_members.user_id = auth.uid()
-        ))
+        (team_id IS NOT NULL AND public.is_team_member(team_id, auth.uid()))
     );
 
 CREATE POLICY "Team tasks can be updated by team members" ON public.tasks
     FOR UPDATE USING (
         uid = auth.uid() OR
-        (team_id IS NOT NULL AND EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = tasks.team_id AND team_members.user_id = auth.uid()
-        ))
+        (team_id IS NOT NULL AND public.is_team_member(team_id, auth.uid()))
     );
 
 CREATE POLICY "Team tasks can be deleted by team leaders/managers or the creator" ON public.tasks
     FOR DELETE USING (
         uid = auth.uid() OR
-        (team_id IS NOT NULL AND EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = tasks.team_id 
-              AND team_members.user_id = auth.uid() 
-              AND team_members.role IN ('leader', 'manager')
+        (team_id IS NOT NULL AND (
+            public.is_team_manager_or_leader(team_id, auth.uid())
+            OR uid = auth.uid()
         ))
     );
 
@@ -576,41 +600,18 @@ DO $$ BEGIN
 END $$;
 
 CREATE POLICY "Test cases viewable by team members" ON public.test_cases
-    FOR SELECT USING (
-        EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = test_cases.team_id 
-              AND team_members.user_id = auth.uid()
-        )
-    );
+    FOR SELECT USING (public.is_team_member(team_id, auth.uid()));
 
 CREATE POLICY "Test cases insertable by team members" ON public.test_cases
-    FOR INSERT WITH CHECK (
-        EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = test_cases.team_id 
-              AND team_members.user_id = auth.uid()
-        )
-    );
+    FOR INSERT WITH CHECK (public.is_team_member(team_id, auth.uid()));
 
 CREATE POLICY "Test cases updatable by team members" ON public.test_cases
-    FOR UPDATE USING (
-        EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = test_cases.team_id 
-              AND team_members.user_id = auth.uid()
-        )
-    );
+    FOR UPDATE USING (public.is_team_member(team_id, auth.uid()));
 
 CREATE POLICY "Test cases deletable by team leaders and managers" ON public.test_cases
     FOR DELETE USING (
-        EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = test_cases.team_id 
-              AND team_members.user_id = auth.uid() 
-              AND team_members.role IN ('leader', 'manager')
-        )
-        OR auth.uid() = created_by
+        created_by = auth.uid()
+        OR public.is_team_manager_or_leader(team_id, auth.uid())
     );
 
 -- ─────────────────────────────────────────────────────────────────────────
@@ -723,41 +724,18 @@ DO $$ BEGIN
 END $$;
 
 CREATE POLICY "Bugs viewable by team members" ON public.bugs
-    FOR SELECT USING (
-        EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = bugs.team_id 
-              AND team_members.user_id = auth.uid()
-        )
-    );
+    FOR SELECT USING (public.is_team_member(team_id, auth.uid()));
 
 CREATE POLICY "Bugs insertable by team members" ON public.bugs
-    FOR INSERT WITH CHECK (
-        EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = bugs.team_id 
-              AND team_members.user_id = auth.uid()
-        )
-    );
+    FOR INSERT WITH CHECK (public.is_team_member(team_id, auth.uid()));
 
 CREATE POLICY "Bugs updatable by team members" ON public.bugs
-    FOR UPDATE USING (
-        EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = bugs.team_id 
-              AND team_members.user_id = auth.uid()
-        )
-    );
+    FOR UPDATE USING (public.is_team_member(team_id, auth.uid()));
 
 CREATE POLICY "Bugs deletable by team leaders and managers" ON public.bugs
     FOR DELETE USING (
-        EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = bugs.team_id 
-              AND team_members.user_id = auth.uid() 
-              AND team_members.role IN ('leader', 'manager')
-        )
-        OR auth.uid() = reported_by
+        reported_by = auth.uid()
+        OR public.is_team_manager_or_leader(team_id, auth.uid())
     );
 
 -- Add circular foreign key for tasks -> bugs if not present
@@ -811,41 +789,18 @@ DO $$ BEGIN
 END $$;
 
 CREATE POLICY "Risks viewable by team members" ON public.risks
-    FOR SELECT USING (
-        EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = risks.team_id 
-              AND team_members.user_id = auth.uid()
-        )
-    );
+    FOR SELECT USING (public.is_team_member(team_id, auth.uid()));
 
 CREATE POLICY "Risks insertable by team members" ON public.risks
-    FOR INSERT WITH CHECK (
-        EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = risks.team_id 
-              AND team_members.user_id = auth.uid()
-        )
-    );
+    FOR INSERT WITH CHECK (public.is_team_member(team_id, auth.uid()));
 
 CREATE POLICY "Risks updatable by team members" ON public.risks
-    FOR UPDATE USING (
-        EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = risks.team_id 
-              AND team_members.user_id = auth.uid()
-        )
-    );
+    FOR UPDATE USING (public.is_team_member(team_id, auth.uid()));
 
 CREATE POLICY "Risks deletable by team leaders and managers" ON public.risks
     FOR DELETE USING (
-        EXISTS (
-            SELECT 1 FROM public.team_members 
-            WHERE team_members.team_id = risks.team_id 
-              AND team_members.user_id = auth.uid() 
-              AND team_members.role IN ('leader', 'manager')
-        )
-        OR auth.uid() = created_by
+        created_by = auth.uid()
+        OR public.is_team_manager_or_leader(team_id, auth.uid())
     );
 
 -- ─────────────────────────────────────────────────────────────────────────
