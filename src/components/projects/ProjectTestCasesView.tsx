@@ -197,8 +197,16 @@ export default function ProjectTestCasesView({
 
   const handleSaveTestCase = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formScenario.trim() || !formSteps.trim() || !formExpected.trim()) {
-      toast("Please fill in the required fields", "error");
+    if (!formScenario.trim()) {
+      toast("Please enter a test scenario describing what is being verified.", "error");
+      return;
+    }
+    if (!formSteps.trim()) {
+      toast("Please provide the test steps so teammates can reproduce this test.", "error");
+      return;
+    }
+    if (!formExpected.trim()) {
+      toast("Please enter the expected outcome for this test case.", "error");
       return;
     }
 
@@ -268,6 +276,11 @@ export default function ProjectTestCasesView({
   const handleRecordRun = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!runningCase) return;
+
+    if (!runActualResult.trim()) {
+      toast("Please record what actually occurred during test execution.", "error");
+      return;
+    }
 
     setIsRecordingRun(true);
     try {

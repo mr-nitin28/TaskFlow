@@ -185,8 +185,16 @@ export default function ProjectRisksView({
   // ── Handlers ───────────────────────────────────────────
   const handleSubmitAssessment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!assetName.trim() || !threatDescription.trim() || !mitigation.trim()) {
-      toast("Please fill in the required assessment fields", "error");
+    if (!assetName.trim()) {
+      toast("Please identify the feature, asset, or component at risk.", "error");
+      return;
+    }
+    if (!threatDescription.trim()) {
+      toast("Please describe the specific threat, vulnerability, or failure mode.", "error");
+      return;
+    }
+    if (!mitigation.trim()) {
+      toast("Please define a concrete mitigation strategy or contingency plan.", "error");
       return;
     }
 

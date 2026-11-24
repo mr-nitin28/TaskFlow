@@ -207,8 +207,25 @@ export default function ProjectBugsView({
 
   const handleSaveBug = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formTitle.trim() || !formSteps.trim() || !formExpected.trim() || !formActual.trim()) {
-      toast("Please complete all required fields", "error");
+    if (!formTitle.trim()) {
+      toast("Please provide a concise summary title for this bug.", "error");
+      return;
+    }
+    if (!formSteps.trim()) {
+      toast("Please list the steps required to reproduce this defect.", "error");
+      return;
+    }
+    if (!formExpected.trim() || !formActual.trim()) {
+      toast("Please describe both the expected behavior and what actually happened.", "error");
+      return;
+    }
+    if (formProofType !== "none" && !formProofContent.trim()) {
+      toast(
+        formProofType === "image"
+          ? "Please provide an image screenshot URL for proof or select 'None'."
+          : "Please paste the console or error log text for proof or select 'None'.",
+        "error"
+      );
       return;
     }
 
