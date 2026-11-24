@@ -7,7 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import { Mail, Lock, User, ArrowLeft, CheckSquare, Loader2, Sparkles, LayoutDashboard } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
-const inputCls = "w-full rounded-xl border border-gray-200 bg-gray-50/50 py-3.5 pl-11 pr-4 text-sm font-medium text-gray-900 outline-none transition-all focus:border-secondary-500 focus:bg-white focus:ring-4 focus:ring-secondary-500/10 shadow-sm";
+const inputCls = "w-full rounded-xl border border-gray-200 bg-gray-50/50 py-3.5 pl-11 pr-4 text-sm font-medium text-gray-900 outline-none transition-all focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 shadow-sm";
 const labelCls = "block text-[13px] font-bold text-gray-700 mb-2";
 
 interface AuthFormProps {
@@ -58,8 +58,8 @@ export default function AuthForm({ mode }: AuthFormProps) {
         {/* Floating Top Nav */}
         <div className="absolute top-0 left-0 right-0 p-6 md:p-8 flex items-center justify-between">
           <Link href="/dashboard" className="inline-flex items-center gap-2.5 no-underline group">
-            <div className="flex size-10 items-center justify-center rounded-[12px] shadow-md bg-gradient-to-br from-secondary-500 to-secondary-600 transition-transform group-hover:scale-105">
-              <CheckSquare size={20} color="#fff" />
+            <div className="flex size-10 items-center justify-center rounded-xl shadow-md shadow-emerald-600/20 bg-gradient-to-br from-emerald-500 to-teal-600 text-white transition-transform group-hover:scale-105">
+              <CheckSquare size={20} className="text-white" strokeWidth={2.2} />
             </div>
             <span className="text-xl font-extrabold text-gray-900 tracking-tight">TaskFlow</span>
           </Link>
@@ -132,7 +132,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
               <button
                 type="submit"
                 disabled={loading}
-                className="mt-2 flex items-center justify-center gap-2 w-full py-4 rounded-xl border-none font-bold text-[15px] text-white transition-all shadow-lg hover:-translate-y-0.5 hover:shadow-xl hover:shadow-secondary-500/20 disabled:opacity-70 disabled:pointer-events-none relative overflow-hidden group"
+                className="mt-2 flex items-center justify-center gap-2 w-full py-4 rounded-xl border-none font-bold text-[15px] text-white transition-all shadow-lg shadow-emerald-600/25 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-emerald-600/30 disabled:opacity-70 disabled:pointer-events-none relative overflow-hidden group cursor-pointer"
                 style={{ background: "linear-gradient(135deg, #10B981, #059669)" }}
               >
                 <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out" />
@@ -151,7 +151,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
             {/* Switch link */}
             <p className="text-center text-[14.5px] text-gray-500 mt-10 font-medium">
               {isLogin ? "Don't have an account yet? " : "Already have an account? "}
-              <Link href={isLogin ? "/signup" : "/login"} className="font-bold text-secondary-600 no-underline hover:text-secondary-700 transition-colors">
+              <Link href={isLogin ? "/signup" : "/login"} className="font-bold text-emerald-600 no-underline hover:text-emerald-700 transition-colors">
                 {isLogin ? "Sign up for free" : "Sign in here"}
               </Link>
             </p>
@@ -162,23 +162,23 @@ export default function AuthForm({ mode }: AuthFormProps) {
       {/* Right side: Visual Hero */}
       <div className="hidden lg:flex flex-1 relative items-center justify-center p-12 overflow-hidden bg-[#0A0F1C]">
         {/* Background Gradients */}
-        <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-gradient-to-br from-secondary-500/20 via-tertiary-500/10 to-transparent rounded-full blur-[100px] -translate-y-1/2 translate-x-1/2 opacity-60" />
-        <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-gradient-to-tr from-secondary-600/20 to-transparent rounded-full blur-[80px] translate-y-1/2 -translate-x-1/4 opacity-50" />
+        <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-gradient-to-br from-emerald-500/20 via-teal-500/10 to-transparent rounded-full blur-[100px] -translate-y-1/2 translate-x-1/2 opacity-60 pointer-events-none" />
+        <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-gradient-to-tr from-teal-600/20 to-transparent rounded-full blur-[80px] translate-y-1/2 -translate-x-1/4 opacity-50 pointer-events-none" />
         
         {/* Glassmorphic Feature Card */}
         <motion.div 
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.7, delay: 0.2 }}
-          className="relative z-10 max-w-[480px] w-full rounded-[2vw] border border-white/10 bg-white/5 backdrop-blur-2xl p-10 md:p-12 shadow-2xl shadow-black/50"
+          className="relative z-10 max-w-[480px] w-full rounded-[28px] border border-white/10 bg-white/[0.06] backdrop-blur-2xl p-10 md:p-12 shadow-2xl shadow-black/60"
         >
-          <div className="flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-secondary-500 to-secondary-600 mb-8 shadow-lg shadow-secondary-500/30">
-            <Sparkles size={26} color="#ffffff" className="animate-pulse" />
+          <div className="flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 mb-8 shadow-lg shadow-emerald-500/30 text-white">
+            <Sparkles size={26} className="text-white animate-pulse" />
           </div>
           <h2 className="text-3xl lg:text-4xl font-bold text-white mb-6 leading-[1.2] tracking-tight">
             Supercharge your workflow and get things done.
           </h2>
-          <p className="text-[17px] text-secondary-100/70 leading-relaxed font-medium mb-10">
+          <p className="text-[16px] text-gray-300 leading-relaxed font-normal mb-10">
             TaskFlow combines your tasks, notes, and datasets into one cohesive, lightning-fast workspace designed for high performers.
           </p>
           
@@ -192,7 +192,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
                 </div>
               ))}
             </div>
-            <div className="text-sm font-semibold text-secondary-200">
+            <div className="text-sm font-semibold text-gray-200">
               Join 10,000+ professionals
             </div>
           </div>

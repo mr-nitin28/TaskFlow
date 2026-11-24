@@ -43,6 +43,16 @@
   --color-rose-600: #B23B7C;
   --color-rose-700: #932B64;
 
+  /* Backward compatibility aliases for secondary-* */
+  --color-secondary-50: #FDF2F8;
+  --color-secondary-100: #FCE7F3;
+  --color-secondary-200: #FBCFE8;
+  --color-secondary-300: #F472B6;
+  --color-secondary-400: #E84393;
+  --color-secondary-500: #CA5995;
+  --color-secondary-600: #B23B7C;
+  --color-secondary-700: #932B64;
+
   /* ── Peach Apricot Scale ─────────────────────── */
   --color-peach-50: #FFF6F0;
   --color-peach-100: #FFEAE0;
@@ -50,6 +60,14 @@
   --color-peach-300: #FFB090;
   --color-peach-400: #F88F66;
   --color-peach-500: #E06D41;
+
+  /* Backward compatibility aliases for tertiary-* */
+  --color-tertiary-50: #FFF6F0;
+  --color-tertiary-100: #FFEAE0;
+  --color-tertiary-200: #FFD4C2;
+  --color-tertiary-300: #FFB090;
+  --color-tertiary-400: #F88F66;
+  --color-tertiary-500: #E06D41;
 
   /* ── Warm Sand Cream Scale ───────────────────── */
   --color-cream-50: #FFFCF5;
