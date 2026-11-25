@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
 import {
   TestCase,
   TestRun,
@@ -65,6 +65,7 @@ export default function ProjectTestCasesView({
     createTestCase,
     updateTestCase,
     createTestRun,
+    linkBugToTestRun,
   } = useData();
 
   // ── Filters & Search ────────────────────────────────────
@@ -73,15 +74,16 @@ export default function ProjectTestCasesView({
   const [statusFilter, setStatusFilter] = useState("all");
   const [releaseFilter, setReleaseFilter] = useState("all");
 
-  // ── Modals State ────────────────────────────────────────
+  // ── Modals State (ID-backed so edits stay live) ─────────
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingCase, setEditingCase] = useState<TestCase | null>(null);
-  const [runningCase, setRunningCase] = useState<TestCase | null>(null);
-  const [detailCase, setDetailCase] = useState<TestCase | null>(null);
+  const [runningCaseId, setRunningCaseId] = useState<string | null>(null);
+  const [detailCaseId, setDetailCaseId] = useState<string | null>(null);
 
   // Link bug modal state for a failed run
-  const [linkingRun, setLinkingRun] = useState<TestRun | null>(null);
+  const [linkingRunId, setLinkingRunId] = useState<string | null>(null);
   const [selectedBugToLink, setSelectedBugToLink] = useState("");
+  const [isLinkingBug, setIsLinkingBug] = useState(false);
 
   // ── Form State for Create / Edit ────────────────────────
   const [formModule, setFormModule] = useState("");
@@ -120,6 +122,67 @@ export default function ProjectTestCasesView({
     return bugs.filter((b) => b.projectId === project.id);
   }, [bugs, project.id]);
 
+  // Derived active records from latest SWR state
+  const runningCase = useMemo(
+    () => (runningCaseId ? projectCases.find((tc) => tc.id === runningCaseId) || null : null),
+    [runningCaseId, projectCases]
+  );
+
+  const detailCase = useMemo(
+    () => (detailCaseId ? projectCases.find((tc) => tc.id === detailCaseId) || null : null),
+    [detailCaseId, projectCases]
+  );
+
+  const linkingRun = useMemo(() => {
+    if (!linkingRunId) return null;
+    return (
+      projectRuns.find((r) => r.id === linkingRunId) ||
+      (lastRecordedRun?.run.id === linkingRunId ? lastRecordedRun.run : null)
+    );
+  }, [linkingRunId, projectRuns, lastRecordedRun]);
+
+  // Close topmost modal/drawer on Escape key
+  useEffect(() => {
+    const hasOpenOverlay = Boolean(
+      linkingRunId || runningCaseId || isCreateModalOpen || detailCaseId
+    );
+    if (!hasOpenOverlay) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (linkingRunId) {
+        setLinkingRunId(null);
+      } else if (runningCaseId) {
+        setRunningCaseId(null);
+        setLastRecordedRun(null);
+      } else if (isCreateModalOpen) {
+        setIsCreateModalOpen(false);
+      } else if (detailCaseId) {
+        setDetailCaseId(null);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [linkingRunId, runningCaseId, isCreateModalOpen, detailCaseId]);
+
+  const getRunDefectIds = useCallback(
+    (run: TestRun | null): string[] => {
+      if (!run) return [];
+      const linkedFromBugs = projectBugs
+        .filter((b) => b.linkedTestRunId === run.id)
+        .map((b) => b.displayId);
+      return Array.from(new Set([...(run.linkedBugIds || []), ...linkedFromBugs]));
+    },
+    [projectBugs]
+  );
+
+  const linkableBugs = useMemo(() => {
+    if (!linkingRun) return projectBugs;
+    const alreadyLinked = new Set(getRunDefectIds(linkingRun));
+    return projectBugs.filter((b) => !alreadyLinked.has(b.displayId));
+  }, [linkingRun, projectBugs, getRunDefectIds]);
+
   // Distinct modules for filter
   const modules = useMemo(() => {
     const list = Array.from(new Set(projectCases.map((tc) => tc.module).filter(Boolean)));
@@ -148,19 +211,24 @@ export default function ProjectTestCasesView({
 
   // Filtered Rows
   const filteredRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
     return rows.filter(({ testCase: tc, latestRun }) => {
       // Search
       const matchSearch =
-        tc.displayId.toLowerCase().includes(search.toLowerCase()) ||
-        tc.testScenario.toLowerCase().includes(search.toLowerCase()) ||
-        tc.module.toLowerCase().includes(search.toLowerCase());
+        !q ||
+        tc.displayId.toLowerCase().includes(q) ||
+        tc.testScenario.toLowerCase().includes(q) ||
+        tc.module.toLowerCase().includes(q);
       if (!matchSearch) return false;
 
       // Module
       if (moduleFilter !== "all" && tc.module !== moduleFilter) return false;
 
       // Status
-      if (statusFilter !== "all") {
+      if (statusFilter === "archived") {
+        if (tc.status !== "archived") return false;
+      } else if (statusFilter !== "all") {
+        if (tc.status === "archived") return false;
         const runStatus = latestRun ? latestRun.outcome : "untested";
         if (runStatus !== statusFilter) return false;
       }
@@ -168,6 +236,19 @@ export default function ProjectTestCasesView({
       return true;
     });
   }, [rows, search, moduleFilter, statusFilter]);
+
+  const hasActiveFilters =
+    Boolean(search.trim()) ||
+    moduleFilter !== "all" ||
+    statusFilter !== "all" ||
+    releaseFilter !== "all";
+
+  const clearAllFilters = () => {
+    setSearch("");
+    setModuleFilter("all");
+    setStatusFilter("all");
+    setReleaseFilter("all");
+  };
 
   // ── Handlers ───────────────────────────────────────────
   const openCreateModal = () => {
@@ -266,10 +347,15 @@ export default function ProjectTestCasesView({
 
   const openRunModal = (tc: TestCase, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    setRunningCase(tc);
+    setRunningCaseId(tc.id);
+    setRunRelease(releaseFilter !== "all" ? releaseFilter : "v1.0");
     setRunOutcome("passed");
     setRunActualResult(tc.expectedResult); // Default to expected for quick pass
     setRunNotes("");
+    setRunTester((prev) => {
+      const hydrated = user?.email?.split("@")[0];
+      return (!prev || prev === "Tester") && hydrated ? hydrated : prev || "Tester";
+    });
     setLastRecordedRun(null);
   };
 
@@ -303,7 +389,7 @@ export default function ProjectTestCasesView({
         if (runOutcome === "failed") {
           setLastRecordedRun({ run: createdRun, testCase: runningCase });
         } else {
-          setRunningCase(null);
+          setRunningCaseId(null);
         }
       }
     } catch (err: unknown) {
@@ -330,51 +416,53 @@ export default function ProjectTestCasesView({
         severity: tc.severity,
         priority: tc.priority,
       });
-      setRunningCase(null);
+      setRunningCaseId(null);
       setLastRecordedRun(null);
+    } else {
+      toast("Bug reporting view is unavailable in this context.", "error");
     }
   };
 
   const openLinkBugModal = () => {
     if (!lastRecordedRun) return;
-    setLinkingRun(lastRecordedRun.run);
+    setLinkingRunId(lastRecordedRun.run.id);
     setSelectedBugToLink("");
   };
 
   const handleConfirmLinkBug = async () => {
-    if (!linkingRun || !selectedBugToLink) return;
+    if (!linkingRun || !selectedBugToLink || isLinkingBug) return;
     const targetBug = projectBugs.find((b) => b.id === selectedBugToLink);
     if (!targetBug) return;
 
+    setIsLinkingBug(true);
     try {
-      const updatedLinked = Array.from(
-        new Set([...(linkingRun.linkedBugIds || []), targetBug.displayId])
-      );
-      linkingRun.linkedBugIds = updatedLinked;
+      await linkBugToTestRun(linkingRun.id, targetBug.id);
       toast(`Linked ${targetBug.displayId} to run`, "success");
-      setLinkingRun(null);
-      setRunningCase(null);
+      setLinkingRunId(null);
+      setRunningCaseId(null);
       setLastRecordedRun(null);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to link bug";
       toast(msg, "error");
+    } finally {
+      setIsLinkingBug(false);
     }
   };
 
   return (
     <div className="space-y-6">
       {/* ── Toolbar & Filters Row ────────────────────────── */}
-      <div className="bg-white border border-[#EFE4D6] rounded-2xl p-4 shadow-xs space-y-3">
+      <div className="bg-white border border-border-default rounded-2xl p-4 shadow-xs space-y-3">
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
           {/* Search Input */}
-          <div className="relative flex-1 min-w-[220px]">
+          <div className="relative flex-1 min-w-55">
             <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by ID, scenario, or module..."
-              className="w-full pl-10 pr-4 py-2 bg-[#FAF6EE] border border-[#EFE4D6] rounded-xl text-xs text-[#2D0A35] font-semibold focus:outline-none focus:border-[#5D1C6A] focus:bg-white transition-colors"
+              className="w-full pl-10 pr-4 py-2 bg-surface-sunken border border-border-default rounded-xl text-xs text-[#2D0A35] font-semibold focus:outline-none focus:border-[#5D1C6A] focus:bg-white transition-colors"
             />
           </div>
 
@@ -386,7 +474,7 @@ export default function ProjectTestCasesView({
             <select
               value={moduleFilter}
               onChange={(e) => setModuleFilter(e.target.value)}
-              className="px-3 py-2 bg-white border border-[#EFE4D6] rounded-xl text-xs font-bold text-[#2D0A35] focus:outline-none focus:border-[#5D1C6A] cursor-pointer"
+              className="px-3 py-2 bg-white border border-border-default rounded-xl text-xs font-bold text-[#2D0A35] focus:outline-none focus:border-[#5D1C6A] cursor-pointer"
             >
               <option value="all">All Modules</option>
               {modules.map((m) => (
@@ -405,13 +493,14 @@ export default function ProjectTestCasesView({
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3 py-2 bg-white border border-[#EFE4D6] rounded-xl text-xs font-bold text-[#2D0A35] focus:outline-none focus:border-[#5D1C6A] cursor-pointer"
+              className="px-3 py-2 bg-white border border-border-default rounded-xl text-xs font-bold text-[#2D0A35] focus:outline-none focus:border-[#5D1C6A] cursor-pointer"
             >
               <option value="all">All Statuses</option>
               <option value="untested">Untested</option>
               <option value="passed">Passed</option>
               <option value="failed">Failed</option>
               <option value="blocked">Blocked</option>
+              <option value="archived">Archived</option>
             </select>
           </div>
 
@@ -423,7 +512,7 @@ export default function ProjectTestCasesView({
             <select
               value={releaseFilter}
               onChange={(e) => setReleaseFilter(e.target.value)}
-              className="px-3 py-2 bg-white border border-[#EFE4D6] rounded-xl text-xs font-bold text-[#2D0A35] focus:outline-none focus:border-[#5D1C6A] cursor-pointer"
+              className="px-3 py-2 bg-white border border-border-default rounded-xl text-xs font-bold text-[#2D0A35] focus:outline-none focus:border-[#5D1C6A] cursor-pointer"
             >
               <option value="all">All Releases</option>
               {releases.map((rel) => (
@@ -437,7 +526,7 @@ export default function ProjectTestCasesView({
           {/* New Test Case Action */}
           <Button
             onClick={openCreateModal}
-            className="bg-[#5D1C6A] hover:bg-[#461451] text-white shadow-md shrink-0"
+            className="bg-[#5D1C6A] hover:bg-plum-800 text-white shadow-md shrink-0"
           >
             <Plus size={16} /> New Test Case
           </Button>
@@ -449,22 +538,22 @@ export default function ProjectTestCasesView({
         Exact desktop columns in order:
         Test Case ID | Module | Test Scenario | Priority | Severity | Test Steps | Test Data | Expected Result | Actual Result | Execution Date | Status | Defect ID | Tester
       */}
-      <div className="bg-white border border-[#EFE4D6] rounded-3xl shadow-xs overflow-hidden">
+      <div className="bg-white border border-border-default rounded-3xl shadow-xs overflow-hidden">
         <div className="overflow-x-auto max-w-full">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#FAF6EE] text-[#5D1C6A] border-b border-[#EFE4D6] uppercase tracking-wider font-extrabold text-[11px]">
-                <th className="py-3.5 px-4 sticky left-0 bg-[#FAF6EE] z-10 whitespace-nowrap shadow-[1px_0_0_#EFE4D6]">
+              <tr className="bg-surface-sunken text-[#5D1C6A] border-b border-border-default uppercase tracking-wider font-extrabold text-[11px]">
+                <th className="py-3.5 px-4 sticky left-0 bg-surface-sunken z-10 whitespace-nowrap shadow-[1px_0_0_#EFE4D6]">
                   Test Case ID
                 </th>
                 <th className="py-3.5 px-4 whitespace-nowrap">Module</th>
-                <th className="py-3.5 px-4 min-w-[200px]">Test Scenario</th>
+                <th className="py-3.5 px-4 min-w-50">Test Scenario</th>
                 <th className="py-3.5 px-3 whitespace-nowrap">Priority</th>
                 <th className="py-3.5 px-3 whitespace-nowrap">Severity</th>
-                <th className="py-3.5 px-4 min-w-[180px]">Test Steps</th>
-                <th className="py-3.5 px-4 min-w-[140px]">Test Data</th>
-                <th className="py-3.5 px-4 min-w-[180px]">Expected Result</th>
-                <th className="py-3.5 px-4 min-w-[180px]">Actual Result</th>
+                <th className="py-3.5 px-4 min-w-45">Test Steps</th>
+                <th className="py-3.5 px-4 min-w-35">Test Data</th>
+                <th className="py-3.5 px-4 min-w-45">Expected Result</th>
+                <th className="py-3.5 px-4 min-w-45">Actual Result</th>
                 <th className="py-3.5 px-3 whitespace-nowrap">Execution Date</th>
                 <th className="py-3.5 px-3 whitespace-nowrap">Status</th>
                 <th className="py-3.5 px-3 whitespace-nowrap">Defect ID</th>
@@ -472,7 +561,7 @@ export default function ProjectTestCasesView({
                 <th className="py-3.5 px-3 text-right whitespace-nowrap pr-4">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EFE4D6]/70 font-medium text-[#2D0A35]">
+            <tbody className="divide-y divide-border-default/70 font-medium text-[#2D0A35]">
               {filteredRows.length === 0 ? (
                 <tr>
                   <td colSpan={14} className="py-12 text-center text-slate-400">
@@ -486,6 +575,15 @@ export default function ProjectTestCasesView({
                           ? "This project doesn't have any test cases yet. Click 'New Test Case' to create your first verification scenario."
                           : "No test cases match your search or filter criteria."}
                       </p>
+                      {hasActiveFilters && projectCases.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={clearAllFilters}
+                          className="mt-2 inline-flex items-center px-3 py-1.5 rounded-xl bg-purple-50 text-[#5D1C6A] border border-purple-200 text-xs font-bold hover:bg-purple-100 transition-colors cursor-pointer"
+                        >
+                          Clear all filters
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -495,29 +593,34 @@ export default function ProjectTestCasesView({
                   const sev = TEST_SEVERITY_CONFIG[tc.severity] || TEST_SEVERITY_CONFIG.medium;
                   const outcomeKey = latestRun ? latestRun.outcome : "untested";
                   const outcomeCfg = TEST_RUN_OUTCOME_CONFIG[outcomeKey] || TEST_RUN_OUTCOME_CONFIG.untested;
+                  const defectIds = getRunDefectIds(latestRun);
 
                   return (
                     <tr
                       key={tc.id}
-                      onClick={() => setDetailCase(tc)}
-                      className={`hover:bg-[#FAF6EE]/50 transition-colors cursor-pointer group ${
+                      onClick={() => setDetailCaseId(tc.id)}
+                      className={`hover:bg-surface-sunken/50 transition-colors cursor-pointer group ${
                         tc.status === "archived" ? "opacity-60 bg-slate-50" : ""
                       }`}
                     >
                       {/* 1. Test Case ID (Sticky on horizontal scroll) */}
-                      <td className="py-3 px-4 font-black font-mono text-[#5D1C6A] sticky left-0 bg-white group-hover:bg-[#FAF6EE]/90 z-10 whitespace-nowrap shadow-[1px_0_0_#EFE4D6]">
+                      <td
+                        className={`py-3 px-4 font-black font-mono text-[#5D1C6A] sticky left-0 group-hover:bg-surface-sunken/90 z-10 whitespace-nowrap shadow-[1px_0_0_#EFE4D6] ${
+                          tc.status === "archived" ? "bg-slate-50" : "bg-white"
+                        }`}
+                      >
                         {tc.displayId}
                       </td>
 
                       {/* 2. Module */}
                       <td className="py-3 px-4 whitespace-nowrap">
-                        <span className="px-2 py-0.5 rounded-md bg-purple-50 text-[#762291] font-bold text-[11px] border border-purple-200">
+                        <span className="px-2 py-0.5 rounded-md bg-purple-50 text-plum-600 font-bold text-[11px] border border-purple-200">
                           {tc.module}
                         </span>
                       </td>
 
                       {/* 3. Test Scenario */}
-                      <td className="py-3 px-4 font-bold max-w-[240px]">
+                      <td className="py-3 px-4 font-bold max-w-60">
                         <div className="line-clamp-2 leading-relaxed" title={tc.testScenario}>
                           {tc.testScenario}
                         </div>
@@ -552,28 +655,28 @@ export default function ProjectTestCasesView({
                       </td>
 
                       {/* 6. Test Steps */}
-                      <td className="py-3 px-4 text-slate-600 max-w-[200px]">
+                      <td className="py-3 px-4 text-slate-600 max-w-50">
                         <div className="line-clamp-2 text-[11px]" title={tc.testSteps}>
                           {tc.testSteps}
                         </div>
                       </td>
 
                       {/* 7. Test Data */}
-                      <td className="py-3 px-4 text-slate-500 max-w-[150px]">
+                      <td className="py-3 px-4 text-slate-500 max-w-37.5">
                         <div className="line-clamp-1 font-mono text-[11px]" title={tc.testData}>
                           {tc.testData || "—"}
                         </div>
                       </td>
 
                       {/* 8. Expected Result */}
-                      <td className="py-3 px-4 text-slate-700 max-w-[200px]">
+                      <td className="py-3 px-4 text-slate-700 max-w-50">
                         <div className="line-clamp-2 text-[11px]" title={tc.expectedResult}>
                           {tc.expectedResult}
                         </div>
                       </td>
 
                       {/* 9. Actual Result (Empty if untested) */}
-                      <td className="py-3 px-4 text-slate-700 max-w-[200px]">
+                      <td className="py-3 px-4 text-slate-700 max-w-50">
                         {latestRun ? (
                           <div className="line-clamp-2 text-[11px]" title={latestRun.actualResult}>
                             {latestRun.actualResult}
@@ -612,11 +715,12 @@ export default function ProjectTestCasesView({
 
                       {/* 12. Defect ID */}
                       <td className="py-3 px-3 whitespace-nowrap">
-                        {latestRun && latestRun.linkedBugIds && latestRun.linkedBugIds.length > 0 ? (
+                        {defectIds.length > 0 ? (
                           <div className="flex flex-wrap gap-1">
-                            {latestRun.linkedBugIds.map((bugId) => (
+                            {defectIds.map((bugId) => (
                               <button
                                 key={bugId}
+                                type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   if (onNavigateToBug) onNavigateToBug(bugId);
@@ -649,6 +753,7 @@ export default function ProjectTestCasesView({
                           <button
                             type="button"
                             onClick={(e) => openRunModal(tc, e)}
+                            aria-label={`Record run for ${tc.displayId}`}
                             className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition-colors cursor-pointer"
                             title="Run Check / Record Run"
                           >
@@ -657,6 +762,7 @@ export default function ProjectTestCasesView({
                           <button
                             type="button"
                             onClick={(e) => openEditModal(tc, e)}
+                            aria-label={`Edit ${tc.displayId}`}
                             className="p-1.5 rounded-lg text-slate-400 hover:text-[#5D1C6A] hover:bg-purple-50 transition-colors cursor-pointer"
                             title="Edit Case"
                           >
@@ -665,6 +771,7 @@ export default function ProjectTestCasesView({
                           <button
                             type="button"
                             onClick={(e) => handleToggleArchive(tc, e)}
+                            aria-label={tc.status === "active" ? `Archive ${tc.displayId}` : `Restore ${tc.displayId}`}
                             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                             title={tc.status === "active" ? "Archive Case" : "Restore Case"}
                           >
@@ -684,7 +791,7 @@ export default function ProjectTestCasesView({
       {/* ── Modal: Create / Edit Test Case ──────────────── */}
       {isCreateModalOpen && (
         <div
-          className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          className="fixed inset-0 z-150 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
           onClick={() => setIsCreateModalOpen(false)}
         >
           <div
@@ -696,6 +803,8 @@ export default function ProjectTestCasesView({
                 {editingCase ? `Edit ${editingCase.displayId}` : "Create Test Case"}
               </h3>
               <button
+                type="button"
+                aria-label="Close modal"
                 onClick={() => setIsCreateModalOpen(false)}
                 className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
               >
@@ -819,7 +928,7 @@ export default function ProjectTestCasesView({
                   size="md"
                   type="submit"
                   loading={isSubmitting}
-                  className="bg-[#5D1C6A] hover:bg-[#461451] text-white"
+                  className="bg-[#5D1C6A] hover:bg-plum-800 text-white"
                 >
                   {editingCase ? "Save Changes" : "Create Test Case"}
                 </Button>
@@ -832,9 +941,9 @@ export default function ProjectTestCasesView({
       {/* ── Modal: Record Test Run ──────────────────────── */}
       {runningCase && (
         <div
-          className="fixed inset-0 z-[160] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          className="fixed inset-0 z-160 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
           onClick={() => {
-            setRunningCase(null);
+            setRunningCaseId(null);
             setLastRecordedRun(null);
           }}
         >
@@ -852,8 +961,10 @@ export default function ProjectTestCasesView({
                 </h3>
               </div>
               <button
+                type="button"
+                aria-label="Close execution modal"
                 onClick={() => {
-                  setRunningCase(null);
+                  setRunningCaseId(null);
                   setLastRecordedRun(null);
                 }}
                 className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
@@ -879,6 +990,7 @@ export default function ProjectTestCasesView({
                   <Button
                     variant="primary"
                     size="md"
+                    type="button"
                     onClick={handleReportBugFromRun}
                     className="flex-1 bg-rose-600 hover:bg-rose-700 text-white"
                   >
@@ -887,6 +999,7 @@ export default function ProjectTestCasesView({
                   <Button
                     variant="secondary"
                     size="md"
+                    type="button"
                     onClick={openLinkBugModal}
                     className="flex-1 border-rose-300 text-rose-800"
                   >
@@ -895,8 +1008,9 @@ export default function ProjectTestCasesView({
                   <Button
                     variant="secondary"
                     size="md"
+                    type="button"
                     onClick={() => {
-                      setRunningCase(null);
+                      setRunningCaseId(null);
                       setLastRecordedRun(null);
                     }}
                   >
@@ -948,20 +1062,25 @@ export default function ProjectTestCasesView({
                           type="button"
                           onClick={() => {
                             setRunOutcome(oc);
-                            if (oc === "passed" && !runActualResult) {
+                            if (oc === "passed" && !runActualResult.trim()) {
                               setRunActualResult(runningCase.expectedResult);
+                            } else if (
+                              (oc === "failed" || oc === "blocked") &&
+                              runActualResult.trim() === runningCase.expectedResult.trim()
+                            ) {
+                              setRunActualResult("");
                             }
                           }}
                           className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                             active
-                              ? "ring-2 shadow-xs"
+                              ? "shadow-xs"
                               : "opacity-70 hover:opacity-100"
                           }`}
                           style={{
                             backgroundColor: cfg.bg,
                             color: cfg.color,
                             borderColor: cfg.border,
-                            ...(active ? { ringColor: cfg.color } : {}),
+                            ...(active ? { boxShadow: `0 0 0 2px ${cfg.color}` } : {}),
                           }}
                         >
                           <span
@@ -1007,7 +1126,7 @@ export default function ProjectTestCasesView({
                     variant="secondary"
                     size="md"
                     type="button"
-                    onClick={() => setRunningCase(null)}
+                    onClick={() => setRunningCaseId(null)}
                   >
                     Cancel
                   </Button>
@@ -1016,7 +1135,7 @@ export default function ProjectTestCasesView({
                     size="md"
                     type="submit"
                     loading={isRecordingRun}
-                    className="bg-[#5D1C6A] hover:bg-[#461451] text-white"
+                    className="bg-[#5D1C6A] hover:bg-plum-800 text-white"
                   >
                     Save Run Record
                   </Button>
@@ -1030,8 +1149,8 @@ export default function ProjectTestCasesView({
       {/* ── Modal: Link Existing Bug ────────────────────── */}
       {linkingRun && (
         <div
-          className="fixed inset-0 z-[170] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
-          onClick={() => setLinkingRun(null)}
+          className="fixed inset-0 z-170 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          onClick={() => setLinkingRunId(null)}
         >
           <div
             className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl space-y-4"
@@ -1042,7 +1161,9 @@ export default function ProjectTestCasesView({
                 Link Existing Project Bug
               </h3>
               <button
-                onClick={() => setLinkingRun(null)}
+                type="button"
+                aria-label="Close link bug modal"
+                onClick={() => setLinkingRunId(null)}
                 className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
               >
                 <X size={18} />
@@ -1053,9 +1174,11 @@ export default function ProjectTestCasesView({
               <label className="block text-xs font-bold text-slate-600 uppercase">
                 Select Bug to Link
               </label>
-              {projectBugs.length === 0 ? (
+              {linkableBugs.length === 0 ? (
                 <div className="text-xs text-slate-400 italic py-2">
-                  No bugs reported in this project yet. Use &ldquo;Report Bug&rdquo; instead.
+                  {projectBugs.length === 0
+                    ? "No bugs reported in this project yet. Use \u201CReport Bug\u201D instead."
+                    : "All reported bugs in this project are already linked to this test run."}
                 </div>
               ) : (
                 <select
@@ -1064,7 +1187,7 @@ export default function ProjectTestCasesView({
                   className="w-full px-3.5 py-2.5 border rounded-xl text-xs font-bold focus:outline-none focus:border-[#5D1C6A]"
                 >
                   <option value="">Choose a bug...</option>
-                  {projectBugs.map((b) => (
+                  {linkableBugs.map((b) => (
                     <option key={b.id} value={b.id}>
                       {b.displayId}: {b.title} ({b.resolutionStatus})
                     </option>
@@ -1077,16 +1200,19 @@ export default function ProjectTestCasesView({
               <Button
                 variant="secondary"
                 size="md"
-                onClick={() => setLinkingRun(null)}
+                type="button"
+                onClick={() => setLinkingRunId(null)}
               >
                 Cancel
               </Button>
               <Button
                 variant="primary"
                 size="md"
-                disabled={!selectedBugToLink}
+                type="button"
+                loading={isLinkingBug}
+                disabled={!selectedBugToLink || linkableBugs.length === 0}
                 onClick={handleConfirmLinkBug}
-                className="bg-[#5D1C6A] hover:bg-[#461451] text-white"
+                className="bg-[#5D1C6A] hover:bg-plum-800 text-white"
               >
                 Link Defect
               </Button>
@@ -1098,8 +1224,8 @@ export default function ProjectTestCasesView({
       {/* ── Drawer / Modal: Test Case Detail & Chronological Run History ── */}
       {detailCase && (
         <div
-          className="fixed inset-0 z-[150] flex items-center justify-end bg-black/50 backdrop-blur-xs"
-          onClick={() => setDetailCase(null)}
+          className="fixed inset-0 z-150 flex items-center justify-end bg-black/50 backdrop-blur-xs"
+          onClick={() => setDetailCaseId(null)}
         >
           <div
             className="w-full max-w-xl h-full bg-white shadow-2xl p-6 overflow-y-auto space-y-6 flex flex-col justify-between"
@@ -1122,7 +1248,9 @@ export default function ProjectTestCasesView({
                   </h3>
                 </div>
                 <button
-                  onClick={() => setDetailCase(null)}
+                  type="button"
+                  aria-label="Close test case detail drawer"
+                  onClick={() => setDetailCaseId(null)}
                   className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
                 >
                   <X size={20} />
@@ -1135,7 +1263,7 @@ export default function ProjectTestCasesView({
                   <span className="block font-bold text-slate-500 uppercase tracking-wider mb-1">
                     Steps to Execute
                   </span>
-                  <div className="bg-[#FAF6EE] p-3.5 rounded-2xl border border-[#EFE4D6] whitespace-pre-wrap leading-relaxed font-medium text-slate-800">
+                  <div className="bg-surface-sunken p-3.5 rounded-2xl border border-border-default whitespace-pre-wrap leading-relaxed font-medium text-slate-800">
                     {detailCase.testSteps}
                   </div>
                 </div>
@@ -1174,7 +1302,7 @@ export default function ProjectTestCasesView({
 
                 {projectRuns.filter((r) => r.testCaseId === detailCase.id).length === 0 ? (
                   <div className="p-6 text-center text-slate-400 text-xs italic bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                    No runs recorded yet. Click &ldquo;Record Run&rdquo; below to run this test case.
+                    No runs recorded yet. Click &ldquo;Record New Run&rdquo; below to run this test case.
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -1185,7 +1313,8 @@ export default function ProjectTestCasesView({
                           new Date(b.executedAt).getTime() - new Date(a.executedAt).getTime()
                       )
                       .map((run) => {
-                        const oc = TEST_RUN_OUTCOME_CONFIG[run.outcome];
+                        const oc = TEST_RUN_OUTCOME_CONFIG[run.outcome] || TEST_RUN_OUTCOME_CONFIG.untested;
+                        const runDefectIds = getRunDefectIds(run);
                         return (
                           <div
                             key={run.id}
@@ -1219,16 +1348,21 @@ export default function ProjectTestCasesView({
                               </div>
                             </div>
 
-                            {run.linkedBugIds && run.linkedBugIds.length > 0 && (
+                            {runDefectIds.length > 0 && (
                               <div className="flex items-center gap-1.5 pt-1 border-t border-slate-100 text-[11px]">
                                 <span className="text-slate-500 font-semibold">Defect:</span>
-                                {run.linkedBugIds.map((bid) => (
-                                  <span
+                                {runDefectIds.map((bid) => (
+                                  <button
                                     key={bid}
-                                    className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-bold"
+                                    type="button"
+                                    onClick={() => {
+                                      setDetailCaseId(null);
+                                      if (onNavigateToBug) onNavigateToBug(bid);
+                                    }}
+                                    className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-bold hover:bg-rose-100 transition-colors cursor-pointer"
                                   >
                                     {bid}
-                                  </span>
+                                  </button>
                                 ))}
                               </div>
                             )}
@@ -1249,9 +1383,10 @@ export default function ProjectTestCasesView({
               <Button
                 variant="secondary"
                 size="md"
+                type="button"
                 onClick={() => {
                   const tc = detailCase;
-                  setDetailCase(null);
+                  setDetailCaseId(null);
                   openEditModal(tc);
                 }}
               >
@@ -1260,12 +1395,13 @@ export default function ProjectTestCasesView({
               <Button
                 variant="primary"
                 size="md"
+                type="button"
                 onClick={() => {
                   const tc = detailCase;
-                  setDetailCase(null);
+                  setDetailCaseId(null);
                   openRunModal(tc);
                 }}
-                className="bg-[#5D1C6A] hover:bg-[#461451] text-white"
+                className="bg-[#5D1C6A] hover:bg-plum-800 text-white"
               >
                 <Play size={14} /> Record New Run
               </Button>

@@ -294,6 +294,7 @@ interface DataContextType {
     updateTestCase: (id: string, updates: Partial<TestCase>) => Promise<void>;
     deleteTestCase: (id: string) => Promise<void>;
     createTestRun: (run: Partial<TestRun>) => Promise<TestRun | null>;
+    linkBugToTestRun: (runId: string, bugId: string) => Promise<void>;
     createBug: (bug: Partial<BugReport>) => Promise<BugReport | null>;
     updateBug: (id: string, updates: Partial<BugReport>) => Promise<void>;
     deleteBug: (id: string) => Promise<void>;
@@ -1476,7 +1477,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
     // ── Test Cases Mutations ──────────────────────────────
     const createTestCase = async (tc: Partial<TestCase>): Promise<TestCase | null> => {
-        const displayId = tc.displayId || getNextDisplayId("TC", testCases.map(t => t.displayId));
+        const scopedIds = (tc.projectId
+            ? testCases.filter(t => t.projectId === tc.projectId)
+            : testCases
+        ).map(t => t.displayId);
+        const displayId = tc.displayId || getNextDisplayId("TC", scopedIds);
         if (user) {
             const { data, error } = await supabase.from("test_cases").insert({
                 display_id: displayId,
@@ -1654,9 +1659,86 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         }
     };
 
+    const linkBugToTestRun = async (runId: string, bugId: string): Promise<void> => {
+        const targetRun = testRuns.find(r => r.id === runId);
+        const targetBug = bugs.find(b => b.id === bugId);
+        if (!targetRun || !targetBug) {
+            throw new Error("Target test run or bug report could not be found");
+        }
+
+        const updatedLinked = Array.from(new Set([...(targetRun.linkedBugIds || []), targetBug.displayId]));
+        const nextRuns = testRuns.map(r => (r.id === runId ? { ...r, linkedBugIds: updatedLinked } : r));
+
+        const parentCase = testCases.find(tc => tc.id === targetRun.testCaseId);
+        const shouldUpdateBugLink = !targetBug.linkedTestRunId || !targetBug.linkedTestId;
+        const nextBugTestId = targetBug.linkedTestId || targetRun.testCaseId;
+        const nextBugTestDisplayId = targetBug.linkedTestDisplayId || parentCase?.displayId;
+        const nextBugTestRunId = targetBug.linkedTestRunId || runId;
+
+        const nextBugs = shouldUpdateBugLink
+            ? bugs.map(b => (
+                b.id === bugId
+                    ? {
+                        ...b,
+                        linkedTestId: nextBugTestId,
+                        linkedTestDisplayId: nextBugTestDisplayId,
+                        linkedTestRunId: nextBugTestRunId,
+                        updatedAt: new Date(),
+                    }
+                    : b
+            ))
+            : bugs;
+
+        mutateTestRuns(nextRuns, false);
+        if (shouldUpdateBugLink) {
+            mutateBugs(nextBugs, false);
+        }
+
+        if (user) {
+            const { error: runErr } = await supabase
+                .from("test_runs")
+                .update({ linked_bug_ids: updatedLinked })
+                .eq("id", runId);
+
+            if (runErr) {
+                console.error("Failed to link bug to test run in Supabase:", runErr);
+                mutateTestRuns(testRuns, false);
+                mutateBugs(bugs, false);
+                throw new Error(runErr.message);
+            }
+
+            if (shouldUpdateBugLink) {
+                const { error: bugErr } = await supabase
+                    .from("bugs")
+                    .update({
+                        linked_test_id: nextBugTestId || null,
+                        linked_test_display_id: nextBugTestDisplayId || null,
+                        linked_test_run_id: nextBugTestRunId || null,
+                        updated_at: new Date().toISOString(),
+                    })
+                    .eq("id", bugId);
+
+                if (bugErr) {
+                    console.error("Failed to update reverse bug link in Supabase:", bugErr);
+                }
+                mutateBugs();
+            }
+            mutateTestRuns();
+        } else {
+            saveGuestData(GUEST_TEST_RUNS_KEY, nextRuns);
+            if (shouldUpdateBugLink) {
+                saveGuestData(GUEST_BUGS_KEY, nextBugs);
+            }
+        }
+    };
+
     // ── Bug Reports Mutations ─────────────────────────────
     const createBug = async (bug: Partial<BugReport>): Promise<BugReport | null> => {
-        const displayId = bug.displayId || getNextDisplayId("BUG", bugs.map(b => b.displayId));
+        const scopedBugIds = (bug.projectId
+            ? bugs.filter(b => b.projectId === bug.projectId)
+            : bugs
+        ).map(b => b.displayId);
+        const displayId = bug.displayId || getNextDisplayId("BUG", scopedBugIds);
         const linkedTc = bug.linkedTestId ? testCases.find(tc => tc.id === bug.linkedTestId) : null;
         const linkedTestDisplayId = bug.linkedTestDisplayId || linkedTc?.displayId;
 
@@ -1805,20 +1887,51 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     };
 
     const deleteBug = async (id: string): Promise<void> => {
+        const deletedBug = bugs.find(b => b.id === id);
         const next = bugs.filter(b => b.id !== id);
         mutateBugs(next, false);
+
+        const affectedRuns = deletedBug
+            ? testRuns.filter(r => (r.linkedBugIds || []).includes(deletedBug.displayId))
+            : [];
+        const nextRuns = affectedRuns.length > 0 && deletedBug
+            ? testRuns.map(r => (
+                (r.linkedBugIds || []).includes(deletedBug.displayId)
+                    ? { ...r, linkedBugIds: (r.linkedBugIds || []).filter(bid => bid !== deletedBug.displayId) }
+                    : r
+            ))
+            : testRuns;
+
+        if (affectedRuns.length > 0) {
+            mutateTestRuns(nextRuns, false);
+        }
+
         if (user) {
             const { error } = await supabase.from("bugs").delete().eq("id", id);
             if (error) throw new Error(error.message);
+            if (affectedRuns.length > 0 && deletedBug) {
+                for (const run of affectedRuns) {
+                    const cleaned = (run.linkedBugIds || []).filter(bid => bid !== deletedBug.displayId);
+                    await supabase.from("test_runs").update({ linked_bug_ids: cleaned }).eq("id", run.id);
+                }
+                mutateTestRuns();
+            }
             mutateBugs();
         } else {
             saveGuestData(GUEST_BUGS_KEY, next);
+            if (affectedRuns.length > 0) {
+                saveGuestData(GUEST_TEST_RUNS_KEY, nextRuns);
+            }
         }
     };
 
     // ── Risk Management Mutations ─────────────────────────
     const createRisk = async (risk: Partial<RiskItem>): Promise<RiskItem | null> => {
-        const displayId = risk.displayId || getNextDisplayId("RSK", risks.map(r => r.displayId));
+        const scopedRiskIds = (risk.projectId
+            ? risks.filter(r => r.projectId === risk.projectId)
+            : risks
+        ).map(r => r.displayId);
+        const displayId = risk.displayId || getNextDisplayId("RSK", scopedRiskIds);
         const likelihood = risk.likelihood || 3;
         const impact = risk.impact || 3;
         const score = calculateRiskScore(likelihood, impact);
@@ -2010,6 +2123,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             updateTestCase,
             deleteTestCase,
             createTestRun,
+            linkBugToTestRun,
             createBug,
             updateBug,
             deleteBug,

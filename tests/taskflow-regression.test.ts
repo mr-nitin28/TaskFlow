@@ -256,6 +256,26 @@ test("Suite 2: Latest test run resolution correctly determines current test case
   const latest = getLatestTestRun(testCaseId, [runEarly, runLater]);
   assert.strictEqual(latest?.id, "run-2");
   assert.strictEqual(latest?.outcome, "passed");
+
+  // Tie-break identical executedAt using createdAt
+  const sameExecTime = new Date("2026-11-05T15:00:00Z");
+  const tiedOlder: TestRun = {
+    ...runLater,
+    id: "run-3a",
+    outcome: "failed",
+    executedAt: sameExecTime,
+    createdAt: new Date("2026-11-05T15:00:01Z"),
+  };
+  const tiedNewer: TestRun = {
+    ...runLater,
+    id: "run-3b",
+    outcome: "passed",
+    executedAt: sameExecTime,
+    createdAt: new Date("2026-11-05T15:00:02Z"),
+  };
+  const latestTied = getLatestTestRun(testCaseId, [tiedOlder, tiedNewer]);
+  assert.strictEqual(latestTied?.id, "run-3b");
+  assert.strictEqual(latestTied?.outcome, "passed");
 });
 
 test("Suite 2: Bug report triage, proof attachment, and close/reopen workflow", () => {

@@ -20,7 +20,7 @@ interface AuthContextType {
     session: Session | null;
     loading: boolean;
     signIn: (email: string, password: string) => Promise<void>;
-    signUp: (email: string, password: string, name: string) => Promise<void>;
+    signUp: (email: string, password: string, name: string) => Promise<{ needsEmailConfirmation: boolean }>;
     logout: () => Promise<void>;
 }
 
@@ -294,22 +294,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }, []);
 
     const signIn = async (email: string, password: string) => {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await supabase.auth.signInWithPassword({
+            email: email.trim().toLowerCase(),
+            password,
+        });
         if (error) throw error;
     };
 
-    const signUp = async (email: string, password: string, name: string) => {
-        const { error } = await supabase.auth.signUp({
-            email,
+    const signUp = async (email: string, password: string, name: string): Promise<{ needsEmailConfirmation: boolean }> => {
+        const { data, error } = await supabase.auth.signUp({
+            email: email.trim().toLowerCase(),
             password,
             options: {
                 data: {
-                    display_name: name,
+                    display_name: name.trim(),
                 },
                 emailRedirectTo: `${window.location.origin}/login`,
             }
         });
         if (error) throw error;
+        return {
+            needsEmailConfirmation: Boolean(data.user && !data.session),
+        };
     };
 
     const logout = async () => {

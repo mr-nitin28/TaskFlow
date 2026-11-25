@@ -100,6 +100,11 @@ export function getLatestTestRun(
   return caseRuns.reduce((latest, current) => {
     const curTime = new Date(current.executedAt).getTime();
     const latTime = new Date(latest.executedAt).getTime();
-    return curTime > latTime ? current : latest;
+    if (curTime !== latTime) {
+      return curTime > latTime ? current : latest;
+    }
+    const curCreated = new Date(current.createdAt).getTime();
+    const latCreated = new Date(latest.createdAt).getTime();
+    return curCreated >= latCreated ? current : latest;
   }, caseRuns[0]);
 }
