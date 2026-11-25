@@ -117,12 +117,12 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #FAF6EE;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #E6B5EE;
+  background: rgba(93, 28, 106, 0.22);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #CA5995;
+  background: rgba(202, 89, 149, 0.55);
 }

@@ -1,8 +1,10 @@
 import type {
+  TestCase,
   TestRun,
   TestPriority,
   TestSeverity,
   TestRunOutcome,
+  BugReport,
   BugSeverity,
   BugPriority,
   BugResolutionStatus,
@@ -107,4 +109,131 @@ export function getLatestTestRun(
     const latCreated = new Date(latest.createdAt).getTime();
     return curCreated >= latCreated ? current : latest;
   }, caseRuns[0]);
+}
+
+export interface TestCoverageMetrics {
+  totalCases: number;
+  activeCases: number;
+  archivedCases: number;
+  passed: number;
+  failed: number;
+  blocked: number;
+  untested: number;
+  executedCount: number;
+  passRate: number;
+  linkedOpenBugCount: number;
+}
+
+/**
+ * Computes suite pass coverage and outcome breakdown for active test cases.
+ */
+export function calculateTestCoverageMetrics(
+  cases: TestCase[],
+  runs: TestRun[],
+  bugs: BugReport[],
+  releaseFilter?: string
+): TestCoverageMetrics {
+  const activeCases = cases.filter((tc) => tc.status !== "archived");
+  const archivedCases = cases.length - activeCases.length;
+
+  let passed = 0;
+  let failed = 0;
+  let blocked = 0;
+  let untested = 0;
+
+  const activeCaseIds = new Set(activeCases.map((c) => c.id));
+  const caseMapRunBugIds = new Set<string>();
+
+  for (const tc of activeCases) {
+    const latest = getLatestTestRun(tc.id, runs, releaseFilter);
+    if (!latest) {
+      untested++;
+      continue;
+    }
+    if (latest.outcome === "passed") passed++;
+    else if (latest.outcome === "failed") failed++;
+    else if (latest.outcome === "blocked") blocked++;
+
+    for (const bid of latest.linkedBugIds || []) {
+      caseMapRunBugIds.add(bid);
+    }
+  }
+
+  const executedCount = passed + failed + blocked;
+  const passRate = executedCount > 0 ? Math.round((passed / executedCount) * 100) : 0;
+
+  const linkedOpenBugCount = bugs.filter(
+    (b) =>
+      b.resolutionStatus !== "closed" &&
+      ((b.linkedTestId && activeCaseIds.has(b.linkedTestId)) || caseMapRunBugIds.has(b.displayId))
+  ).length;
+
+  return {
+    totalCases: cases.length,
+    activeCases: activeCases.length,
+    archivedCases,
+    passed,
+    failed,
+    blocked,
+    untested,
+    executedCount,
+    passRate,
+    linkedOpenBugCount,
+  };
+}
+
+export interface BugPipelineMetrics {
+  total: number;
+  byStage: Record<BugResolutionStatus, number>;
+  activeOpenTotal: number;
+  criticalHighOpen: number;
+  proofCount: number;
+  linkedTaskCount: number;
+  proofCoveragePct: number;
+}
+
+/**
+ * Computes stage distribution, critical/high exposure, and proof coverage across bug reports.
+ */
+export function calculateBugPipelineMetrics(bugs: BugReport[]): BugPipelineMetrics {
+  const byStage: Record<BugResolutionStatus, number> = {
+    open: 0,
+    in_progress: 0,
+    ready_to_verify: 0,
+    reopened: 0,
+    closed: 0,
+  };
+
+  let criticalHighOpen = 0;
+  let proofCount = 0;
+  let linkedTaskCount = 0;
+
+  for (const b of bugs) {
+    if (byStage[b.resolutionStatus] !== undefined) {
+      byStage[b.resolutionStatus]++;
+    }
+    if (b.resolutionStatus !== "closed" && (b.severity === "critical" || b.severity === "high")) {
+      criticalHighOpen++;
+    }
+    if (b.proofType !== "none" && Boolean(b.proofContent?.trim())) {
+      proofCount++;
+    }
+    if (b.linkedTaskId) {
+      linkedTaskCount++;
+    }
+  }
+
+  const total = bugs.length;
+  const activeOpenTotal = total - byStage.closed;
+  const proofCoveragePct = total > 0 ? Math.round((proofCount / total) * 100) : 0;
+
+  return {
+    total,
+    byStage,
+    activeOpenTotal,
+    criticalHighOpen,
+    proofCount,
+    linkedTaskCount,
+    proofCoveragePct,
+  };
 }

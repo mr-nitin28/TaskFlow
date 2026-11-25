@@ -11,6 +11,8 @@ import {
   calculateRiskScore,
   getRiskLevel,
   calculateRiskSummary,
+  isRiskReviewOverdue,
+  calculateExtendedRiskSummary,
   escapeCsvField,
   generateRiskRegisterCsv,
 } from "../src/lib/riskScoring.ts";
@@ -18,6 +20,8 @@ import {
   formatDisplayId,
   getNextDisplayId,
   getLatestTestRun,
+  calculateTestCoverageMetrics,
+  calculateBugPipelineMetrics,
 } from "../src/lib/testBugHelpers.ts";
 import { computeDeadlineAlerts } from "../src/lib/deadlineAlerts.ts";
 import type {
@@ -634,4 +638,240 @@ test("Suite 5: computeDeadlineAlerts classifies overdue/due-soon tasks and prese
   const afterDismiss = computeDeadlineAlerts(sampleTasks, now, readIds, dismissedIds);
   assert.strictEqual(afterDismiss.length, 1);
   assert.strictEqual(afterDismiss[0].id, "alert_overdue_t-overdue");
+});
+
+// ─────────────────────────────────────────────────────────
+// Suite 6: Standalone QA, Bug & Risk Telemetry Helpers
+// ─────────────────────────────────────────────────────────
+test("Suite 6: calculateTestCoverageMetrics computes pass rate, outcome distribution, and open linked bugs", () => {
+  const now = new Date("2026-11-25T10:00:00Z");
+  const sampleCases: TestCase[] = [
+    {
+      id: "tc-1",
+      displayId: "TC-001",
+      projectId: "proj-a",
+      teamId: "team-1",
+      module: "Auth",
+      testScenario: "OAuth Login",
+      priority: "high",
+      severity: "critical",
+      testSteps: "1. Sign in",
+      testData: "",
+      expectedResult: "Dashboard loads",
+      status: "active",
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "tc-2",
+      displayId: "TC-002",
+      projectId: "proj-a",
+      teamId: "team-1",
+      module: "Billing",
+      testScenario: "Checkout Failure",
+      priority: "high",
+      severity: "high",
+      testSteps: "1. Submit invalid card",
+      testData: "",
+      expectedResult: "Decline message shown",
+      status: "active",
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "tc-3",
+      displayId: "TC-003",
+      projectId: "proj-a",
+      teamId: "team-1",
+      module: "Reports",
+      testScenario: "Pending CSV Export",
+      priority: "low",
+      severity: "low",
+      testSteps: "1. Export CSV",
+      testData: "",
+      expectedResult: "Downloads file",
+      status: "active",
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "tc-4",
+      displayId: "TC-004",
+      projectId: "proj-a",
+      teamId: "team-1",
+      module: "Legacy",
+      testScenario: "Archived Scenario",
+      priority: "low",
+      severity: "low",
+      testSteps: "1. Old flow",
+      testData: "",
+      expectedResult: "N/A",
+      status: "archived",
+      createdAt: now,
+      updatedAt: now,
+    },
+  ];
+
+  const sampleRuns: TestRun[] = [
+    {
+      id: "run-1",
+      testCaseId: "tc-1",
+      projectId: "proj-a",
+      releaseVersion: "v1.0",
+      snapshotSteps: "1. Sign in",
+      snapshotTestData: "",
+      snapshotExpectedResult: "Dashboard loads",
+      actualResult: "Loaded",
+      outcome: "passed",
+      testerName: "Alice",
+      linkedBugIds: [],
+      executedAt: new Date("2026-11-25T11:00:00Z"),
+      createdAt: now,
+    },
+    {
+      id: "run-2",
+      testCaseId: "tc-2",
+      projectId: "proj-a",
+      releaseVersion: "v1.0",
+      snapshotSteps: "1. Submit invalid card",
+      snapshotTestData: "",
+      snapshotExpectedResult: "Decline message shown",
+      actualResult: "Spinner hung",
+      outcome: "failed",
+      testerName: "Bob",
+      linkedBugIds: ["BUG-001"],
+      executedAt: new Date("2026-11-25T11:30:00Z"),
+      createdAt: now,
+    },
+  ];
+
+  const sampleBugs: BugReport[] = [
+    {
+      id: "bug-1",
+      displayId: "BUG-001",
+      projectId: "proj-a",
+      teamId: "team-1",
+      linkedTestId: "tc-2",
+      linkedTestRunId: "run-2",
+      title: "Spinner hangs on decline",
+      severity: "critical",
+      priority: "high",
+      stepsToReproduce: "1. Submit card",
+      expectedResult: "Error toast",
+      actualResult: "Infinite spinner",
+      resolutionStatus: "open",
+      proofType: "text_log",
+      proofContent: "TypeError: undefined",
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "bug-2",
+      displayId: "BUG-002",
+      projectId: "proj-a",
+      teamId: "team-1",
+      linkedTestId: "tc-1",
+      title: "Closed cosmetic bug",
+      severity: "low",
+      priority: "low",
+      stepsToReproduce: "1. Check icon",
+      expectedResult: "Aligned",
+      actualResult: "Off by 2px",
+      resolutionStatus: "closed",
+      proofType: "none",
+      createdAt: now,
+      updatedAt: now,
+    },
+  ];
+
+  const metrics = calculateTestCoverageMetrics(sampleCases, sampleRuns, sampleBugs);
+  assert.strictEqual(metrics.totalCases, 4);
+  assert.strictEqual(metrics.activeCases, 3);
+  assert.strictEqual(metrics.archivedCases, 1);
+  assert.strictEqual(metrics.passed, 1);
+  assert.strictEqual(metrics.failed, 1);
+  assert.strictEqual(metrics.blocked, 0);
+  assert.strictEqual(metrics.untested, 1);
+  assert.strictEqual(metrics.executedCount, 2);
+  assert.strictEqual(metrics.passRate, 50);
+  assert.strictEqual(metrics.linkedOpenBugCount, 1);
+
+  const pipeline = calculateBugPipelineMetrics(sampleBugs);
+  assert.strictEqual(pipeline.total, 2);
+  assert.strictEqual(pipeline.byStage.open, 1);
+  assert.strictEqual(pipeline.byStage.closed, 1);
+  assert.strictEqual(pipeline.criticalHighOpen, 1);
+  assert.strictEqual(pipeline.proofCount, 1);
+  assert.strictEqual(pipeline.proofCoveragePct, 50);
+});
+
+test("Suite 7: isRiskReviewOverdue and calculateExtendedRiskSummary track governance accountability", () => {
+  const refDate = new Date("2026-11-25T12:00:00Z");
+  const baseDate = refDate;
+  const risks: RiskItem[] = [
+    {
+      id: "r1",
+      displayId: "RSK-001",
+      projectId: "proj-a",
+      teamId: "team-1",
+      assetName: "RLS Policy",
+      threatDescription: "Cross-tenant leak",
+      likelihood: 4,
+      impact: 5,
+      score: 20,
+      level: "critical",
+      mitigation: "SECURITY DEFINER helpers",
+      reviewDate: "2026-11-20", // Overdue
+      status: "open",
+      linkedBugId: "bug-1",
+      createdAt: baseDate,
+      updatedAt: baseDate,
+    },
+    {
+      id: "r2",
+      displayId: "RSK-002",
+      projectId: "proj-a",
+      teamId: "team-1",
+      assetName: "Cache TTL",
+      threatDescription: "Stale SWR snapshot",
+      likelihood: 2,
+      impact: 3,
+      score: 6,
+      level: "medium",
+      mitigation: "Mutate after write",
+      reviewDate: "2026-12-10", // Future
+      status: "open",
+      createdAt: baseDate,
+      updatedAt: baseDate,
+    },
+    {
+      id: "r3",
+      displayId: "RSK-003",
+      projectId: "proj-a",
+      teamId: "team-1",
+      assetName: "Resolved Legacy Item",
+      threatDescription: "Old threat",
+      likelihood: 5,
+      impact: 5,
+      score: 25,
+      level: "critical",
+      mitigation: "Decommissioned",
+      reviewDate: "2026-10-01", // Closed, should NOT count as overdue
+      status: "closed",
+      createdAt: baseDate,
+      updatedAt: baseDate,
+    },
+  ];
+
+  assert.strictEqual(isRiskReviewOverdue(risks[0], refDate), true);
+  assert.strictEqual(isRiskReviewOverdue(risks[1], refDate), false);
+  assert.strictEqual(isRiskReviewOverdue(risks[2], refDate), false);
+
+  const summary = calculateExtendedRiskSummary(risks, refDate);
+  assert.strictEqual(summary.totalRisks, 2);
+  assert.strictEqual(summary.highCritical, 1);
+  assert.strictEqual(summary.overdueReviewCount, 1);
+  assert.strictEqual(summary.linkedMitigationCount, 1);
+  assert.strictEqual(summary.formattedAverage, "13.0");
+  assert.strictEqual(summary.overallTier, "high");
 });

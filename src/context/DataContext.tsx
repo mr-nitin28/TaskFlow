@@ -277,6 +277,7 @@ interface DataContextType {
     fetchTeamMembers: (teamId: string) => Promise<TeamMember[]>;
 
     // Project & Invites Extensions
+    ensureWorkspaceProject: (preferredProjectId?: string) => Promise<{ projectId: string; teamId: string }>;
     createProject: (project: Partial<Project>) => Promise<Project | null>;
     updateProject: (id: string, updates: Partial<Project>) => Promise<void>;
     deleteProject: (id: string) => Promise<void>;
@@ -1269,7 +1270,10 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     // --- Project Operations ---
     const createProject = async (projectData: Partial<Project>): Promise<Project | null> => {
         let targetTeamId = projectData.teamId || teams[0]?.id;
-        if (!targetTeamId && user) {
+        if (!targetTeamId && !user) {
+            targetTeamId = getGuestData<Team>(GUEST_TEAMS_KEY)[0]?.id;
+        }
+        if (!targetTeamId) {
             const defaultTeam = await createTeam("My Workspace");
             if (defaultTeam) targetTeamId = defaultTeam.id;
         }
@@ -1364,6 +1368,42 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             saveGuestData(GUEST_PROJECTS_KEY, next);
             await mutateProjects();
         }
+    };
+
+    const ensureWorkspaceProject = async (preferredProjectId?: string): Promise<{ projectId: string; teamId: string }> => {
+        const currentProjects = !user ? getGuestData<Project>(GUEST_PROJECTS_KEY) : projects;
+        const matched =
+            (preferredProjectId ? currentProjects.find(p => p.id === preferredProjectId) : undefined) ||
+            currentProjects[0] ||
+            projects[0];
+
+        if (matched) {
+            return { projectId: matched.id, teamId: matched.teamId };
+        }
+
+        const currentTeams = !user ? getGuestData<Team>(GUEST_TEAMS_KEY) : teams;
+        let targetTeamId: string | undefined = currentTeams[0]?.id || teams[0]?.id;
+        if (!targetTeamId) {
+            const createdTeam = await createTeam("My Workspace");
+            targetTeamId = createdTeam?.id;
+        }
+        if (!targetTeamId) {
+            throw new Error("Failed to initialize workspace team");
+        }
+
+        const createdProject = await createProject({
+            teamId: targetTeamId,
+            name: "General Workspace",
+            description: "Default workspace for standalone QA scenarios, bug reports, and risk governance.",
+            color: "#5D1C6A",
+            status: "active",
+        });
+
+        if (!createdProject) {
+            throw new Error("Failed to initialize default workspace project");
+        }
+
+        return { projectId: createdProject.id, teamId: createdProject.teamId };
     };
 
     // --- Invitation Operations ---
@@ -1477,16 +1517,23 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
     // ── Test Cases Mutations ──────────────────────────────
     const createTestCase = async (tc: Partial<TestCase>): Promise<TestCase | null> => {
-        const scopedIds = (tc.projectId
-            ? testCases.filter(t => t.projectId === tc.projectId)
+        let resolvedProjectId = tc.projectId;
+        let resolvedTeamId = tc.teamId;
+        if (!resolvedProjectId || !resolvedTeamId) {
+            const ensured = await ensureWorkspaceProject(resolvedProjectId);
+            resolvedProjectId = ensured.projectId;
+            resolvedTeamId = ensured.teamId;
+        }
+        const scopedIds = (resolvedProjectId
+            ? testCases.filter(t => t.projectId === resolvedProjectId)
             : testCases
         ).map(t => t.displayId);
         const displayId = tc.displayId || getNextDisplayId("TC", scopedIds);
         if (user) {
             const { data, error } = await supabase.from("test_cases").insert({
                 display_id: displayId,
-                project_id: tc.projectId,
-                team_id: tc.teamId,
+                project_id: resolvedProjectId,
+                team_id: resolvedTeamId,
                 module: tc.module || "General",
                 test_scenario: tc.testScenario || "",
                 priority: tc.priority || "medium",
@@ -1528,8 +1575,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             const ntc: TestCase = {
                 id: crypto.randomUUID(),
                 displayId,
-                projectId: tc.projectId || "",
-                teamId: tc.teamId || "",
+                projectId: resolvedProjectId,
+                teamId: resolvedTeamId,
                 module: tc.module || "General",
                 testScenario: tc.testScenario || "",
                 priority: tc.priority || "medium",
@@ -1588,6 +1635,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     // ── Test Runs Mutations ───────────────────────────────
     const createTestRun = async (run: Partial<TestRun>): Promise<TestRun | null> => {
         const parentCase = testCases.find(tc => tc.id === run.testCaseId);
+        let resolvedProjectId = run.projectId || parentCase?.projectId;
+        if (!resolvedProjectId) {
+            const ensured = await ensureWorkspaceProject();
+            resolvedProjectId = ensured.projectId;
+        }
         const snapshotSteps = run.snapshotSteps || parentCase?.testSteps || "";
         const snapshotTestData = run.snapshotTestData || parentCase?.testData || "";
         const snapshotExpectedResult = run.snapshotExpectedResult || parentCase?.expectedResult || "";
@@ -1595,7 +1647,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         if (user) {
             const { data, error } = await supabase.from("test_runs").insert({
                 test_case_id: run.testCaseId,
-                project_id: run.projectId,
+                project_id: resolvedProjectId,
                 release_version: run.releaseVersion || "v1.0",
                 snapshot_steps: snapshotSteps,
                 snapshot_test_data: snapshotTestData,
@@ -1639,7 +1691,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             const ntr: TestRun = {
                 id: crypto.randomUUID(),
                 testCaseId: run.testCaseId || "",
-                projectId: run.projectId || "",
+                projectId: resolvedProjectId,
                 releaseVersion: run.releaseVersion || "v1.0",
                 snapshotSteps,
                 snapshotTestData,
@@ -1734,8 +1786,15 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
     // ── Bug Reports Mutations ─────────────────────────────
     const createBug = async (bug: Partial<BugReport>): Promise<BugReport | null> => {
-        const scopedBugIds = (bug.projectId
-            ? bugs.filter(b => b.projectId === bug.projectId)
+        let resolvedProjectId = bug.projectId;
+        let resolvedTeamId = bug.teamId;
+        if (!resolvedProjectId || !resolvedTeamId) {
+            const ensured = await ensureWorkspaceProject(resolvedProjectId);
+            resolvedProjectId = ensured.projectId;
+            resolvedTeamId = ensured.teamId;
+        }
+        const scopedBugIds = (resolvedProjectId
+            ? bugs.filter(b => b.projectId === resolvedProjectId)
             : bugs
         ).map(b => b.displayId);
         const displayId = bug.displayId || getNextDisplayId("BUG", scopedBugIds);
@@ -1745,8 +1804,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         if (user) {
             const { data, error } = await supabase.from("bugs").insert({
                 display_id: displayId,
-                project_id: bug.projectId,
-                team_id: bug.teamId,
+                project_id: resolvedProjectId,
+                team_id: resolvedTeamId,
                 linked_test_id: bug.linkedTestId || null,
                 linked_test_display_id: linkedTestDisplayId || null,
                 linked_test_run_id: bug.linkedTestRunId || null,
@@ -1815,8 +1874,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             const nb: BugReport = {
                 id: crypto.randomUUID(),
                 displayId,
-                projectId: bug.projectId || "",
-                teamId: bug.teamId || "",
+                projectId: resolvedProjectId,
+                teamId: resolvedTeamId,
                 linkedTestId: bug.linkedTestId,
                 linkedTestDisplayId,
                 linkedTestRunId: bug.linkedTestRunId,
@@ -1927,8 +1986,15 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
     // ── Risk Management Mutations ─────────────────────────
     const createRisk = async (risk: Partial<RiskItem>): Promise<RiskItem | null> => {
-        const scopedRiskIds = (risk.projectId
-            ? risks.filter(r => r.projectId === risk.projectId)
+        let resolvedProjectId = risk.projectId;
+        let resolvedTeamId = risk.teamId;
+        if (!resolvedProjectId || !resolvedTeamId) {
+            const ensured = await ensureWorkspaceProject(resolvedProjectId);
+            resolvedProjectId = ensured.projectId;
+            resolvedTeamId = ensured.teamId;
+        }
+        const scopedRiskIds = (resolvedProjectId
+            ? risks.filter(r => r.projectId === resolvedProjectId)
             : risks
         ).map(r => r.displayId);
         const displayId = risk.displayId || getNextDisplayId("RSK", scopedRiskIds);
@@ -1940,8 +2006,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         if (user) {
             const { data, error } = await supabase.from("risks").insert({
                 display_id: displayId,
-                project_id: risk.projectId,
-                team_id: risk.teamId,
+                project_id: resolvedProjectId,
+                team_id: resolvedTeamId,
                 asset_name: risk.assetName || "",
                 threat_description: risk.threatDescription || "",
                 likelihood,
@@ -1997,8 +2063,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             const nr: RiskItem = {
                 id: crypto.randomUUID(),
                 displayId,
-                projectId: risk.projectId || "",
-                teamId: risk.teamId || "",
+                projectId: resolvedProjectId,
+                teamId: resolvedTeamId,
                 assetName: risk.assetName || "",
                 threatDescription: risk.threatDescription || "",
                 likelihood,
@@ -2106,6 +2172,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             removeTeamMember,
             updateMemberRole,
             fetchTeamMembers,
+            ensureWorkspaceProject,
             createProject,
             updateProject,
             deleteProject,

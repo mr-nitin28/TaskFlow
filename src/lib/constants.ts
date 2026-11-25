@@ -1,4 +1,18 @@
-import { Circle, Clock, CheckCircle2, LayoutDashboard, CheckSquare, FileText, Settings, Key, Users, FolderKanban } from "lucide-react";
+import {
+  Circle,
+  Clock,
+  CheckCircle2,
+  LayoutDashboard,
+  CheckSquare,
+  FileText,
+  Settings,
+  Key,
+  Users,
+  FolderKanban,
+  ClipboardCheck,
+  Bug,
+  ShieldAlert,
+} from "lucide-react";
 
 // ── Task Status Configuration ────────────────────────
 export const STATUS_CONFIG = {
@@ -34,14 +48,19 @@ export const NOTE_STATUS_CONFIG = {
 } as const;
 
 // ── Navigation Items ─────────────────────────────────
+export type NavSection = "workspace" | "quality" | "organization";
+
 export const NAV_ITEMS = [
-  { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard", color: "#5D1C6A" },
-  { icon: FolderKanban, label: "Projects", href: "/dashboard/projects", color: "#CA5995" },
-  { icon: CheckSquare, label: "Tasks", href: "/dashboard/tasks", color: "#5D1C6A" },
-  { icon: FileText, label: "Notes", href: "/dashboard/notes", color: "#CA5995" },
-  { icon: Key, label: "Credentials", href: "/dashboard/credentials", color: "#5D1C6A" },
-  { icon: Users, label: "Teams", href: "/dashboard/teams", color: "#CA5995" },
-  { icon: Settings, label: "Settings", href: "/dashboard/settings", color: "#7A4B85" },
+  { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard", color: "#5D1C6A", section: "workspace" as const },
+  { icon: FolderKanban, label: "Projects", href: "/dashboard/projects", color: "#CA5995", section: "workspace" as const },
+  { icon: CheckSquare, label: "Tasks", href: "/dashboard/tasks", color: "#5D1C6A", section: "workspace" as const },
+  { icon: FileText, label: "Notes", href: "/dashboard/notes", color: "#CA5995", section: "workspace" as const },
+  { icon: Key, label: "Credentials", href: "/dashboard/credentials", color: "#5D1C6A", section: "workspace" as const },
+  { icon: ClipboardCheck, label: "Test Cases", href: "/dashboard/test-cases", color: "#5D1C6A", section: "quality" as const },
+  { icon: Bug, label: "Bug Reports", href: "/dashboard/bugs", color: "#CA5995", section: "quality" as const },
+  { icon: ShieldAlert, label: "Risk Desk", href: "/dashboard/risks", color: "#5D1C6A", section: "quality" as const },
+  { icon: Users, label: "Teams", href: "/dashboard/teams", color: "#CA5995", section: "organization" as const },
+  { icon: Settings, label: "Settings", href: "/dashboard/settings", color: "#7A4B85", section: "organization" as const },
 ] as const;
 
 // ── Motivational Quotes ──────────────────────────────

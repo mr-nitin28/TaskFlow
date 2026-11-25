@@ -122,6 +122,56 @@ export function calculateRiskSummary(risks: RiskItem[]): RiskSummaryMetrics {
 }
 
 /**
+ * Checks whether an open or reopened risk has an overdue review date compared to today (YYYY-MM-DD).
+ */
+export function isRiskReviewOverdue(risk: RiskItem, referenceDate?: Date): boolean {
+  if (risk.status === "closed" || !risk.reviewDate) return false;
+  const now = referenceDate || new Date();
+  const todayStr = now.toISOString().split("T")[0];
+  return risk.reviewDate < todayStr;
+}
+
+export interface ExtendedRiskSummary extends RiskSummaryMetrics {
+  overdueReviewCount: number;
+  linkedMitigationCount: number;
+  overallTier: RiskLevel;
+}
+
+/**
+ * Extended governance summary for the standalone Risk Desk console.
+ */
+export function calculateExtendedRiskSummary(
+  risks: RiskItem[],
+  referenceDate?: Date
+): ExtendedRiskSummary {
+  const base = calculateRiskSummary(risks);
+  const openRisks = risks.filter((r) => r.status === "open" || r.status === "reopened");
+
+  let overdueReviewCount = 0;
+  let linkedMitigationCount = 0;
+
+  for (const r of openRisks) {
+    if (isRiskReviewOverdue(r, referenceDate)) {
+      overdueReviewCount++;
+    }
+    if (r.linkedBugId || r.linkedTaskId) {
+      linkedMitigationCount++;
+    }
+  }
+
+  const roundedAvg = Math.round(base.averageScore);
+  const overallTier: RiskLevel =
+    openRisks.length === 0 ? "low" : getRiskLevel(Math.max(1, roundedAvg));
+
+  return {
+    ...base,
+    overdueReviewCount,
+    linkedMitigationCount,
+    overallTier,
+  };
+}
+
+/**
  * Escapes CSV field value and neutralizes spreadsheet formula injection.
  * If text starts with =, +, -, @, \t, or \r, prepend a single quote '.
  */
