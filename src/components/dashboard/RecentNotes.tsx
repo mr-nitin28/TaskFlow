@@ -20,7 +20,7 @@ const listItemVariants = {
 export default function RecentNotes({ notes }: RecentNotesProps) {
   return (
     <motion.div
-      className="rounded-[20px] bg-white shadow-[0px_2px_12px_rgba(0,0,0,0.03)] border border-gray-100 overflow-hidden"
+      className="rounded-2xl bg-white shadow-[0px_2px_12px_rgba(0,0,0,0.03)] border border-gray-100 overflow-hidden"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.5, duration: 0.5 }}
@@ -53,14 +53,14 @@ export default function RecentNotes({ notes }: RecentNotesProps) {
                 <motion.div key={note.id} variants={listItemVariants}>
                   <Link
                     href="/dashboard/notes"
-                    className="block rounded-2xl bg-white border border-[#EFE4D6] px-4 py-3 shadow-2xs transition-all duration-200 hover:shadow-xs hover:border-[#CA5995] group"
+                    className="block rounded-2xl bg-white border border-border-default px-4 py-3 shadow-2xs transition-all duration-200 hover:shadow-xs hover:border-[#CA5995] group"
                   >
                     <div className="flex justify-between items-start gap-2">
                       <div className="text-sm font-extrabold text-[#2D0A35] truncate">{note.title}</div>
                       <ArrowRight size={14} className="text-slate-400 shrink-0 mt-0.5 transition-transform group-hover:translate-x-0.5" />
                     </div>
                     {preview && (
-                      <div className="text-xs text-[#7A4B85] mt-1 line-clamp-2 leading-relaxed font-medium">{preview}</div>
+                      <div className="text-xs text-text-secondary mt-1 line-clamp-2 leading-relaxed font-medium">{preview}</div>
                     )}
                     <div className="text-[11px] font-bold text-[#5D1C6A] mt-2.5">
                       {note.updatedAt ? format(new Date(note.updatedAt), "MMM d, h:mm a") : ""}
@@ -75,7 +75,7 @@ export default function RecentNotes({ notes }: RecentNotesProps) {
         {/* Quick Draft placeholder */}
         <Link
           href="/dashboard/notes"
-          className="flex items-center justify-center gap-2 mt-4 rounded-[12px] border-2 border-dashed border-gray-200 p-3.5 transition-colors hover:border-gray-300 hover:bg-gray-50/50 group"
+          className="flex items-center justify-center gap-2 mt-4 rounded-lg border-2 border-dashed border-gray-200 p-3.5 transition-colors hover:border-gray-300 hover:bg-gray-50/50 group"
         >
           <Plus size={18} className="text-gray-400 group-hover:text-gray-600 transition-colors" />
           <span className="text-sm font-semibold text-gray-500 group-hover:text-gray-700 transition-colors">Quick Draft</span>

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { createPortal } from "react-dom";
 import { Edit3, Eye, X, Loader2, Maximize2, Minimize2, Clock, FileText, Image as ImageIcon, Link as LinkIcon, ExternalLink } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -72,12 +73,12 @@ export default function NoteDetailPanel({
 
     return (
       <div className={`${paddingX} ${paddingY}`}>
-        <h1 className="text-center font-semibold text-slate-800 tracking-tight leading-snug pb-4 mb-6 border-b-2 border-slate-200/60 break-words text-xl md:text-2xl lg:text-3xl">
+        <h1 className="text-center font-semibold text-slate-800 tracking-tight leading-snug pb-4 mb-6 border-b-2 border-slate-200/60 wrap-break-word text-xl md:text-2xl lg:text-3xl">
           {note.title}
         </h1>
         {rich.text ? (
           <div
-            className="prose prose-slate max-w-none note-view-content text-slate-700 leading-relaxed break-words"
+            className="prose prose-slate max-w-none note-view-content text-slate-700 leading-relaxed wrap-break-word"
             dangerouslySetInnerHTML={{ __html: rich.text }}
           />
         ) : (
@@ -96,8 +97,8 @@ export default function NoteDetailPanel({
             </h3>
             <div className="flex flex-col gap-4">
               {rich.images.map((img: string, i: number) => (
-                <div key={i} className="rounded-xl overflow-hidden bg-slate-50 border border-slate-200 shadow-sm max-w-[600px] aspect-video">
-                  <img src={img} alt={`Image ${i + 1}`} className="w-full h-full object-contain block" />
+                <div key={i} className="relative rounded-xl overflow-hidden bg-slate-50 border border-slate-200 shadow-sm max-w-150 aspect-video">
+                  <Image src={img} alt={`Image ${i + 1}`} fill unoptimized className="object-contain" />
                 </div>
               ))}
             </div>
@@ -141,7 +142,7 @@ export default function NoteDetailPanel({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25, ease: "easeOut" }}
-          className="fixed inset-0 z-[200] flex flex-col"
+          className="fixed inset-0 z-200 flex flex-col"
           style={{ background: note.color === "#ffffff" ? "#ffffff" : note.color }}
         >
           {/* ═══ Header ═══ */}
@@ -162,7 +163,7 @@ export default function NoteDetailPanel({
                   {isEditing ? "Editing" : "Reading"}
                 </span>
               </div>
-              <span className="text-sm font-semibold text-slate-800 truncate max-w-[400px]">{note.title}</span>
+              <span className="text-sm font-semibold text-slate-800 truncate max-w-100">{note.title}</span>
               {saving && (
                 <span className="flex items-center gap-1 text-[10px] font-semibold text-secondary-600 bg-secondary-50 px-2 py-0.5 rounded-md border border-secondary-200/50">
                   <Loader2 size={10} className="animate-spin" /> Saving…
@@ -176,7 +177,7 @@ export default function NoteDetailPanel({
                 onClick={onToggleEdit}
                 className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer border ${
                   isEditing
-                    ? "bg-gradient-to-r from-secondary-500 to-secondary-600 text-white border-secondary-400 shadow-[0_2px_8px_rgba(16,185,129,0.3)]"
+                    ? "bg-linear-to-r from-secondary-500 to-secondary-600 text-white border-secondary-400 shadow-[0_2px_8px_rgba(16,185,129,0.3)]"
                     : "bg-white text-slate-600 border-slate-200 hover:border-secondary-300 hover:text-secondary-600 shadow-sm"
                 }`}
               >
@@ -184,7 +185,7 @@ export default function NoteDetailPanel({
               </button>
               <button
                 onClick={onToggleExpand}
-                className="flex items-center justify-center size-8 rounded-lg bg-gradient-to-r from-blue-500 to-blue-600 text-white border border-blue-400 cursor-pointer shadow-[0_2px_8px_rgba(59,130,246,0.3)] transition-transform hover:scale-105"
+                className="flex items-center justify-center size-8 rounded-lg bg-linear-to-r from-blue-500 to-blue-600 text-white border border-blue-400 cursor-pointer shadow-[0_2px_8px_rgba(59,130,246,0.3)] transition-transform hover:scale-105"
                 title="Exit fullscreen"
               >
                 <Minimize2 size={14} />
@@ -226,7 +227,7 @@ export default function NoteDetailPanel({
 
           {/* ═══ Content – fluid, auto-sizing, scrollable ═══ */}
           <div className="note-scroll-area flex-1 overflow-y-auto overflow-x-hidden min-h-0 flex justify-center px-4 py-6 pb-8">
-            <div className="w-full max-w-[780px]">
+            <div className="w-full max-w-195">
               {renderContent("fullscreen")}
             </div>
           </div>
@@ -254,7 +255,7 @@ export default function NoteDetailPanel({
   //  Mobile overlay or desktop SIDE-PANEL
   // ═══════════════════════════════════════════════════════
   const outerClass = isMobile
-    ? "fixed inset-0 z-[100] flex flex-col bg-black/40"
+    ? "fixed inset-0 z-100 flex flex-col bg-black/40"
     : "";
 
   return (
@@ -269,7 +270,7 @@ export default function NoteDetailPanel({
         className={`
           rounded-2xl border border-border-default bg-surface overflow-hidden flex flex-col
           shadow-[0_1px_4px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.06)]
-          ${isMobile ? "flex-1 rounded-b-none" : "sticky top-0 h-[100dvh]"}
+          ${isMobile ? "flex-1 rounded-b-none" : "sticky top-0 h-dvh"}
         `}
         style={{ background: note.color }}
         onClick={isMobile ? (e: React.MouseEvent) => e.stopPropagation() : undefined}
@@ -289,7 +290,7 @@ export default function NoteDetailPanel({
                   {isEditing ? "Editing" : "Reading"}
                 </span>
               </div>
-              <span className="text-sm font-semibold text-text-primary truncate max-w-[200px]">{note.title}</span>
+              <span className="text-sm font-semibold text-text-primary truncate max-w-50">{note.title}</span>
             </div>
 
             <div className="flex items-center gap-1.5">
@@ -302,7 +303,7 @@ export default function NoteDetailPanel({
                 onClick={onToggleEdit}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer border ${
                   isEditing
-                    ? "bg-gradient-to-r from-secondary-500 to-secondary-600 text-white border-secondary-400 shadow-sm"
+                    ? "bg-linear-to-r from-secondary-500 to-secondary-600 text-white border-secondary-400 shadow-sm"
                     : "bg-white text-slate-600 border-slate-200 hover:border-secondary-300 hover:text-secondary-600 shadow-sm"
                 }`}
               >

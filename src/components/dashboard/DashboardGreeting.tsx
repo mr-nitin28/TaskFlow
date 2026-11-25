@@ -1,18 +1,21 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
 import { format } from "date-fns";
 import { useAuth } from "@/context/AuthContext";
 import { CloudSun, Sparkles } from "lucide-react";
 import Link from "next/link";
 
+const subscribeNoop = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
+
 export default function DashboardGreeting() {
   const { user } = useAuth();
-  const [time, setTime] = useState(new Date());
-  const [mounted, setMounted] = useState(false);
+  const [time, setTime] = useState(() => new Date());
+  const mounted = useSyncExternalStore(subscribeNoop, getClientSnapshot, getServerSnapshot);
 
   useEffect(() => {
-    setMounted(true);
     const timer = setInterval(() => setTime(new Date()), 60000);
     return () => clearInterval(timer);
   }, []);
@@ -36,33 +39,33 @@ export default function DashboardGreeting() {
   const formattedTime = format(time, "h:mm a");
 
   return (
-    <div className="relative overflow-hidden bg-white rounded-3xl border border-[#EFE4D6] shadow-sm p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-8 mb-8">
+    <div className="relative overflow-hidden bg-white rounded-3xl border border-border-default shadow-sm p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-8 mb-8">
       {/* Decorative gradient background glows */}
       <div className="absolute -top-24 -right-24 w-96 h-96 bg-[#5D1C6A]/10 rounded-full blur-3xl opacity-60 pointer-events-none" />
       <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-[#CA5995]/10 rounded-full blur-3xl opacity-60 pointer-events-none" />
 
       {/* Left: Greeting */}
       <div className="relative z-10">
-        <div className="flex items-center gap-2.5 mb-2 text-xs font-bold text-[#7A4B85] tracking-wide uppercase">
+        <div className="flex items-center gap-2.5 mb-2 text-xs font-bold text-text-secondary tracking-wide uppercase">
           {greetingObj.icon}
           {formattedDate}
         </div>
         <h1 className="text-3xl md:text-4xl font-black text-[#2D0A35] tracking-tight leading-tight">
           {greetingObj.text},{" "}
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#5D1C6A] via-[#CA5995] to-[#FFB090]">
+          <span className="text-transparent bg-clip-text bg-linear-to-r from-[#5D1C6A] via-[#CA5995] to-[#FFB090]">
             {displayName}
           </span>
           !
         </h1>
 
         {!user && (
-          <div className="mt-4 flex flex-col sm:flex-row sm:items-center gap-4 bg-[#FFF1D3]/50 border border-[#FFE4A8] rounded-2xl p-4 md:w-max">
+          <div className="mt-4 flex flex-col sm:flex-row sm:items-center gap-4 bg-[#FFF1D3]/50 border border-cream-300 rounded-2xl p-4 md:w-max">
             <p className="text-[#5D1C6A] font-bold text-xs">
               Your workspace is running in local Guest Mode. Sign in to sync across devices.
             </p>
             <Link
               href="/login"
-              className="px-4 py-2 rounded-xl bg-[#5D1C6A] text-white text-xs font-bold shadow-xs hover:bg-[#461451] transition-colors text-center"
+              className="px-4 py-2 rounded-xl bg-[#5D1C6A] text-white text-xs font-bold shadow-xs hover:bg-plum-800 transition-colors text-center"
             >
               Sign In Now
             </Link>
@@ -71,10 +74,10 @@ export default function DashboardGreeting() {
       </div>
 
       {/* Right: Digital Clock Card */}
-      <div className="relative z-10 hidden sm:flex items-center gap-4 bg-[#FAF6EE] border border-[#EFE4D6] rounded-2xl p-4 shadow-2xs">
+      <div className="relative z-10 hidden sm:flex items-center gap-4 bg-surface-sunken border border-border-default rounded-2xl p-4 shadow-2xs">
         <div className="text-right">
           <div className="text-2xl font-black text-[#5D1C6A] tracking-tight">{formattedTime}</div>
-          <div className="text-[10px] font-bold text-[#7A4B85] uppercase tracking-wider">Current Time</div>
+          <div className="text-[10px] font-bold text-text-secondary uppercase tracking-wider">Current Time</div>
         </div>
       </div>
     </div>

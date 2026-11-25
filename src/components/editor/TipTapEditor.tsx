@@ -17,7 +17,7 @@ import {
     Heading1, Heading2, Link as LinkIcon, Image as ImageIcon,
     Quote, Code, Trash2, Table as TableIcon,
     Rows, Columns, Trash, Combine, Paperclip,
-    SplitSquareHorizontal, Minus, Type, Palette
+    SplitSquareHorizontal, Minus, Type
 } from 'lucide-react';
 import { useRef, useEffect, useState } from 'react';
 import { useData } from '@/context/DataContext';
@@ -130,13 +130,6 @@ export const MenuBar = ({ editor }: { editor: Editor | null }) => {
                 editor.chain().focus().setImage({ src: reader.result as string }).run();
             };
             reader.readAsDataURL(file);
-        }
-    };
-
-    const addImageUrl = () => {
-        const url = window.prompt('Image URL');
-        if (url) {
-            editor.chain().focus().setImage({ src: url }).run();
         }
     };
 
@@ -386,7 +379,7 @@ export default function TipTapEditor({ content, onChange, placeholder = "Start t
         },
         editorProps: {
             attributes: {
-                class: 'prose prose-slate max-w-none focus:outline-none min-h-[300px] tiptap-editor-content',
+                class: 'prose prose-slate max-w-none focus:outline-none min-h-75 tiptap-editor-content',
                 style: 'font-size: 1.05rem; line-height: 1.8; color: #1e2330; padding: 40px 48px;'
             },
             // Handle external file drops (images from file system)

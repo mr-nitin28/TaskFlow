@@ -111,7 +111,8 @@ export default function ResizableImageComponent(props: NodeViewProps) {
                     </div>
                 )}
 
-                {/* The image element */}
+                {/* The image element (native img required by TipTap NodeView for natural dimensions/drag resize) */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                     ref={imgRef}
                     src={src}

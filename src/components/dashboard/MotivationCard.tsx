@@ -12,7 +12,7 @@ interface MotivationCardProps {
 export default function MotivationCard({ text, author }: MotivationCardProps) {
   return (
     <motion.div
-      className="flex items-start gap-4 rounded-2xl border border-border-default bg-gradient-to-r from-tertiary-50 to-secondary-50 p-5 mt-6"
+      className="flex items-start gap-4 rounded-2xl border border-border-default bg-linear-to-r from-tertiary-50 to-secondary-50 p-5 mt-6"
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.65, duration: 0.5 }}

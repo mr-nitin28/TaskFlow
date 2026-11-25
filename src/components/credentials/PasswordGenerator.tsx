@@ -85,7 +85,7 @@ export default function PasswordGenerator({ onAccept }: PasswordGeneratorProps) 
 
                 {/* Length Slider */}
                 <div className="flex items-center gap-3">
-                    <span className="text-xs font-medium text-gray-500 min-w-[52px]">Length: {length}</span>
+                    <span className="text-xs font-medium text-gray-500 min-w-13">Length: {length}</span>
                     <input
                         type="range"
                         min={8}

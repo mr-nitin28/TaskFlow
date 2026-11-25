@@ -1,15 +1,14 @@
 "use client";
 
-import { Edit3, X, Loader2, Trash2, Calendar, Clock, Repeat, ArrowUpDown, Bug, ExternalLink, FileText, CheckCircle2 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { Edit3, X, Loader2, Trash2, Calendar, Clock, Repeat, ArrowUpDown, Bug, ExternalLink, FileText } from "lucide-react";
+import { motion } from "framer-motion";
 import { format } from "date-fns";
-import { Task, BugReport } from "@/types";
+import { Task, TeamMember } from "@/types";
 import { STATUS_CONFIG, PRIORITY_CONFIG } from "@/lib/constants";
 import { BUG_RESOLUTION_CONFIG } from "@/lib/testBugHelpers";
 import Button from "@/components/ui/Button";
 import { useData } from "@/context/DataContext";
 import { useEffect, useState } from "react";
-import { TeamMember } from "@/types";
 
 const inputCls = "w-full rounded-xl border border-border-default bg-surface px-3.5 py-2.5 text-sm font-medium text-text-primary outline-none transition-colors focus:border-secondary-500 focus:ring-2 focus:ring-secondary-500/10";
 const labelCls = "block text-xs font-bold text-text-muted uppercase tracking-wider mb-2";
@@ -33,18 +32,26 @@ export default function TaskDetailPanel({ task, saving, isMobile, onUpdate, onDe
   const availableProjects = task.teamId ? projects.filter((p) => p.teamId === task.teamId) : [];
 
   useEffect(() => {
+    let active = true;
     if (task.teamId) {
-      fetchTeamMembers(task.teamId).then(setTeamMembers);
-    } else {
-      setTeamMembers([]);
+      fetchTeamMembers(task.teamId)
+        .then((data) => {
+          if (active) setTeamMembers(data);
+        })
+        .catch(() => {});
     }
+    return () => {
+      active = false;
+    };
   }, [task.teamId, fetchTeamMembers]);
+
+  const visibleMembers = task.teamId ? teamMembers : [];
 
   return (
     <motion.div
       initial={{ opacity: 0, x: isMobile ? 0 : 20, y: isMobile ? 20 : 0 }}
       animate={{ opacity: 1, x: 0, y: 0 }}
-      className={isMobile ? "fixed inset-0 z-[100] flex flex-col justify-end bg-black/40" : "sticky top-5"}
+      className={isMobile ? "fixed inset-0 z-100 flex flex-col justify-end bg-black/40" : "sticky top-5"}
       onClick={isMobile ? onClose : undefined}
     >
       <div
@@ -213,7 +220,7 @@ export default function TaskDetailPanel({ task, saving, isMobile, onUpdate, onDe
                   onChange={(e) => onUpdate(task, { assignedTo: e.target.value || undefined })}
                 >
                   <option value="">Unassigned</option>
-                  {teamMembers.map((m) => (
+                  {visibleMembers.map((m) => (
                     <option key={m.userId} value={m.userId}>
                       👤 {m.profile?.displayName || m.profile?.email || "Team Member"}
                     </option>
@@ -299,7 +306,7 @@ export default function TaskDetailPanel({ task, saving, isMobile, onUpdate, onDe
           <div>
             <label className={labelCls}>Description</label>
             <textarea
-              className={`${inputCls} min-h-[100px] resize-y leading-relaxed`}
+              className={`${inputCls} min-h-25 resize-y leading-relaxed`}
               placeholder="Add details, notes, or context..."
               value={task.description || ""}
               onChange={(e) => onUpdate(task, { description: e.target.value })}
@@ -322,7 +329,7 @@ export default function TaskDetailPanel({ task, saving, isMobile, onUpdate, onDe
       {/* Reality-Checker Proof Modal */}
       {showEvidenceModal && linkedBug && (
         <div
-          className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          className="fixed inset-0 z-200 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
           onClick={() => setShowEvidenceModal(false)}
         >
           <div

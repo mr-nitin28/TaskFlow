@@ -4,15 +4,12 @@ import { useState, useEffect, useRef, useCallback, Suspense } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { CheckCircle2, Plus } from "lucide-react";
 import { motion } from "framer-motion";
-import { useAuth } from "@/context/AuthContext";
 import { useData } from "@/context/DataContext";
 import { Task } from "@/types";
 import { useIsMobile, useIsTablet } from "@/hooks/useMediaQuery";
 import { TaskFormValues } from "@/lib/validations";
 import { PRIORITY_ORDER } from "@/lib/constants";
 
-import PageHeader from "@/components/ui/PageHeader";
-import GuestBanner from "@/components/ui/GuestBanner";
 import Loader from "@/components/ui/Loader";
 import EmptyState from "@/components/ui/EmptyState";
 import Button from "@/components/ui/Button";
@@ -28,13 +25,11 @@ function TasksContent() {
   const searchParams = useSearchParams();
   const { toast } = useToast();
 
-  const { user } = useAuth();
   const isMobile = useIsMobile();
   const isTablet = useIsTablet();
   const { tasks, loading, createTask, updateTask, updateTaskOptimistic, deleteTask } = useData();
 
   // ── UI state ─────────────────────────────────────────
-  const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [sort, setSort] = useState<SortOption>("created");
   const [saving, setSaving] = useState(false);
@@ -72,7 +67,6 @@ function TasksContent() {
   }, []);
 
   // Close detail panel if selected task was deleted remotely
-  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
     if (selectedId && !loading && !tasks.some((t) => t.id === selectedId)) {
       setSelected(null);
@@ -147,13 +141,7 @@ function TasksContent() {
 
   // ── Derived data ─────────────────────────────────────
 
-  const filtered = tasks
-    .filter((t) => filter === "all" || t.status === filter)
-    .filter(
-      (t) =>
-        t.title.toLowerCase().includes(search.toLowerCase()) ||
-        t.description?.toLowerCase().includes(search.toLowerCase())
-    );
+  const filtered = tasks.filter((t) => filter === "all" || t.status === filter);
 
   const sorted = [...filtered].sort((a, b) => {
     switch (sort) {
@@ -173,18 +161,17 @@ function TasksContent() {
   });
 
   const doneCount = tasks.filter((t) => t.status === "done").length;
-  const activeCount = tasks.filter((t) => t.status === "in-progress").length;
   const progressPct = tasks.length > 0 ? Math.round((doneCount / tasks.length) * 100) : 0;
 
   // ── Render ───────────────────────────────────────────
   return (
     <div
-      className="max-w-[1240px] mx-auto w-full overflow-x-hidden transition-[max-width] duration-300 animate-[fadeInUp_0.5s_ease_both]"
+      className="max-w-310 mx-auto w-full overflow-x-hidden transition-[max-width] duration-300 animate-[fadeInUp_0.5s_ease_both]"
     >
       {/* Dashboard Top Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6 mt-2">
         {/* Task Velocity */}
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex flex-col justify-between min-h-[140px]">
+        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex flex-col justify-between min-h-35">
           <div className="flex justify-between items-start">
             <span className="text-[11px] font-bold text-gray-400 tracking-wider">TASK VELOCITY</span>
             <span className="text-3xl font-bold text-gray-900 tracking-tight">{progressPct}% <span className="text-sm font-semibold text-gray-400 font-sans tracking-normal ml-0.5">Complete</span></span>
@@ -198,7 +185,7 @@ function TasksContent() {
               <motion.div
                 initial={{ width: 0 }}
                 animate={{ width: `${progressPct}%` }}
-                className="h-full bg-gradient-to-r from-[#5D1C6A] to-[#CA5995] rounded-full"
+                className="h-full bg-linear-to-r from-[#5D1C6A] to-[#CA5995] rounded-full"
                 transition={{ duration: 0.6, ease: "easeOut" }}
               />
             </div>
@@ -206,7 +193,7 @@ function TasksContent() {
         </div>
 
         {/* Milestones Card */}
-        <div className="bg-[#2D0A35] rounded-3xl p-6 shadow-xs flex flex-col justify-between relative overflow-hidden min-h-[140px] border border-[#3D1047]">
+        <div className="bg-[#2D0A35] rounded-3xl p-6 shadow-xs flex flex-col justify-between relative overflow-hidden min-h-35 border border-[#3D1047]">
           <div className="relative z-10">
             <div className="flex items-center gap-2 mb-2">
               <div className="w-7 h-7 rounded-full bg-[#CA5995]/20 flex items-center justify-center text-[#FFB090]">
@@ -305,9 +292,9 @@ function TasksContent() {
             <span className="text-xs font-bold text-gray-500 tracking-wider uppercase ml-1">Pro Tip:</span>
             <span className="text-[13px] text-gray-600 font-medium tracking-tight flex items-center">
               Press
-              <span className="px-1.5 py-0.5 mx-1.5 rounded-md bg-white border border-gray-200 text-gray-800 font-mono text-[10px] shadow-sm font-bold min-w-[24px] text-center">CMD</span>
+              <span className="px-1.5 py-0.5 mx-1.5 rounded-md bg-white border border-gray-200 text-gray-800 font-mono text-[10px] shadow-sm font-bold min-w-6 text-center">CMD</span>
               +
-              <span className="px-1.5 py-0.5 mx-1.5 rounded-md bg-white border border-gray-200 text-gray-800 font-mono text-[10px] shadow-sm font-bold min-w-[20px] text-center">K</span>
+              <span className="px-1.5 py-0.5 mx-1.5 rounded-md bg-white border border-gray-200 text-gray-800 font-mono text-[10px] shadow-sm font-bold min-w-5 text-center">K</span>
               to search tasks everywhere
             </span>
           </div>

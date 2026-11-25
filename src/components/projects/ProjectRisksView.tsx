@@ -299,7 +299,7 @@ export default function ProjectRisksView({
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Card 1: Total Risks */}
-          <div className="bg-white border border-[#EFE4D6] rounded-2xl p-5 shadow-xs relative overflow-hidden">
+          <div className="bg-white border border-border-default rounded-2xl p-5 shadow-xs relative overflow-hidden">
             <div className="absolute top-0 left-0 right-0 h-1 bg-[#5D1C6A]" />
             <div className="flex items-center justify-between">
               <div>
@@ -320,7 +320,7 @@ export default function ProjectRisksView({
           </div>
 
           {/* Card 2: High & Critical */}
-          <div className="bg-white border border-[#EFE4D6] rounded-2xl p-5 shadow-xs relative overflow-hidden">
+          <div className="bg-white border border-border-default rounded-2xl p-5 shadow-xs relative overflow-hidden">
             <div className="absolute top-0 left-0 right-0 h-1 bg-rose-500" />
             <div className="flex items-center justify-between">
               <div>
@@ -341,7 +341,7 @@ export default function ProjectRisksView({
           </div>
 
           {/* Card 3: Low & Medium */}
-          <div className="bg-white border border-[#EFE4D6] rounded-2xl p-5 shadow-xs relative overflow-hidden">
+          <div className="bg-white border border-border-default rounded-2xl p-5 shadow-xs relative overflow-hidden">
             <div className="absolute top-0 left-0 right-0 h-1 bg-amber-500" />
             <div className="flex items-center justify-between">
               <div>
@@ -362,7 +362,7 @@ export default function ProjectRisksView({
           </div>
 
           {/* Card 4: Average Score */}
-          <div className="bg-white border border-[#EFE4D6] rounded-2xl p-5 shadow-xs relative overflow-hidden">
+          <div className="bg-white border border-border-default rounded-2xl p-5 shadow-xs relative overflow-hidden">
             <div className="absolute top-0 left-0 right-0 h-1 bg-[#CA5995]" />
             <div className="flex items-center justify-between">
               <div>
@@ -387,7 +387,7 @@ export default function ProjectRisksView({
       {/* ── 2 & 4. Two Panels: Assess New Risk & Risk Heatmap ─ */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Panel: Assess New Risk (5 cols on desktop) */}
-        <div className="lg:col-span-5 bg-white border border-[#EFE4D6] rounded-3xl p-5 md:p-6 shadow-xs space-y-4">
+        <div className="lg:col-span-5 bg-white border border-border-default rounded-3xl p-5 md:p-6 shadow-xs space-y-4">
           <div className="flex items-center justify-between border-b pb-3">
             <h3 className="font-extrabold text-[#2D0A35] text-base flex items-center gap-2">
               <ShieldAlert size={18} className="text-[#5D1C6A]" /> Assess New Risk
@@ -434,7 +434,7 @@ export default function ProjectRisksView({
             </div>
 
             {/* Integer Sliders 1 to 5 */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#FAF6EE] p-3.5 rounded-2xl border border-[#EFE4D6]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-surface-sunken p-3.5 rounded-2xl border border-border-default">
               {/* Likelihood Slider */}
               <div className="space-y-1.5">
                 <div className="flex justify-between items-center text-xs font-bold text-[#2D0A35]">
@@ -571,7 +571,7 @@ export default function ProjectRisksView({
               size="md"
               type="submit"
               loading={isSubmitting}
-              className="w-full bg-[#5D1C6A] hover:bg-[#461451] text-white shadow-md"
+              className="w-full bg-[#5D1C6A] hover:bg-plum-800 text-white shadow-md"
             >
               Submit Assessment
             </Button>
@@ -579,7 +579,7 @@ export default function ProjectRisksView({
         </div>
 
         {/* Right Panel: Risk Heatmap (7 cols on desktop) */}
-        <div className="lg:col-span-7 bg-white border border-[#EFE4D6] rounded-3xl p-5 md:p-6 shadow-xs flex flex-col justify-between space-y-4">
+        <div className="lg:col-span-7 bg-white border border-border-default rounded-3xl p-5 md:p-6 shadow-xs flex flex-col justify-between space-y-4">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b pb-3">
             <div>
               <h3 className="font-extrabold text-[#2D0A35] text-base">
@@ -601,7 +601,7 @@ export default function ProjectRisksView({
 
           {/* 5x5 Matrix Layout */}
           <div className="w-full overflow-x-auto pb-2">
-            <div className="min-w-[440px] space-y-2">
+            <div className="min-w-110 space-y-2">
               {/* Likelihood 5 down to 1 (Y-Axis) */}
               {[5, 4, 3, 2, 1].map((l) => (
                 <div key={l} className="flex items-center gap-2">
@@ -712,19 +712,19 @@ export default function ProjectRisksView({
       </div>
 
       {/* ── 5. Risk Register (Full-Width Table Below) ─────── */}
-      <div className="bg-white border border-[#EFE4D6] rounded-3xl p-5 md:p-6 shadow-xs space-y-4">
+      <div className="bg-white border border-border-default rounded-3xl p-5 md:p-6 shadow-xs space-y-4">
         {/* Register Toolbar: Search, Filters & Export CSV */}
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3 flex-1">
             {/* Search */}
-            <div className="relative flex-1 min-w-[200px]">
+            <div className="relative flex-1 min-w-50">
               <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by asset, threat, or mitigation..."
-                className="w-full pl-9 pr-3.5 py-2 bg-[#FAF6EE] border border-[#EFE4D6] rounded-xl text-xs text-[#2D0A35] font-semibold focus:outline-none focus:border-[#5D1C6A] focus:bg-white"
+                className="w-full pl-9 pr-3.5 py-2 bg-surface-sunken border border-border-default rounded-xl text-xs text-[#2D0A35] font-semibold focus:outline-none focus:border-[#5D1C6A] focus:bg-white"
               />
             </div>
 
@@ -736,7 +736,7 @@ export default function ProjectRisksView({
               <select
                 value={levelFilter}
                 onChange={(e) => setLevelFilter(e.target.value)}
-                className="px-3 py-2 bg-white border border-[#EFE4D6] rounded-xl text-xs font-bold text-[#2D0A35] focus:outline-none focus:border-[#5D1C6A] cursor-pointer"
+                className="px-3 py-2 bg-white border border-border-default rounded-xl text-xs font-bold text-[#2D0A35] focus:outline-none focus:border-[#5D1C6A] cursor-pointer"
               >
                 <option value="all">All Levels</option>
                 <option value="low">Low (1–5)</option>
@@ -754,7 +754,7 @@ export default function ProjectRisksView({
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-2 bg-white border border-[#EFE4D6] rounded-xl text-xs font-bold text-[#2D0A35] focus:outline-none focus:border-[#5D1C6A] cursor-pointer"
+                className="px-3 py-2 bg-white border border-border-default rounded-xl text-xs font-bold text-[#2D0A35] focus:outline-none focus:border-[#5D1C6A] cursor-pointer"
               >
                 <option value="open">Open (Default)</option>
                 <option value="closed">Closed History</option>
@@ -787,13 +787,13 @@ export default function ProjectRisksView({
         </div>
 
         {/* Primary Columns: ID, Asset, Threat, L, I, Score, Level, Mitigation */}
-        <div className="overflow-x-auto border border-[#EFE4D6] rounded-2xl">
+        <div className="overflow-x-auto border border-border-default rounded-2xl">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#FAF6EE] text-[#5D1C6A] border-b border-[#EFE4D6] uppercase tracking-wider font-extrabold text-[11px]">
+              <tr className="bg-surface-sunken text-[#5D1C6A] border-b border-border-default uppercase tracking-wider font-extrabold text-[11px]">
                 <th className="py-3 px-4 font-mono whitespace-nowrap">ID</th>
-                <th className="py-3 px-4 min-w-[140px]">Asset</th>
-                <th className="py-3 px-4 min-w-[200px]">Threat</th>
+                <th className="py-3 px-4 min-w-35">Asset</th>
+                <th className="py-3 px-4 min-w-50">Threat</th>
                 <th className="py-3 px-3 text-center whitespace-nowrap" aria-label="Likelihood">
                   L
                 </th>
@@ -802,12 +802,12 @@ export default function ProjectRisksView({
                 </th>
                 <th className="py-3 px-3 text-right whitespace-nowrap">Score</th>
                 <th className="py-3 px-3 whitespace-nowrap">Level</th>
-                <th className="py-3 px-4 min-w-[200px]">Mitigation</th>
+                <th className="py-3 px-4 min-w-50">Mitigation</th>
                 <th className="py-3 px-3 whitespace-nowrap">Owner</th>
                 <th className="py-3 px-3 text-right whitespace-nowrap pr-4">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EFE4D6]/70 font-medium text-[#2D0A35]">
+            <tbody className="divide-y divide-border-default/70 font-medium text-[#2D0A35]">
               {registerRows.length === 0 ? (
                 <tr>
                   <td colSpan={10} className="py-12 text-center text-slate-400">
@@ -831,7 +831,7 @@ export default function ProjectRisksView({
                     <tr
                       key={risk.id}
                       onClick={() => setDetailRisk(risk)}
-                      className={`hover:bg-[#FAF6EE]/50 transition-colors cursor-pointer group ${
+                      className={`hover:bg-surface-sunken/50 transition-colors cursor-pointer group ${
                         risk.status === "closed" ? "opacity-60 bg-slate-50" : ""
                       }`}
                     >
@@ -846,7 +846,7 @@ export default function ProjectRisksView({
                       </td>
 
                       {/* Threat */}
-                      <td className="py-3 px-4 text-slate-700 max-w-[220px]">
+                      <td className="py-3 px-4 text-slate-700 max-w-55">
                         <div className="line-clamp-2 leading-relaxed" title={risk.threatDescription}>
                           {risk.threatDescription}
                         </div>
@@ -888,7 +888,7 @@ export default function ProjectRisksView({
                       </td>
 
                       {/* Mitigation */}
-                      <td className="py-3 px-4 text-slate-600 max-w-[240px]">
+                      <td className="py-3 px-4 text-slate-600 max-w-60">
                         <div className="line-clamp-2 text-[11px]" title={risk.mitigation}>
                           {risk.mitigation}
                         </div>
@@ -928,7 +928,7 @@ export default function ProjectRisksView({
       {/* ── Modal / Drawer: Risk Detail & Edit ──────────── */}
       {detailRisk && (
         <div
-          className="fixed inset-0 z-[150] flex items-center justify-end bg-black/50 backdrop-blur-xs"
+          className="fixed inset-0 z-150 flex items-center justify-end bg-black/50 backdrop-blur-xs"
           onClick={() => setDetailRisk(null)}
         >
           <div
@@ -976,7 +976,7 @@ export default function ProjectRisksView({
               </div>
 
               {/* Assessment Breakdown */}
-              <div className="grid grid-cols-2 gap-3 text-xs bg-[#FAF6EE] p-4 rounded-2xl border border-[#EFE4D6]">
+              <div className="grid grid-cols-2 gap-3 text-xs bg-surface-sunken p-4 rounded-2xl border border-border-default">
                 <div>
                   <span className="text-slate-400 font-bold uppercase text-[10px] block">
                     Likelihood

@@ -147,7 +147,7 @@ export default function NoteCreateForm({ visible, saving, onCreate, onCancel }: 
                   loading={saving}
                   disabled={!title.trim()}
                   onClick={handleSubmit}
-                  className="w-full md:w-auto bg-gradient-to-r from-secondary-500 to-secondary-600 shadow-md"
+                  className="w-full md:w-auto bg-linear-to-r from-secondary-500 to-secondary-600 shadow-md"
                 >
                   Create Note
                 </Button>

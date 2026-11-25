@@ -11,7 +11,7 @@ interface CredentialDetailPanelProps {
     onClose: () => void;
 }
 
-export default function CredentialDetailPanel({ credential, onUpdate, onClose }: CredentialDetailPanelProps) {
+export default function CredentialDetailPanel({ credential, onUpdate }: CredentialDetailPanelProps) {
     const { user } = useAuth();
     const secretKey = user?.id || "guest-secret-key";
 

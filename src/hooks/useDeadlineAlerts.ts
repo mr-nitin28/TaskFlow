@@ -2,24 +2,18 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { useData } from "@/context/DataContext";
-import { Task } from "@/types";
-import { isBefore, isAfter, startOfDay, addHours } from "date-fns";
+import {
+  computeDeadlineAlerts,
+  type AlertNotificationItem,
+} from "@/lib/deadlineAlerts";
 
-export interface AlertNotificationItem {
-  id: string;
-  taskId: string;
-  taskTitle: string;
-  type: "overdue" | "due_soon";
-  dueDate: string;
-  dueTime?: string;
-  priority: "low" | "medium" | "high";
-  read: boolean;
-  createdAt: Date;
-}
+export type { AlertNotificationItem };
 
 export function useDeadlineAlerts() {
   const { tasks } = useData();
-  const [alerts, setAlerts] = useState<AlertNotificationItem[]>([]);
+  const [readIds, setReadIds] = useState<Set<string>>(() => new Set());
+  const [dismissedIds, setDismissedIds] = useState<Set<string>>(() => new Set());
+  const [clockTick, setClockTick] = useState(() => Date.now());
 
   useEffect(() => {
     // Request Desktop Notification Permission on mount
@@ -28,59 +22,31 @@ export function useDeadlineAlerts() {
         Notification.requestPermission().catch(() => {});
       }
     }
+    const timer = setInterval(() => setClockTick(Date.now()), 60000);
+    return () => clearInterval(timer);
   }, []);
 
-  useEffect(() => {
-    const now = new Date();
-    const today = startOfDay(now);
-    const in24Hours = addHours(now, 24);
-
-    const activeTasks = tasks.filter((t) => t.status !== "done" && t.dueDate);
-    const newAlerts: AlertNotificationItem[] = [];
-
-    activeTasks.forEach((task) => {
-      if (!task.dueDate) return;
-      const taskDueDateStr = `${task.dueDate}T${task.dueTime || "23:59:59"}`;
-      const taskDueDate = new Date(taskDueDateStr);
-
-      if (isBefore(taskDueDate, now)) {
-        newAlerts.push({
-          id: `alert_overdue_${task.id}`,
-          taskId: task.id,
-          taskTitle: task.title,
-          type: "overdue",
-          dueDate: task.dueDate,
-          dueTime: task.dueTime,
-          priority: task.priority,
-          read: false,
-          createdAt: new Date(),
-        });
-      } else if (isAfter(taskDueDate, now) && isBefore(taskDueDate, in24Hours)) {
-        newAlerts.push({
-          id: `alert_duesoon_${task.id}`,
-          taskId: task.id,
-          taskTitle: task.title,
-          type: "due_soon",
-          dueDate: task.dueDate,
-          dueTime: task.dueTime,
-          priority: task.priority,
-          read: false,
-          createdAt: new Date(),
-        });
-      }
-    });
-
-    setAlerts(newAlerts);
-  }, [tasks]);
+  const alerts = useMemo(
+    () => computeDeadlineAlerts(tasks, new Date(clockTick), readIds, dismissedIds),
+    [tasks, clockTick, readIds, dismissedIds]
+  );
 
   const unreadCount = useMemo(() => alerts.filter((a) => !a.read).length, [alerts]);
 
   const markAllAsRead = () => {
-    setAlerts((prev) => prev.map((a) => ({ ...a, read: true })));
+    setReadIds((prev) => {
+      const next = new Set(prev);
+      alerts.forEach((a) => next.add(a.id));
+      return next;
+    });
   };
 
   const dismissAlert = (id: string) => {
-    setAlerts((prev) => prev.filter((a) => a.id !== id));
+    setDismissedIds((prev) => {
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
   };
 
   return {

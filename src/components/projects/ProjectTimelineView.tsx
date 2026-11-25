@@ -3,7 +3,7 @@
 import React, { useMemo } from "react";
 import { Project, Task, TeamMember } from "@/types";
 import { format, addDays, startOfDay, isSameDay } from "date-fns";
-import { Calendar as CalendarIcon, CheckCircle2, Clock, User as UserIcon } from "lucide-react";
+import { User as UserIcon } from "lucide-react";
 
 interface ProjectTimelineViewProps {
   project: Project;
@@ -45,7 +45,7 @@ export default function ProjectTimelineView({
 
       {/* Grid Timeline Container */}
       <div className="overflow-x-auto">
-        <div className="min-w-[850px]">
+        <div className="min-w-212.5">
           {/* Days Header */}
           <div className="grid grid-cols-15 border-b border-slate-100 pb-3 text-xs font-bold text-slate-600">
             <div className="col-span-4 pl-2 text-slate-700">Task & Assignee</div>

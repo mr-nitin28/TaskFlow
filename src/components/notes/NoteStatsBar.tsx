@@ -10,7 +10,7 @@ interface NoteStatsBarProps {
   filteredCount: number;
 }
 
-export default function NoteStatsBar({ notes, filteredCount }: NoteStatsBarProps) {
+export default function NoteStatsBar({ notes }: NoteStatsBarProps) {
   const totalNotes = notes.length;
   const activeNotes = notes.filter((n) => n.status === "active").length;
   const pinnedNotes = notes.filter((n) => n.isPinned).length;
@@ -19,10 +19,10 @@ export default function NoteStatsBar({ notes, filteredCount }: NoteStatsBarProps
   const latestNote = notes.length > 0 ? notes[0] : null;
 
   const stats = [
-    { label: "Active", value: activeNotes, icon: FileText, color: "#5D1C6A", bg: "bg-[#F9F0FB]" },
+    { label: "Active", value: activeNotes, icon: FileText, color: "#5D1C6A", bg: "bg-plum-50" },
     { label: "Pinned", value: pinnedNotes, icon: Pin, color: "#CA5995", bg: "bg-[#FDF2F8]" },
     { label: "Favorites", value: favoriteNotes, icon: Star, color: "#FFB090", bg: "bg-[#FFF6F0]" },
-    { label: "Archived", value: archivedNotes, icon: Archive, color: "#7A4B85", bg: "bg-[#FAF6EE]" },
+    { label: "Archived", value: archivedNotes, icon: Archive, color: "#7A4B85", bg: "bg-surface-sunken" },
   ];
 
   return (
@@ -32,7 +32,7 @@ export default function NoteStatsBar({ notes, filteredCount }: NoteStatsBarProps
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="md:col-span-2 bg-[#2D0A35] rounded-3xl p-6 shadow-md flex flex-col justify-between relative overflow-hidden min-h-[150px]"
+        className="md:col-span-2 bg-[#2D0A35] rounded-3xl p-6 shadow-md flex flex-col justify-between relative overflow-hidden min-h-37.5"
       >
         <div className="relative z-10">
           <div className="flex items-center gap-2 mb-2">
@@ -67,10 +67,10 @@ export default function NoteStatsBar({ notes, filteredCount }: NoteStatsBarProps
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: 0.08 * (idx + 1) }}
-              className="bg-white rounded-3xl p-4 border border-[#EFE4D6] shadow-xs flex flex-col justify-between"
+              className="bg-white rounded-3xl p-4 border border-border-default shadow-xs flex flex-col justify-between"
             >
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-black text-[#7A4B85] uppercase tracking-wider">{s.label}</span>
+                <span className="text-[11px] font-black text-text-secondary uppercase tracking-wider">{s.label}</span>
                 <div className={`p-2 rounded-2xl ${s.bg}`} style={{ color: s.color }}>
                   <Icon size={15} />
                 </div>

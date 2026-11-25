@@ -267,7 +267,7 @@ export default function NotesPage() {
   // ── Render ───────────────────────────────────────────
   return (
     <div
-      className="mx-auto w-full transition-[max-width] duration-400 ease-[cubic-bezier(0.4,0,0.2,1)] animate-[fadeInUp_0.5s_ease_both]"
+      className="mx-auto w-full transition-[max-width] duration-400 ease-in-out animate-[fadeInUp_0.5s_ease_both]"
       style={{ maxWidth: selected && !isMobile && !isExpanded ? 1400 : isExpanded ? "100%" : 1240 }}
     >
       {/* ── Stats Bar ───────────────────────────────── */}
@@ -313,11 +313,11 @@ export default function NotesPage() {
         <Loader color="#8B5CF6" />
       ) : (
         <div
-          className="grid items-start gap-3.5 md:gap-5 transition-[grid-template-columns] duration-400 ease-[cubic-bezier(0.4,0,0.2,1)]"
+          className="grid items-start gap-3.5 md:gap-5 transition-[grid-template-columns] duration-400 ease-in-out"
           style={{ gridTemplateColumns: selected && !isMobile && !isTablet && !isExpanded ? "1fr 1fr" : "1fr" }}
         >
           {/* Notes grid/list */}
-          <div className={`note-scroll-area ${isExpanded && selected ? "hidden" : ""} ${selected && !isMobile && !isTablet ? "sticky top-0 max-h-[660px] overflow-y-auto pr-2 pb-4" : ""}`}>
+          <div className={`note-scroll-area ${isExpanded && selected ? "hidden" : ""} ${selected && !isMobile && !isTablet ? "sticky top-0 max-h-165 overflow-y-auto pr-2 pb-4" : ""}`}>
             {processedNotes.length === 0 ? (
               <EmptyState
                 icon={<FileText size={28} className="text-primary-300" />}

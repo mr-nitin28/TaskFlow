@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Project, Task } from "@/types";
-import { Calendar, CheckCircle2, Clock, Edit2, Trash2, Layers, ArrowUpRight, Play, Bug, ShieldAlert } from "lucide-react";
+import { Calendar, Edit2, Trash2, Layers, ArrowUpRight, Play, Bug, ShieldAlert } from "lucide-react";
 import { format } from "date-fns";
 import { useData } from "@/context/DataContext";
 
@@ -16,8 +16,8 @@ interface ProjectCardProps {
 }
 
 const STATUS_BADGES = {
-  active: { label: "Active", bg: "bg-[#F9F0FB] text-[#5D1C6A] border-purple-200" },
-  planning: { label: "Planning", bg: "bg-[#FFF1D3] text-[#5D1C6A] border-[#FFE4A8]" },
+  active: { label: "Active", bg: "bg-plum-50 text-[#5D1C6A] border-purple-200" },
+  planning: { label: "Planning", bg: "bg-[#FFF1D3] text-[#5D1C6A] border-cream-300" },
   completed: { label: "Completed", bg: "bg-[#FDF2F8] text-[#CA5995] border-pink-200" },
   on_hold: { label: "On Hold", bg: "bg-rose-50 text-rose-700 border-rose-200" },
 };
@@ -47,8 +47,8 @@ export default function ProjectCard({
       onClick={() => onSelect(project)}
       className={`group relative bg-white border rounded-3xl p-5 cursor-pointer transition-all duration-200 hover:shadow-md ${
         isSelected
-          ? "border-[#5D1C6A] ring-2 ring-[#5D1C6A]/20 shadow-sm bg-[#F9F0FB]/20"
-          : "border-[#EFE4D6] hover:border-[#CA5995]"
+          ? "border-[#5D1C6A] ring-2 ring-[#5D1C6A]/20 shadow-sm bg-plum-50/20"
+          : "border-border-default hover:border-[#CA5995]"
       }`}
     >
       {/* Top Header Row */}
@@ -77,7 +77,7 @@ export default function ProjectCard({
               e.stopPropagation();
               onEdit(project);
             }}
-            className="p-1.5 text-slate-400 hover:text-[#5D1C6A] hover:bg-[#F9F0FB] rounded-xl transition-colors cursor-pointer"
+            className="p-1.5 text-slate-400 hover:text-[#5D1C6A] hover:bg-plum-50 rounded-xl transition-colors cursor-pointer"
             title="Edit Project"
           >
             <Edit2 size={14} />
@@ -97,7 +97,7 @@ export default function ProjectCard({
 
       {/* Description */}
       {project.description && (
-        <p className="text-xs text-[#7A4B85] font-medium line-clamp-2 mb-4 leading-relaxed">
+        <p className="text-xs text-text-secondary font-medium line-clamp-2 mb-4 leading-relaxed">
           {project.description}
         </p>
       )}
@@ -105,16 +105,16 @@ export default function ProjectCard({
       {/* Progress Bar */}
       <div className="space-y-1.5 mb-4">
         <div className="flex justify-between items-center text-xs">
-          <span className="font-bold text-[#7A4B85] flex items-center gap-1">
+          <span className="font-bold text-text-secondary flex items-center gap-1">
             <Layers size={13} className="text-[#CA5995]" /> Deliverables
           </span>
           <span className="font-black text-[#2D0A35]">
             {completedTasks}/{totalTasks} ({progress}%)
           </span>
         </div>
-        <div className="w-full h-2 rounded-full bg-[#FAF6EE] overflow-hidden">
+        <div className="w-full h-2 rounded-full bg-surface-sunken overflow-hidden">
           <div
-            className="h-full bg-gradient-to-r from-[#5D1C6A] to-[#CA5995] transition-all duration-500 rounded-full"
+            className="h-full bg-linear-to-r from-[#5D1C6A] to-[#CA5995] transition-all duration-500 rounded-full"
             style={{ width: `${progress}%` }}
           />
         </div>
@@ -144,7 +144,7 @@ export default function ProjectCard({
       </div>
 
       {/* Footer Dates & Open Link */}
-      <div className="flex items-center justify-between text-[11px] text-[#7A4B85] font-semibold pt-3 border-t border-[#EFE4D6]">
+      <div className="flex items-center justify-between text-[11px] text-text-secondary font-semibold pt-3 border-t border-border-default">
         <div className="flex items-center gap-1.5">
           <Calendar size={13} className="text-[#CA5995]" />
           <span>

@@ -28,7 +28,7 @@ export default function PageHeader({
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-3 mb-1.5">
           <div
-            className="flex size-9 md:size-[42px] shrink-0 items-center justify-center rounded-xl shadow-lg"
+            className="flex size-9 md:size-10.5 shrink-0 items-center justify-center rounded-xl shadow-lg"
             style={{ background: iconGradient }}
           >
             {icon}
@@ -38,7 +38,7 @@ export default function PageHeader({
           </h1>
         </div>
         {subtitle && (
-          <p className="text-xs md:text-sm text-text-muted pl-12 md:pl-[54px]">{subtitle}</p>
+          <p className="text-xs md:text-sm text-text-muted pl-12 md:pl-13.5">{subtitle}</p>
         )}
       </div>
       {action && <div className="w-full md:w-auto">{action}</div>}

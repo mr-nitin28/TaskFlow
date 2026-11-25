@@ -294,7 +294,7 @@ function ProjectsPageContent() {
         )}
 
         {/* Back Button & Project Header */}
-        <div className="space-y-4 border-b border-[#EFE4D6] pb-5">
+        <div className="space-y-4 border-b border-border-default pb-5">
           <button
             onClick={() => navigateToProjectView(null)}
             className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-[#5D1C6A] transition-colors cursor-pointer group"
@@ -319,7 +319,7 @@ function ProjectsPageContent() {
                   </span>
                 </div>
                 {selectedProject.description && (
-                  <p className="text-xs text-[#7A4B85] font-medium mt-1 max-w-2xl leading-relaxed">
+                  <p className="text-xs text-text-secondary font-medium mt-1 max-w-2xl leading-relaxed">
                     {selectedProject.description}
                   </p>
                 )}
@@ -354,7 +354,7 @@ function ProjectsPageContent() {
                   setEditingProject(selectedProject);
                   setIsProjectModalOpen(true);
                 }}
-                className="border-[#EFE4D6] text-slate-700 hover:text-[#5D1C6A]"
+                className="border-border-default text-slate-700 hover:text-[#5D1C6A]"
               >
                 <Edit2 size={13} /> Edit Project
               </Button>
@@ -362,14 +362,14 @@ function ProjectsPageContent() {
           </div>
 
           {/* ── Project Workspace Tab Bar ───────────────────── */}
-          <div className="flex items-center gap-2 overflow-x-auto pt-2 border-t border-[#EFE4D6]/70">
+          <div className="flex items-center gap-2 overflow-x-auto pt-2 border-t border-border-default/70">
             {/* Tab 1: Tasks / Deliverables */}
             <button
               onClick={() => switchTab("tasks")}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                 activeView === "tasks"
                   ? "bg-[#5D1C6A] text-white shadow-md shadow-[#5D1C6A]/20"
-                  : "bg-white text-slate-600 hover:bg-[#FAF6EE] border border-[#EFE4D6]"
+                  : "bg-white text-slate-600 hover:bg-surface-sunken border border-border-default"
               }`}
             >
               <CheckSquare size={15} />
@@ -389,7 +389,7 @@ function ProjectsPageContent() {
               className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                 activeView === "timeline"
                   ? "bg-[#5D1C6A] text-white shadow-md shadow-[#5D1C6A]/20"
-                  : "bg-white text-slate-600 hover:bg-[#FAF6EE] border border-[#EFE4D6]"
+                  : "bg-white text-slate-600 hover:bg-surface-sunken border border-border-default"
               }`}
             >
               <GanttChartSquare size={15} />
@@ -402,7 +402,7 @@ function ProjectsPageContent() {
               className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                 activeView === "tests"
                   ? "bg-[#5D1C6A] text-white shadow-md shadow-[#5D1C6A]/20"
-                  : "bg-white text-slate-600 hover:bg-[#FAF6EE] border border-[#EFE4D6]"
+                  : "bg-white text-slate-600 hover:bg-surface-sunken border border-border-default"
               }`}
             >
               <Play size={15} />
@@ -422,7 +422,7 @@ function ProjectsPageContent() {
               className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                 activeView === "bugs"
                   ? "bg-rose-600 text-white shadow-md shadow-rose-600/20"
-                  : "bg-white text-slate-600 hover:bg-[#FAF6EE] border border-[#EFE4D6]"
+                  : "bg-white text-slate-600 hover:bg-surface-sunken border border-border-default"
               }`}
             >
               <Bug size={15} />
@@ -448,7 +448,7 @@ function ProjectsPageContent() {
               className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                 activeView === "risks"
                   ? "bg-[#5D1C6A] text-white shadow-md shadow-[#5D1C6A]/20"
-                  : "bg-white text-slate-600 hover:bg-[#FAF6EE] border border-[#EFE4D6]"
+                  : "bg-white text-slate-600 hover:bg-surface-sunken border border-border-default"
               }`}
             >
               <ShieldAlert size={15} />
@@ -476,7 +476,7 @@ function ProjectsPageContent() {
               </div>
               <Button
                 onClick={() => setIsTaskFormVisible(!isTaskFormVisible)}
-                className="bg-[#5D1C6A] hover:bg-[#461451] text-white shadow-md"
+                className="bg-[#5D1C6A] hover:bg-plum-800 text-white shadow-md"
               >
                 <Plus size={16} /> Add Deliverable Task
               </Button>
@@ -494,7 +494,7 @@ function ProjectsPageContent() {
 
             {/* Tasks Grid */}
             {projectTasks.length === 0 ? (
-              <div className="bg-white border border-[#EFE4D6] rounded-3xl p-12 text-center space-y-3 shadow-xs">
+              <div className="bg-white border border-border-default rounded-3xl p-12 text-center space-y-3 shadow-xs">
                 <CheckSquare size={36} className="mx-auto text-slate-300" />
                 <h4 className="font-extrabold text-[#2D0A35] text-base">
                   No deliverables created yet
@@ -603,15 +603,15 @@ function ProjectsPageContent() {
   return (
     <div className="max-w-7xl mx-auto space-y-6 p-4 sm:p-8">
       {/* Top Header Row */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-[#EFE4D6] pb-5">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border-default pb-5">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-[#2D0A35] flex items-center gap-2.5">
-            <div className="p-2 rounded-2xl bg-[#F9F0FB] text-[#5D1C6A]">
+            <div className="p-2 rounded-2xl bg-plum-50 text-[#5D1C6A]">
               <FolderKanban size={24} />
             </div>
             Projects & QA Hub
           </h1>
-          <p className="text-sm text-[#7A4B85] font-medium mt-1">
+          <p className="text-sm text-text-secondary font-medium mt-1">
             Organize team tasks into milestone projects, manage test cases, track bugs, and assess delivery risks.
           </p>
         </div>
@@ -634,7 +634,7 @@ function ProjectsPageContent() {
               setEditingProject(null);
               setIsProjectModalOpen(true);
             }}
-            className="bg-[#5D1C6A] hover:bg-[#461451] text-white shadow-md shadow-purple-900/10"
+            className="bg-[#5D1C6A] hover:bg-plum-800 text-white shadow-md shadow-purple-900/10"
           >
             <Plus size={16} /> Create Project
           </Button>
@@ -642,7 +642,7 @@ function ProjectsPageContent() {
       </div>
 
       {/* Team Selector & Controls Row */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 bg-white border border-[#EFE4D6] rounded-2xl p-4 shadow-xs">
+      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 bg-white border border-border-default rounded-2xl p-4 shadow-xs">
         {/* Team Selector */}
         <div className="flex items-center gap-3">
           <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
@@ -660,14 +660,14 @@ function ProjectsPageContent() {
         {/* Filters & View Switches */}
         <div className="flex flex-wrap items-center gap-3">
           {/* Search Input */}
-          <div className="relative flex-1 min-w-[180px]">
+          <div className="relative flex-1 min-w-45">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search projects..."
-              className="w-full pl-9 pr-3.5 py-2 bg-[#FAF6EE] border border-[#EFE4D6] rounded-xl text-xs text-[#2D0A35] focus:outline-none focus:border-[#5D1C6A] focus:bg-white font-medium shadow-xs"
+              className="w-full pl-9 pr-3.5 py-2 bg-surface-sunken border border-border-default rounded-xl text-xs text-[#2D0A35] focus:outline-none focus:border-[#5D1C6A] focus:bg-white font-medium shadow-xs"
             />
           </div>
 
@@ -706,8 +706,8 @@ function ProjectsPageContent() {
 
       {/* Projects Grid or Global Timeline */}
       {filteredProjects.length === 0 ? (
-        <div className="bg-white border border-[#EFE4D6] rounded-3xl p-12 text-center space-y-4 shadow-xs">
-          <div className="w-16 h-16 rounded-2xl bg-[#F9F0FB] text-[#5D1C6A] flex items-center justify-center mx-auto">
+        <div className="bg-white border border-border-default rounded-3xl p-12 text-center space-y-4 shadow-xs">
+          <div className="w-16 h-16 rounded-2xl bg-plum-50 text-[#5D1C6A] flex items-center justify-center mx-auto">
             <FolderKanban size={32} />
           </div>
           <h3 className="text-base font-extrabold text-[#2D0A35]">No Projects Found</h3>

@@ -113,7 +113,7 @@ export default function NoteCard({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: -4 }}
           transition={{ duration: 0.15 }}
-          className="absolute right-0 top-full mt-1 z-50 bg-white border border-gray-200 rounded-xl shadow-xl overflow-hidden min-w-[160px] py-1"
+          className="absolute right-0 top-full mt-1 z-50 bg-white border border-gray-200 rounded-xl shadow-xl overflow-hidden min-w-40 py-1"
         >
           {menuItems.map((item, idx) => (
             <button
@@ -181,7 +181,7 @@ export default function NoteCard({
         </h4>
 
         {/* Preview text */}
-        <p className="hidden lg:block text-sm text-gray-500 truncate max-w-[260px]">{preview}</p>
+        <p className="hidden lg:block text-sm text-gray-500 truncate max-w-65">{preview}</p>
 
         {/* Time */}
         <span className="text-xs text-gray-400 font-medium shrink-0 whitespace-nowrap">{timeLabel}</span>
@@ -221,7 +221,7 @@ export default function NoteCard({
       animate={{ opacity: 1, scale: 1 }}
       whileHover={{ boxShadow: "0 8px 24px -6px rgba(0,0,0,0.1)" }}
       onClick={() => onSelect(note)}
-      className="group relative flex flex-col justify-between rounded-xl bg-white border cursor-pointer p-5 md:p-6 w-full transition-all duration-200 overflow-hidden shadow-sm hover:shadow-md min-h-[200px]"
+      className="group relative flex flex-col justify-between rounded-xl bg-white border cursor-pointer p-5 md:p-6 w-full transition-all duration-200 overflow-hidden shadow-sm hover:shadow-md min-h-50"
       style={{
         borderTopColor: isSelected ? "#10B981" : (note.color === "#ffffff" ? "#e5e7eb" : colorInfo.accent + "40"),
         borderRightColor: isSelected ? "#10B981" : (note.color === "#ffffff" ? "#e5e7eb" : colorInfo.accent + "40"),

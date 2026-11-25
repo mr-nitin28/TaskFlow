@@ -40,7 +40,7 @@ export default function TaskToolbar({ filter, onFilterChange, sort, onSortChange
                 px-4 py-1.5 rounded-full border text-xs font-bold whitespace-nowrap transition-all duration-200 cursor-pointer
                 ${isActive
                   ? "bg-[#5D1C6A] border-[#5D1C6A] text-white shadow-xs"
-                  : "bg-white border-[#EFE4D6] text-[#7A4B85] hover:text-[#2D0A35] hover:border-[#CA5995]"
+                  : "bg-white border-border-default text-text-secondary hover:text-[#2D0A35] hover:border-[#CA5995]"
                 }
               `}
             >

@@ -16,7 +16,7 @@ const CARDS = [
     label: "Total Tasks",
     icon: Layers,
     color: "#5D1C6A",
-    bg: "bg-[#F9F0FB]",
+    bg: "bg-plum-50",
   },
   {
     key: "progress",
@@ -72,10 +72,10 @@ export default function StatsGrid({ totalTasks, inProgress, completed, totalNote
           <motion.div
             key={card.key}
             variants={cardVariants}
-            className="bg-white rounded-3xl border border-[#EFE4D6] p-6 shadow-xs hover:shadow-md transition-shadow"
+            className="bg-white rounded-3xl border border-border-default p-6 shadow-xs hover:shadow-md transition-shadow"
           >
             <div className="flex items-center justify-between mb-4">
-              <span className="text-xs font-extrabold text-[#7A4B85] uppercase tracking-wider">
+              <span className="text-xs font-extrabold text-text-secondary uppercase tracking-wider">
                 {card.label}
               </span>
               <div className={`p-2.5 rounded-2xl ${card.bg}`} style={{ color: card.color }}>

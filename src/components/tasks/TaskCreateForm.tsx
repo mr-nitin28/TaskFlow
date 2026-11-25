@@ -2,7 +2,7 @@
 
 import { Calendar, Clock, Repeat, ArrowUpDown, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { TaskSchema, TaskFormValues } from "@/lib/validations";
 import Button from "@/components/ui/Button";
@@ -36,7 +36,7 @@ export default function TaskCreateForm({
   const { teams, projects, fetchTeamMembers } = useData();
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
 
-  const { register, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm<TaskFormValues>({
+  const { register, control, handleSubmit, reset, setValue, formState: { errors } } = useForm<TaskFormValues>({
     resolver: zodResolver(TaskSchema),
     defaultValues: {
       title: "",
@@ -52,8 +52,8 @@ export default function TaskCreateForm({
     },
   });
 
-  const watchDueDate = watch("dueDate");
-  const watchTeamId = watch("teamId");
+  const watchDueDate = useWatch({ control, name: "dueDate" });
+  const watchTeamId = useWatch({ control, name: "teamId" });
 
   useEffect(() => {
     if (defaultProjectId) setValue("projectId", defaultProjectId);
@@ -61,12 +61,20 @@ export default function TaskCreateForm({
   }, [defaultProjectId, defaultTeamId, setValue]);
 
   useEffect(() => {
+    let active = true;
     if (watchTeamId) {
-      fetchTeamMembers(watchTeamId).then(setTeamMembers);
-    } else {
-      setTeamMembers([]);
+      fetchTeamMembers(watchTeamId)
+        .then((data) => {
+          if (active) setTeamMembers(data);
+        })
+        .catch(() => {});
     }
+    return () => {
+      active = false;
+    };
   }, [watchTeamId, fetchTeamMembers]);
+
+  const visibleMembers = watchTeamId ? teamMembers : [];
 
   // Available projects for the selected team
   const availableProjects = watchTeamId
@@ -114,7 +122,7 @@ export default function TaskCreateForm({
               <div>
                 <label className={labelCls}>Title *</label>
                 <input
-                  className={`${inputCls} text-base font-semibold ${errors.title ? "!border-brand-danger" : ""}`}
+                  className={`${inputCls} text-base font-semibold ${errors.title ? "border-brand-danger!" : ""}`}
                   placeholder="What needs to be done?"
                   {...register("title")}
                   autoFocus
@@ -196,7 +204,7 @@ export default function TaskCreateForm({
                       disabled={!watchTeamId}
                     >
                       <option value="">Unassigned</option>
-                      {teamMembers.map((m) => (
+                      {visibleMembers.map((m) => (
                         <option key={m.userId} value={m.userId}>
                           👤 {m.profile?.displayName || m.profile?.email || "Team Member"}
                         </option>
@@ -254,7 +262,7 @@ export default function TaskCreateForm({
               <div>
                 <label className={labelCls}>Description</label>
                 <textarea
-                  className={`${inputCls} min-h-[80px] md:min-h-[100px] resize-y leading-relaxed`}
+                  className={`${inputCls} min-h-20 md:min-h-25 resize-y leading-relaxed`}
                   placeholder="Add details, context, or notes..."
                   {...register("description")}
                 />
@@ -265,7 +273,7 @@ export default function TaskCreateForm({
                 <Button variant="secondary" size="md" type="button" onClick={onCancel} className="w-full md:w-auto">
                   Cancel
                 </Button>
-                <Button variant="primary" size="md" type="submit" loading={saving} className="w-full md:w-auto bg-gradient-to-r from-secondary-500 to-secondary-600 shadow-md">
+                <Button variant="primary" size="md" type="submit" loading={saving} className="w-full md:w-auto bg-linear-to-r from-secondary-500 to-secondary-600 shadow-md">
                   Create Task
                 </Button>
               </div>

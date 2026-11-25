@@ -40,11 +40,11 @@ export default function NotificationCenter() {
 
       {/* Notifications Popover Dropdown */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-[#EFE4D6] rounded-3xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-border-default rounded-3xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
           {/* Header */}
-          <div className="flex items-center justify-between px-5 py-4 bg-[#FAF6EE] border-b border-[#EFE4D6]">
+          <div className="flex items-center justify-between px-5 py-4 bg-surface-sunken border-b border-border-default">
             <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded-xl bg-[#F9F0FB] text-[#5D1C6A]">
+              <div className="p-1.5 rounded-xl bg-plum-50 text-[#5D1C6A]">
                 <Bell size={15} />
               </div>
               <h3 className="text-xs font-extrabold text-[#2D0A35] uppercase tracking-wider">
@@ -66,7 +66,7 @@ export default function NotificationCenter() {
             {alerts.length === 0 ? (
               <div className="py-8 text-center text-xs font-medium text-slate-400 flex flex-col items-center justify-center gap-2">
                 <CheckCircle2 size={24} className="text-emerald-500" />
-                <span>No urgent deadline alerts. You're all caught up!</span>
+                <span>No urgent deadline alerts. You&apos;re all caught up!</span>
               </div>
             ) : (
               alerts.map((alert) => (
@@ -74,7 +74,7 @@ export default function NotificationCenter() {
                   key={alert.id}
                   onClick={() => dismissAlert(alert.id)}
                   className={`p-3 rounded-2xl transition-colors cursor-pointer flex items-start gap-3 my-1 ${
-                    alert.read ? "bg-white opacity-70" : "bg-[#FFF1D3]/30 border border-[#FFE4A8]"
+                    alert.read ? "bg-white opacity-70" : "bg-[#FFF1D3]/30 border border-cream-300"
                   }`}
                 >
                   <div

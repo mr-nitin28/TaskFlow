@@ -5,12 +5,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Credential } from "@/types";
 import { useAuth } from "@/context/AuthContext";
 import {
-    X, Save, ExternalLink, Copy, Eye, EyeOff,
-    User, Link as LinkIcon, ShieldCheck, Sparkles,
-    Globe, KeyRound, FileText
+    X, Save, Eye, EyeOff,
+    Sparkles, KeyRound
 } from "lucide-react";
 import { encryptData, decryptData } from "@/lib/encryption";
-import { NOTE_COLORS } from "@/lib/constants";
 import PasswordStrengthBar from "./PasswordStrengthBar";
 import PasswordGenerator from "./PasswordGenerator";
 import Button from "@/components/ui/Button";
@@ -119,19 +117,19 @@ export default function CredentialModal({ credential, isNew, onSave, onCreate, o
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.95, y: 15 }}
                     onClick={(e) => e.stopPropagation()}
-                    className="w-full max-w-lg bg-white border border-[#EFE4D6] rounded-3xl shadow-2xl overflow-hidden my-8"
+                    className="w-full max-w-lg bg-white border border-border-default rounded-3xl shadow-2xl overflow-hidden my-8"
                 >
                     {/* Header */}
-                    <div className="flex items-center justify-between px-6 py-4.5 bg-[#FAF6EE] border-b border-[#EFE4D6]">
+                    <div className="flex items-center justify-between px-6 py-4.5 bg-surface-sunken border-b border-border-default">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 rounded-xl bg-[#F9F0FB] text-[#5D1C6A]">
+                            <div className="p-2 rounded-xl bg-plum-50 text-[#5D1C6A]">
                                 <KeyRound size={20} />
                             </div>
                             <div>
                                 <h3 className="text-base font-black text-[#2D0A35]">
                                     {isNew ? "Add New Credential" : `Edit ${platform}`}
                                 </h3>
-                                <p className="text-[11px] font-semibold text-[#7A4B85]">
+                                <p className="text-[11px] font-semibold text-text-secondary">
                                     End-to-end client encrypted vault storage
                                 </p>
                             </div>
@@ -156,7 +154,7 @@ export default function CredentialModal({ credential, isNew, onSave, onCreate, o
                                 value={platform}
                                 onChange={(e) => setPlatform(e.target.value)}
                                 placeholder="e.g. GitHub, AWS, Google, Stripe"
-                                className="w-full px-3.5 py-2.5 rounded-2xl bg-[#FAF6EE] border border-[#EFE4D6] text-[#2D0A35] text-xs font-bold focus:outline-none focus:border-[#5D1C6A] focus:bg-white focus:ring-2 focus:ring-[#5D1C6A]/10 transition-all"
+                                className="w-full px-3.5 py-2.5 rounded-2xl bg-surface-sunken border border-border-default text-[#2D0A35] text-xs font-bold focus:outline-none focus:border-[#5D1C6A] focus:bg-white focus:ring-2 focus:ring-[#5D1C6A]/10 transition-all"
                                 required
                             />
                         </div>
@@ -171,7 +169,7 @@ export default function CredentialModal({ credential, isNew, onSave, onCreate, o
                                 value={username}
                                 onChange={(e) => setUsername(e.target.value)}
                                 placeholder="e.g. admin@company.com"
-                                className="w-full px-3.5 py-2.5 rounded-2xl bg-[#FAF6EE] border border-[#EFE4D6] text-[#2D0A35] text-xs font-bold focus:outline-none focus:border-[#5D1C6A] focus:bg-white focus:ring-2 focus:ring-[#5D1C6A]/10 transition-all"
+                                className="w-full px-3.5 py-2.5 rounded-2xl bg-surface-sunken border border-border-default text-[#2D0A35] text-xs font-bold focus:outline-none focus:border-[#5D1C6A] focus:bg-white focus:ring-2 focus:ring-[#5D1C6A]/10 transition-all"
                             />
                         </div>
 
@@ -196,7 +194,7 @@ export default function CredentialModal({ credential, isNew, onSave, onCreate, o
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     placeholder="Enter or generate password"
-                                    className="w-full px-3.5 pr-10 py-2.5 rounded-2xl bg-[#FAF6EE] border border-[#EFE4D6] text-[#2D0A35] text-xs font-bold focus:outline-none focus:border-[#5D1C6A] focus:bg-white focus:ring-2 focus:ring-[#5D1C6A]/10 transition-all"
+                                    className="w-full px-3.5 pr-10 py-2.5 rounded-2xl bg-surface-sunken border border-border-default text-[#2D0A35] text-xs font-bold focus:outline-none focus:border-[#5D1C6A] focus:bg-white focus:ring-2 focus:ring-[#5D1C6A]/10 transition-all"
                                 />
                                 <button
                                     type="button"
@@ -236,7 +234,7 @@ export default function CredentialModal({ credential, isNew, onSave, onCreate, o
                                 value={url}
                                 onChange={(e) => setUrl(e.target.value)}
                                 placeholder="https://github.com"
-                                className="w-full px-3.5 py-2.5 rounded-2xl bg-[#FAF6EE] border border-[#EFE4D6] text-[#2D0A35] text-xs font-bold focus:outline-none focus:border-[#5D1C6A] focus:bg-white focus:ring-2 focus:ring-[#5D1C6A]/10 transition-all"
+                                className="w-full px-3.5 py-2.5 rounded-2xl bg-surface-sunken border border-border-default text-[#2D0A35] text-xs font-bold focus:outline-none focus:border-[#5D1C6A] focus:bg-white focus:ring-2 focus:ring-[#5D1C6A]/10 transition-all"
                             />
                         </div>
 
@@ -250,13 +248,13 @@ export default function CredentialModal({ credential, isNew, onSave, onCreate, o
                                 value={notes}
                                 onChange={(e) => setNotes(e.target.value)}
                                 placeholder="Recovery codes, 2FA notes, or security pins..."
-                                className="w-full px-3.5 py-2.5 rounded-2xl bg-[#FAF6EE] border border-[#EFE4D6] text-[#2D0A35] text-xs font-medium focus:outline-none focus:border-[#5D1C6A] focus:bg-white focus:ring-2 focus:ring-[#5D1C6A]/10 transition-all resize-none"
+                                className="w-full px-3.5 py-2.5 rounded-2xl bg-surface-sunken border border-border-default text-[#2D0A35] text-xs font-medium focus:outline-none focus:border-[#5D1C6A] focus:bg-white focus:ring-2 focus:ring-[#5D1C6A]/10 transition-all resize-none"
                             />
                         </div>
                     </div>
 
                     {/* Footer Actions */}
-                    <div className="flex items-center justify-end gap-3 px-6 py-4 bg-[#FAF6EE] border-t border-[#EFE4D6]">
+                    <div className="flex items-center justify-end gap-3 px-6 py-4 bg-surface-sunken border-t border-border-default">
                         <button
                             type="button"
                             onClick={onClose}

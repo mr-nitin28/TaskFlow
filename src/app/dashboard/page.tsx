@@ -4,12 +4,11 @@ import { useMemo } from "react";
 import {
   AlertTriangle, Flame, Clock,
   Calendar as CalendarIcon,
-  Zap, ArrowRight,
 } from "lucide-react";
 import { format, isToday, isBefore, isAfter, startOfDay } from "date-fns";
 import { useData } from "@/context/DataContext";
 import { Task } from "@/types";
-import { QUOTES, PRIORITY_ORDER } from "@/lib/constants";
+import { PRIORITY_ORDER } from "@/lib/constants";
 
 import DashboardGreeting from "@/components/dashboard/DashboardGreeting";
 import StatsGrid from "@/components/dashboard/StatsGrid";
@@ -120,7 +119,7 @@ export default function DashboardPage() {
   // ── Render ───────────────────────────────────────────
   if (loading) {
     return (
-      <div className="max-w-[1240px] mx-auto w-full animate-pulse px-1">
+      <div className="max-w-310 mx-auto w-full animate-pulse px-1">
         {/* Greeting Skeleton */}
         <div className="mb-6 md:mb-8 mt-2">
           <div className="h-9 bg-gray-200/80 rounded-xl w-64 mb-3" />
@@ -132,7 +131,7 @@ export default function DashboardPage() {
           {[...Array(4)].map((_, i) => (
             <div
               key={i}
-              className="flex flex-col bg-white rounded-[20px] p-6 shadow-[0px_2px_12px_rgba(0,0,0,0.03)] border border-gray-100 min-h-[140px] justify-between"
+              className="flex flex-col bg-white rounded-2xl p-6 shadow-[0px_2px_12px_rgba(0,0,0,0.03)] border border-gray-100 min-h-35 justify-between"
             >
               <div className="flex justify-between items-start">
                 <div className="h-4.5 bg-gray-100 rounded-md w-24" />
@@ -150,7 +149,7 @@ export default function DashboardPage() {
             {[...Array(2)].map((_, i) => (
               <div
                 key={i}
-                className="flex items-center justify-center gap-4 rounded-[16px] border border-gray-100 bg-white py-5 px-4 h-[92px] shadow-[0px_2px_12px_rgba(0,0,0,0.03)]"
+                className="flex items-center justify-center gap-4 rounded-xl border border-gray-100 bg-white py-5 px-4 h-23 shadow-[0px_2px_12px_rgba(0,0,0,0.03)]"
               >
                 <div className="size-12 bg-gray-100 rounded-xl shrink-0" />
                 <div className="h-5 bg-gray-200/80 rounded-md w-32" />
@@ -162,7 +161,7 @@ export default function DashboardPage() {
         {/* Two-Column Panels Skeleton */}
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 pb-12">
           {/* Task Focus Skeleton */}
-          <div className="rounded-[20px] bg-white shadow-[0px_2px_12px_rgba(0,0,0,0.03)] border border-gray-100 overflow-hidden min-h-[400px]">
+          <div className="rounded-2xl bg-white shadow-[0px_2px_12px_rgba(0,0,0,0.03)] border border-gray-100 overflow-hidden min-h-100">
             <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-gray-50/50">
               <div className="h-5 bg-gray-200 rounded-md w-28" />
               <div className="h-4 bg-gray-100 rounded-md w-16" />
@@ -175,7 +174,7 @@ export default function DashboardPage() {
                 </div>
                 <div className="flex flex-col gap-2">
                   {[...Array(2)].map((_, idx) => (
-                    <div key={idx} className="flex items-center gap-3.5 rounded-[12px] bg-white border border-gray-100 px-4 py-3 shadow-sm">
+                    <div key={idx} className="flex items-center gap-3.5 rounded-lg bg-white border border-gray-100 px-4 py-3 shadow-sm">
                       <div className="size-5 rounded-full bg-gray-100 border border-gray-200" />
                       <div className="flex-1 flex flex-col gap-1.5 min-w-0">
                         <div className="h-4 bg-gray-200/80 rounded-md w-1/2" />
@@ -190,14 +189,14 @@ export default function DashboardPage() {
           </div>
 
           {/* Recent Notes Skeleton */}
-          <div className="rounded-[20px] bg-white shadow-[0px_2px_12px_rgba(0,0,0,0.03)] border border-gray-100 overflow-hidden min-h-[400px]">
+          <div className="rounded-2xl bg-white shadow-[0px_2px_12px_rgba(0,0,0,0.03)] border border-gray-100 overflow-hidden min-h-100">
             <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-gray-50/50">
               <div className="h-5 bg-gray-200 rounded-md w-28" />
               <div className="h-4 bg-gray-100 rounded-md w-16" />
             </div>
             <div className="p-6 bg-gray-50/30 flex flex-col gap-3">
               {[...Array(3)].map((_, idx) => (
-                <div key={idx} className="rounded-[12px] bg-white border border-gray-100 px-4 py-3.5 shadow-sm flex flex-col gap-2">
+                <div key={idx} className="rounded-lg bg-white border border-gray-100 px-4 py-3.5 shadow-sm flex flex-col gap-2">
                   <div className="flex justify-between items-center">
                     <div className="h-4 bg-gray-200/80 rounded-md w-1/3" />
                     <div className="size-3.5 bg-gray-100 rounded" />
@@ -206,7 +205,7 @@ export default function DashboardPage() {
                   <div className="h-3 bg-gray-100/60 rounded-md w-20 mt-1" />
                 </div>
               ))}
-              <div className="h-[48px] rounded-[12px] border-2 border-dashed border-gray-200 bg-white" />
+              <div className="h-12 rounded-lg border-2 border-dashed border-gray-200 bg-white" />
             </div>
           </div>
         </div>
@@ -215,7 +214,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="max-w-[1240px] mx-auto w-full animate-[fadeInUp_0.5s_ease_both]">
+    <div className="max-w-310 mx-auto w-full animate-[fadeInUp_0.5s_ease_both]">
 
       <DashboardGreeting />
 

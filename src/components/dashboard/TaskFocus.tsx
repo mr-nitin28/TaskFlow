@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Circle, Calendar as CalendarIcon, CheckCircle2 } from "lucide-react";
+import { Circle, CheckCircle2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Task } from "@/types";
 import { PRIORITY_CONFIG } from "@/lib/constants";
@@ -60,7 +60,7 @@ function TaskItem({
   return (
     <motion.div
       variants={listItemVariants}
-      className="flex items-center gap-3.5 rounded-[12px] bg-white border border-gray-100 px-4 py-3 shadow-[0px_2px_8px_rgba(0,0,0,0.02)] transition-colors hover:shadow-md"
+      className="flex items-center gap-3.5 rounded-lg bg-white border border-gray-100 px-4 py-3 shadow-[0px_2px_8px_rgba(0,0,0,0.02)] transition-colors hover:shadow-md"
     >
       {/* Quick-complete button */}
       <button
@@ -90,7 +90,7 @@ export default function TaskFocus({ sections, onQuickComplete }: TaskFocusProps)
 
   return (
     <motion.div
-      className="rounded-[20px] bg-white shadow-[0px_2px_12px_rgba(0,0,0,0.03)] border border-gray-100 overflow-hidden"
+      className="rounded-2xl bg-white shadow-[0px_2px_12px_rgba(0,0,0,0.03)] border border-gray-100 overflow-hidden"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.4, duration: 0.5 }}

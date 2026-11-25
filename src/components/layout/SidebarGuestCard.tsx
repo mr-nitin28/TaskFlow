@@ -10,7 +10,7 @@ interface SidebarGuestCardProps {
 export default function SidebarGuestCard({ open }: SidebarGuestCardProps) {
   if (open) {
     return (
-      <div className="rounded-xl p-3.5 bg-gradient-to-br from-secondary-50 to-secondary-50 border border-secondary-200/40">
+      <div className="rounded-xl p-3.5 bg-linear-to-br from-secondary-50 to-secondary-50 border border-secondary-200/40">
         <div className="text-[13px] font-bold text-text-primary mb-0.5">Welcome, Guest!</div>
         <div className="text-xs text-text-secondary mb-3.5 leading-relaxed">
           Sign up to save your work permanently

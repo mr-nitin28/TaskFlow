@@ -62,7 +62,7 @@ export default function PasswordStrengthBar({ password }: PasswordStrengthBarPro
                         transition={{ type: "spring", stiffness: 300, damping: 30 }}
                     />
                 </div>
-                <span className={`text-xs font-semibold ${config.color} min-w-[44px] text-right`}>
+                <span className={`text-xs font-semibold ${config.color} min-w-11 text-right`}>
                     {config.label}
                 </span>
             </div>

@@ -2,16 +2,14 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { useData } from "@/context/DataContext";
-import { Team, TeamMember, Task } from "@/types";
-import { Users, CheckSquare, Clock, CheckCircle2, AlertCircle, Play, User as UserIcon, Activity, Flame, ShieldCheck, ChevronDown } from "lucide-react";
-import { STATUS_CONFIG, PRIORITY_CONFIG } from "@/lib/constants";
-import ProgressRing from "@/components/dashboard/ProgressRing";
+import { Team, TeamMember } from "@/types";
+import { Users, Activity, Flame, ShieldCheck } from "lucide-react";
 import { useWorkloadAnalytics } from "@/hooks/useWorkloadAnalytics";
 
 import CustomSelect from "@/components/ui/CustomSelect";
 
 export default function TeamReports() {
-  const { teams, tasks, fetchTeamMembers, updateTask } = useData();
+  const { teams, tasks, fetchTeamMembers } = useData();
 
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
   const [members, setMembers] = useState<TeamMember[]>([]);
@@ -23,50 +21,38 @@ export default function TeamReports() {
     return teams.map((t) => ({ value: t.id, label: `👥 ${t.name}` }));
   }, [teams]);
 
-  // Filters
-  const [filterMemberId, setFilterMemberId] = useState<string>("");
-  const [filterStatus, setFilterStatus] = useState<string>("");
-
-  // Set the first team as selected by default if available
-  useEffect(() => {
-    if (teams.length > 0 && !selectedTeam) {
-      setSelectedTeam(teams[0]);
-    }
+  // Active selected team defaults to first available team
+  const activeTeam = useMemo(() => {
+    if (selectedTeam && teams.some((t) => t.id === selectedTeam.id)) return selectedTeam;
+    return teams[0] || null;
   }, [teams, selectedTeam]);
 
   // Load team members
   useEffect(() => {
+    let active = true;
     const loadMembers = async () => {
-      if (!selectedTeam) return;
+      if (!activeTeam) return;
       setLoadingMembers(true);
       try {
-        const data = await fetchTeamMembers(selectedTeam.id);
-        setMembers(data);
+        const data = await fetchTeamMembers(activeTeam.id);
+        if (active) setMembers(data);
       } catch (err) {
         console.error(err);
       } finally {
-        setLoadingMembers(false);
+        if (active) setLoadingMembers(false);
       }
     };
     loadMembers();
-  }, [selectedTeam]);
+    return () => {
+      active = false;
+    };
+  }, [activeTeam, fetchTeamMembers]);
 
   // Filter tasks belonging to the current team
   const teamTasks = useMemo(() => {
-    if (!selectedTeam) return [];
-    return tasks.filter((t) => t.teamId === selectedTeam.id);
-  }, [tasks, selectedTeam]);
-
-  // Statistics calculations
-  const stats = useMemo(() => {
-    const total = teamTasks.length;
-    const todo = teamTasks.filter((t) => t.status === "todo").length;
-    const inProgress = teamTasks.filter((t) => t.status === "in-progress").length;
-    const done = teamTasks.filter((t) => t.status === "done").length;
-    const progress = total > 0 ? Math.round((done / total) * 100) : 0;
-
-    return { total, todo, inProgress, done, progress };
-  }, [teamTasks]);
+    if (!activeTeam) return [];
+    return tasks.filter((t) => t.teamId === activeTeam.id);
+  }, [tasks, activeTeam]);
 
   // Workload Analytics hook
   const { memberWorkloads, teamCapacitySummary } = useWorkloadAnalytics(members, teamTasks);
@@ -83,7 +69,7 @@ export default function TeamReports() {
         </div>
         <CustomSelect
           options={teamOptions}
-          value={selectedTeam?.id || ""}
+          value={activeTeam?.id || ""}
           onChange={(val) => {
             const team = teams.find((t) => t.id === val);
             if (team) setSelectedTeam(team);
@@ -92,7 +78,7 @@ export default function TeamReports() {
         />
       </div>
 
-      {selectedTeam ? (
+      {activeTeam ? (
         <>
           {/* Workload Saturation Summary Banner */}
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">

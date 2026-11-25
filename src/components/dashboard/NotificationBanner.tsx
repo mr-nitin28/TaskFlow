@@ -22,14 +22,14 @@ export default function NotificationBanner({ overdueCount, todayCount }: Notific
         exit={{ opacity: 0, scale: 0.95 }}
         layout
         className={`
-          relative flex items-center gap-4 rounded-2xl border-[1.5px] p-[18px] mb-5 overflow-hidden
+          relative flex items-center gap-4 rounded-2xl border-[1.5px] p-4.5 mb-5 overflow-hidden
           animate-[scaleIn_0.45s_ease_both]
           before:content-[''] before:absolute before:top-0 before:-left-full before:w-[60%] before:h-full
-          before:bg-gradient-to-r before:from-transparent before:via-white/25 before:to-transparent
+          before:bg-linear-to-r before:from-transparent before:via-white/25 before:to-transparent
           before:animate-[shimmer_3s_ease_infinite]
           ${isOverdue
-            ? "bg-gradient-to-br from-danger-50 via-danger-100 to-danger-200 border-danger-200"
-            : "bg-gradient-to-br from-secondary-50 via-secondary-100/50 to-secondary-100 border-secondary-300"
+            ? "bg-linear-to-br from-danger-50 via-danger-100 to-danger-200 border-danger-200"
+            : "bg-linear-to-br from-secondary-50 via-secondary-100/50 to-secondary-100 border-secondary-300"
           }
         `}
       >
@@ -39,8 +39,8 @@ export default function NotificationBanner({ overdueCount, todayCount }: Notific
             flex size-11 shrink-0 items-center justify-center rounded-[14px] shadow-lg
             animate-[pulseGlow_2.5s_ease_infinite]
             ${isOverdue
-              ? "bg-gradient-to-br from-danger-500 to-danger-600"
-              : "bg-gradient-to-br from-secondary-500 to-secondary-600"
+              ? "bg-linear-to-br from-danger-500 to-danger-600"
+              : "bg-linear-to-br from-secondary-500 to-secondary-600"
             }
           `}
         >

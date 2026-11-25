@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Mail, MessageSquare, Send, ArrowLeft, LifeBuoy, CheckCircle2, AlertCircle, Clock } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -36,7 +36,7 @@ export default function HelpPage() {
     }
   }, [user]);
 
-  const fetchTickets = async () => {
+  const fetchTickets = useCallback(async () => {
     if (!user) return;
     const { data, error } = await supabase
       .from("support_tickets")
@@ -46,13 +46,13 @@ export default function HelpPage() {
     if (data && !error) {
       setTickets(data);
     }
-  };
+  }, [user]);
 
   useEffect(() => {
     if (user) {
       fetchTickets();
     }
-  }, [user]);
+  }, [user, fetchTickets]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,7 +89,7 @@ export default function HelpPage() {
 
   if (loading) {
     return (
-      <div className="min-h-[100dvh] bg-[#0b1021] flex items-center justify-center">
+      <div className="min-h-dvh bg-[#0b1021] flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-secondary-500" />
       </div>
     );
@@ -98,7 +98,7 @@ export default function HelpPage() {
   // --- Auth Block ---
   if (!user) {
     return (
-      <div className="min-h-[100dvh] bg-[#0b1021] flex flex-col items-center justify-center p-4">
+      <div className="min-h-dvh bg-[#0b1021] flex flex-col items-center justify-center p-4">
         <motion.div 
            initial={{ opacity: 0, scale: 0.95 }} 
            animate={{ opacity: 1, scale: 1 }}
@@ -123,7 +123,7 @@ export default function HelpPage() {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-[#0b1021] flex flex-col items-center py-10 px-4 sm:px-6 selection:bg-secondary-500/30 overflow-y-auto">
+    <div className="min-h-dvh bg-[#0b1021] flex flex-col items-center py-10 px-4 sm:px-6 selection:bg-secondary-500/30 overflow-y-auto">
       <div className="w-full max-w-4xl space-y-6">
         {/* Header / Back */}
         <motion.div 
@@ -155,7 +155,7 @@ export default function HelpPage() {
               <div className="absolute top-0 right-0 w-64 h-64 bg-secondary-500/5 rounded-full blur-[80px] -z-10 translate-x-1/3 -translate-y-1/3 pointer-events-none" />
               
               <div className="flex items-center gap-4 mb-8">
-                <div className="size-12 rounded-2xl bg-gradient-to-br from-secondary-500 to-secondary-600 flex items-center justify-center shadow-lg shadow-secondary-500/20 shrink-0">
+                <div className="size-12 rounded-2xl bg-linear-to-br from-secondary-500 to-secondary-600 flex items-center justify-center shadow-lg shadow-secondary-500/20 shrink-0">
                   <LifeBuoy className="w-6 h-6 text-white" />
                 </div>
                 <div>
@@ -195,7 +195,7 @@ export default function HelpPage() {
                     <div className="space-y-1.5">
                         <label className="text-sm font-semibold text-gray-300 ml-1">Issue Description</label>
                         <div className="relative rounded-xl focus-within:ring-2 focus-within:ring-secondary-500 focus-within:border-secondary-500 border border-[#252d43] transition-all bg-[#1c2333]">
-                            <div className="absolute top-[14px] left-0 pl-4 pointer-events-none text-gray-500">
+                            <div className="absolute top-3.5 left-0 pl-4 pointer-events-none text-gray-500">
                                 <MessageSquare className="h-5 w-5" />
                             </div>
                             <textarea
@@ -205,7 +205,7 @@ export default function HelpPage() {
                                 onChange={(e) => setIssue(e.target.value)}
                                 placeholder="Describe your problem here..."
                                 rows={5}
-                                className="w-full pl-12 pr-4 py-[14px] min-h-[140px] bg-transparent border-none focus:outline-none focus:ring-0 text-white placeholder-gray-500 resize-none font-medium text-sm disabled:opacity-60 leading-relaxed"
+                                className="w-full pl-12 pr-4 py-3.5 min-h-35 bg-transparent border-none focus:outline-none focus:ring-0 text-white placeholder-gray-500 resize-none font-medium text-sm disabled:opacity-60 leading-relaxed"
                             />
                         </div>
                     </div>
@@ -252,10 +252,10 @@ export default function HelpPage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.2 }}
-              className="md:col-span-2 bg-[#131a2b] border border-[#1a1f32] rounded-3xl p-6 shadow-2xl flex flex-col h-[500px] md:h-auto overflow-hidden"
+              className="md:col-span-2 bg-[#131a2b] border border-[#1a1f32] rounded-3xl p-6 shadow-2xl flex flex-col h-125 md:h-auto overflow-hidden"
             >
                <h2 className="text-lg font-bold text-white mb-4 flex items-center gap-2 shrink-0">
-                 <Clock className="w-[18px] h-[18px] text-secondary-500" />
+                 <Clock className="w-4.5 h-4.5 text-secondary-500" />
                  Your Tickets
                </h2>
                

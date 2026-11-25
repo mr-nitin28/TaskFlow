@@ -368,17 +368,17 @@ export default function ProjectBugsView({
   return (
     <div className="space-y-6">
       {/* ── Toolbar & Filters Row ────────────────────────── */}
-      <div className="bg-white border border-[#EFE4D6] rounded-2xl p-4 shadow-xs space-y-3">
+      <div className="bg-white border border-border-default rounded-2xl p-4 shadow-xs space-y-3">
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
           {/* Search Input */}
-          <div className="relative flex-1 min-w-[220px]">
+          <div className="relative flex-1 min-w-55">
             <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by Bug ID, title, or reproduction steps..."
-              className="w-full pl-10 pr-4 py-2 bg-[#FAF6EE] border border-[#EFE4D6] rounded-xl text-xs text-[#2D0A35] font-semibold focus:outline-none focus:border-[#5D1C6A] focus:bg-white transition-colors"
+              className="w-full pl-10 pr-4 py-2 bg-surface-sunken border border-border-default rounded-xl text-xs text-[#2D0A35] font-semibold focus:outline-none focus:border-[#5D1C6A] focus:bg-white transition-colors"
             />
           </div>
 
@@ -390,7 +390,7 @@ export default function ProjectBugsView({
             <select
               value={severityFilter}
               onChange={(e) => setSeverityFilter(e.target.value)}
-              className="px-3 py-2 bg-white border border-[#EFE4D6] rounded-xl text-xs font-bold text-[#2D0A35] focus:outline-none focus:border-[#5D1C6A] cursor-pointer"
+              className="px-3 py-2 bg-white border border-border-default rounded-xl text-xs font-bold text-[#2D0A35] focus:outline-none focus:border-[#5D1C6A] cursor-pointer"
             >
               <option value="all">All Severities</option>
               <option value="low">Low</option>
@@ -408,7 +408,7 @@ export default function ProjectBugsView({
             <select
               value={priorityFilter}
               onChange={(e) => setPriorityFilter(e.target.value)}
-              className="px-3 py-2 bg-white border border-[#EFE4D6] rounded-xl text-xs font-bold text-[#2D0A35] focus:outline-none focus:border-[#5D1C6A] cursor-pointer"
+              className="px-3 py-2 bg-white border border-border-default rounded-xl text-xs font-bold text-[#2D0A35] focus:outline-none focus:border-[#5D1C6A] cursor-pointer"
             >
               <option value="all">All Priorities</option>
               <option value="low">Low</option>
@@ -425,7 +425,7 @@ export default function ProjectBugsView({
             <select
               value={resolutionFilter}
               onChange={(e) => setResolutionFilter(e.target.value)}
-              className="px-3 py-2 bg-white border border-[#EFE4D6] rounded-xl text-xs font-bold text-[#2D0A35] focus:outline-none focus:border-[#5D1C6A] cursor-pointer"
+              className="px-3 py-2 bg-white border border-border-default rounded-xl text-xs font-bold text-[#2D0A35] focus:outline-none focus:border-[#5D1C6A] cursor-pointer"
             >
               <option value="all">All Resolutions</option>
               <option value="open">Open</option>
@@ -451,27 +451,27 @@ export default function ProjectBugsView({
         Exact desktop columns and order:
         Bug ID | Linked Test ID | Title / Summary | Severity | Priority | Steps to Reproduce | Expected Result | Actual Result | Resolution Status | Reality-Checker Proof / Log
       */}
-      <div className="bg-white border border-[#EFE4D6] rounded-3xl shadow-xs overflow-hidden">
+      <div className="bg-white border border-border-default rounded-3xl shadow-xs overflow-hidden">
         <div className="overflow-x-auto max-w-full">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#FAF6EE] text-[#5D1C6A] border-b border-[#EFE4D6] uppercase tracking-wider font-extrabold text-[11px]">
-                <th className="py-3.5 px-4 sticky left-0 bg-[#FAF6EE] z-10 whitespace-nowrap shadow-[1px_0_0_#EFE4D6]">
+              <tr className="bg-surface-sunken text-[#5D1C6A] border-b border-border-default uppercase tracking-wider font-extrabold text-[11px]">
+                <th className="py-3.5 px-4 sticky left-0 bg-surface-sunken z-10 whitespace-nowrap shadow-[1px_0_0_#EFE4D6]">
                   Bug ID
                 </th>
                 <th className="py-3.5 px-3 whitespace-nowrap">Linked Test ID</th>
-                <th className="py-3.5 px-4 min-w-[200px]">Title / Summary</th>
+                <th className="py-3.5 px-4 min-w-50">Title / Summary</th>
                 <th className="py-3.5 px-3 whitespace-nowrap">Severity</th>
                 <th className="py-3.5 px-3 whitespace-nowrap">Priority</th>
-                <th className="py-3.5 px-4 min-w-[180px]">Steps to Reproduce</th>
-                <th className="py-3.5 px-4 min-w-[160px]">Expected Result</th>
-                <th className="py-3.5 px-4 min-w-[160px]">Actual Result</th>
+                <th className="py-3.5 px-4 min-w-45">Steps to Reproduce</th>
+                <th className="py-3.5 px-4 min-w-40">Expected Result</th>
+                <th className="py-3.5 px-4 min-w-40">Actual Result</th>
                 <th className="py-3.5 px-3 whitespace-nowrap">Resolution Status</th>
-                <th className="py-3.5 px-4 min-w-[180px]">Reality-Checker Proof / Log</th>
+                <th className="py-3.5 px-4 min-w-45">Reality-Checker Proof / Log</th>
                 <th className="py-3.5 px-3 text-right whitespace-nowrap pr-4">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EFE4D6]/70 font-medium text-[#2D0A35]">
+            <tbody className="divide-y divide-border-default/70 font-medium text-[#2D0A35]">
               {filteredBugs.length === 0 ? (
                 <tr>
                   <td colSpan={11} className="py-12 text-center text-slate-400">
@@ -504,10 +504,10 @@ export default function ProjectBugsView({
                     <tr
                       key={bug.id}
                       onClick={() => setDetailBug(bug)}
-                      className="hover:bg-[#FAF6EE]/50 transition-colors cursor-pointer group"
+                      className="hover:bg-surface-sunken/50 transition-colors cursor-pointer group"
                     >
                       {/* 1. Bug ID (Sticky on horizontal scroll) */}
-                      <td className="py-3 px-4 font-black font-mono text-rose-600 sticky left-0 bg-white group-hover:bg-[#FAF6EE]/90 z-10 whitespace-nowrap shadow-[1px_0_0_#EFE4D6]">
+                      <td className="py-3 px-4 font-black font-mono text-rose-600 sticky left-0 bg-white group-hover:bg-surface-sunken/90 z-10 whitespace-nowrap shadow-[1px_0_0_#EFE4D6]">
                         {bug.displayId}
                       </td>
 
@@ -533,7 +533,7 @@ export default function ProjectBugsView({
                       </td>
 
                       {/* 3. Title / Summary */}
-                      <td className="py-3 px-4 font-bold max-w-[240px]">
+                      <td className="py-3 px-4 font-bold max-w-60">
                         <div className="line-clamp-2 leading-relaxed" title={bug.title}>
                           {bug.title}
                         </div>
@@ -574,21 +574,21 @@ export default function ProjectBugsView({
                       </td>
 
                       {/* 6. Steps to Reproduce */}
-                      <td className="py-3 px-4 text-slate-600 max-w-[200px]">
+                      <td className="py-3 px-4 text-slate-600 max-w-50">
                         <div className="line-clamp-2 text-[11px]" title={bug.stepsToReproduce}>
                           {bug.stepsToReproduce}
                         </div>
                       </td>
 
                       {/* 7. Expected Result */}
-                      <td className="py-3 px-4 text-slate-700 max-w-[180px]">
+                      <td className="py-3 px-4 text-slate-700 max-w-45">
                         <div className="line-clamp-2 text-[11px]" title={bug.expectedResult}>
                           {bug.expectedResult}
                         </div>
                       </td>
 
                       {/* 8. Actual Result */}
-                      <td className="py-3 px-4 text-slate-700 max-w-[180px]">
+                      <td className="py-3 px-4 text-slate-700 max-w-45">
                         <div className="line-clamp-2 text-[11px]" title={bug.actualResult}>
                           {bug.actualResult}
                         </div>
@@ -626,7 +626,7 @@ export default function ProjectBugsView({
                       </td>
 
                       {/* 10. Reality-Checker Proof / Log */}
-                      <td className="py-3 px-4 max-w-[200px]">
+                      <td className="py-3 px-4 max-w-50">
                         {bug.proofType === "text_log" && bug.proofContent ? (
                           <button
                             type="button"
@@ -637,7 +637,7 @@ export default function ProjectBugsView({
                             className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-900 text-slate-200 font-mono text-[10px] hover:bg-slate-800 transition-colors cursor-pointer"
                           >
                             <FileText size={11} className="text-[#FFB090]" />
-                            <span className="truncate max-w-[100px]">
+                            <span className="truncate max-w-25">
                               {bug.proofContent.split("\n")[0]}
                             </span>
                           </button>
@@ -731,7 +731,7 @@ export default function ProjectBugsView({
       {/* ── Modal: Create / Edit Bug Report ──────────────── */}
       {isCreateModalOpen && (
         <div
-          className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          className="fixed inset-0 z-150 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
           onClick={() => setIsCreateModalOpen(false)}
         >
           <div
@@ -966,7 +966,7 @@ export default function ProjectBugsView({
       {/* ── Modal: Triage Defect ────────────────────────── */}
       {triageBug && (
         <div
-          className="fixed inset-0 z-[160] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          className="fixed inset-0 z-160 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
           onClick={() => setTriageBug(null)}
         >
           <div
@@ -1017,7 +1017,7 @@ export default function ProjectBugsView({
                   variant="primary"
                   size="sm"
                   onClick={handleCreateFixTask}
-                  className="w-full bg-[#5D1C6A] hover:bg-[#461451] text-white"
+                  className="w-full bg-[#5D1C6A] hover:bg-plum-800 text-white"
                 >
                   Create & Link Fix Task
                 </Button>
@@ -1066,7 +1066,7 @@ export default function ProjectBugsView({
       {/* ── Modal: Full Proof / Log Viewer ─────────────── */}
       {proofModalBug && (
         <div
-          className="fixed inset-0 z-[170] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          className="fixed inset-0 z-170 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
           onClick={() => setProofModalBug(null)}
         >
           <div
@@ -1125,7 +1125,7 @@ export default function ProjectBugsView({
       {/* ── Modal: Reopen Defect ────────────────────────── */}
       {reopenModalBug && (
         <div
-          className="fixed inset-0 z-[170] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          className="fixed inset-0 z-170 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
           onClick={() => setReopenModalBug(null)}
         >
           <div
@@ -1181,7 +1181,7 @@ export default function ProjectBugsView({
       {/* ── Drawer: Bug Detail View ─────────────────────── */}
       {detailBug && (
         <div
-          className="fixed inset-0 z-[150] flex items-center justify-end bg-black/50 backdrop-blur-xs"
+          className="fixed inset-0 z-150 flex items-center justify-end bg-black/50 backdrop-blur-xs"
           onClick={() => setDetailBug(null)}
         >
           <div
@@ -1251,7 +1251,7 @@ export default function ProjectBugsView({
                   <span className="block font-bold text-slate-500 uppercase tracking-wider mb-1">
                     Steps to Reproduce
                   </span>
-                  <div className="bg-[#FAF6EE] p-3.5 rounded-2xl border border-[#EFE4D6] whitespace-pre-wrap leading-relaxed font-medium text-slate-800">
+                  <div className="bg-surface-sunken p-3.5 rounded-2xl border border-border-default whitespace-pre-wrap leading-relaxed font-medium text-slate-800">
                     {detailBug.stepsToReproduce}
                   </div>
                 </div>

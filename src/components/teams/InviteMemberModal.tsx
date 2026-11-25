@@ -61,7 +61,7 @@ export default function InviteMemberModal({
               <UserPlus size={18} />
             </div>
             <h3 className="text-base font-extrabold text-slate-900">
-              Invite Member to "{team.name}"
+              Invite Member to &ldquo;{team.name}&rdquo;
             </h3>
           </div>
           <button

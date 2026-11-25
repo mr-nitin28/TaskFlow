@@ -19,7 +19,9 @@ import {
   getNextDisplayId,
   getLatestTestRun,
 } from "../src/lib/testBugHelpers.ts";
+import { computeDeadlineAlerts } from "../src/lib/deadlineAlerts.ts";
 import type {
+  Task,
   TestCase,
   TestRun,
   BugReport,
@@ -559,4 +561,77 @@ test("Suite 4: Full Risk Register CSV generation contains escaped rows and corre
 
   // Level uppercase verification
   assert.ok(csv.includes("\"CRITICAL\""));
+});
+
+// ─────────────────────────────────────────────────────────
+// Suite 5: Deadline Alerts & Resilience Guards
+// ─────────────────────────────────────────────────────────
+test("Suite 5: computeDeadlineAlerts classifies overdue/due-soon tasks and preserves read/dismissed state", () => {
+  const now = new Date("2026-11-25T12:00:00");
+  const sampleTasks: Task[] = [
+    {
+      id: "t-overdue",
+      uid: "user-001",
+      title: "Overdue deployment check",
+      status: "todo",
+      priority: "high",
+      order: 0,
+      dueDate: "2026-11-24",
+      dueTime: "18:00:00",
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "t-soon",
+      uid: "user-001",
+      title: "Due within 24h review",
+      status: "in-progress",
+      priority: "medium",
+      order: 1,
+      dueDate: "2026-11-26",
+      dueTime: "08:00:00",
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "t-done",
+      uid: "user-001",
+      title: "Already completed past deadline",
+      status: "done",
+      priority: "high",
+      order: 2,
+      dueDate: "2026-11-20",
+      dueTime: "10:00:00",
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "t-invalid",
+      uid: "user-001",
+      title: "Task with malformed date",
+      status: "todo",
+      priority: "low",
+      order: 3,
+      dueDate: "not-a-real-date",
+      createdAt: now,
+      updatedAt: now,
+    },
+  ];
+
+  const readIds = new Set(["alert_overdue_t-overdue"]);
+  const alerts = computeDeadlineAlerts(sampleTasks, now, readIds, new Set());
+
+  assert.strictEqual(alerts.length, 2);
+  assert.strictEqual(alerts[0].id, "alert_overdue_t-overdue");
+  assert.strictEqual(alerts[0].type, "overdue");
+  assert.strictEqual(alerts[0].read, true);
+  assert.strictEqual(alerts[1].id, "alert_duesoon_t-soon");
+  assert.strictEqual(alerts[1].type, "due_soon");
+  assert.strictEqual(alerts[1].read, false);
+
+  // Dismissed alerts stay dismissed across recomputations
+  const dismissedIds = new Set(["alert_duesoon_t-soon"]);
+  const afterDismiss = computeDeadlineAlerts(sampleTasks, now, readIds, dismissedIds);
+  assert.strictEqual(afterDismiss.length, 1);
+  assert.strictEqual(afterDismiss[0].id, "alert_overdue_t-overdue");
 });

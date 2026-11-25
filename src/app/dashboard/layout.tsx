@@ -20,7 +20,7 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
 
     return (
         <div className={`flex h-screen w-full overflow-hidden ${
-            isFullscreen ? "bg-[#f4f5f7]" : "bg-[var(--color-surface-sunken)]"
+            isFullscreen ? "bg-[#f4f5f7]" : "bg-surface-sunken"
         }`}>
             {/* Sidebar — hidden via CSS in fullscreen so children never remount */}
             <div className={isFullscreen ? "hidden" : "contents"}>

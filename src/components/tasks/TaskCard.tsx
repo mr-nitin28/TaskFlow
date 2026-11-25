@@ -36,7 +36,7 @@ export default function TaskCard({ task, isSelected, onSelect, onCycleStatus, on
       className={`
         group relative flex flex-col justify-between rounded-3xl bg-white border cursor-pointer
         p-5 md:p-6 w-full transition-all duration-200 overflow-hidden
-        shadow-xs hover:shadow-md min-h-[160px]
+        shadow-xs hover:shadow-md min-h-40
       `}
       style={{
         borderTopColor: isSelected ? "#5D1C6A" : "#EFE4D6",
@@ -68,7 +68,7 @@ export default function TaskCard({ task, isSelected, onSelect, onCycleStatus, on
             </h4>
 
             {task.description && (
-              <p className="text-xs text-[#7A4B85] font-semibold line-clamp-2 leading-relaxed">
+              <p className="text-xs text-text-secondary font-semibold line-clamp-2 leading-relaxed">
                 {task.description}
               </p>
             )}
@@ -86,7 +86,7 @@ export default function TaskCard({ task, isSelected, onSelect, onCycleStatus, on
       </div>
 
       {/* Footer Info */}
-      <div className="flex flex-wrap items-center justify-between gap-2 mt-4 pt-3.5 border-t border-[#EFE4D6]">
+      <div className="flex flex-wrap items-center justify-between gap-2 mt-4 pt-3.5 border-t border-border-default">
         {/* Tags & Due Date */}
         <div className="flex flex-wrap items-center gap-2">
           <Badge
@@ -97,7 +97,7 @@ export default function TaskCard({ task, isSelected, onSelect, onCycleStatus, on
 
           {task.dueDate && (
             <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
-              isOverdue ? "bg-rose-100 text-rose-700 border border-rose-200" : "bg-[#FAF6EE] text-[#5D1C6A]"
+              isOverdue ? "bg-rose-100 text-rose-700 border border-rose-200" : "bg-surface-sunken text-[#5D1C6A]"
             }`}>
               {isOverdue ? <AlertTriangle size={12} /> : <Calendar size={12} />}
               {format(new Date(`${task.dueDate}T00:00:00`), "MMM d")}
@@ -107,11 +107,11 @@ export default function TaskCard({ task, isSelected, onSelect, onCycleStatus, on
 
           {project && (
             <span
-              className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border border-purple-200 bg-[#F9F0FB] text-[#5D1C6A]"
+              className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border border-purple-200 bg-plum-50 text-[#5D1C6A]"
               title={`Project: ${project.name}`}
             >
               <Folder size={11} style={{ color: project.color || "#5D1C6A" }} />
-              <span className="truncate max-w-[100px]">{project.name}</span>
+              <span className="truncate max-w-25">{project.name}</span>
             </span>
           )}
 

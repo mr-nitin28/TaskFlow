@@ -17,7 +17,7 @@ export default function ProgressRing({ completionPct, done, total, inProgress }:
   const strokeOffset = CIRCUMFERENCE - (completionPct / 100) * CIRCUMFERENCE;
 
   return (
-    <div className="flex items-center gap-5 rounded-3xl border border-[#EFE4D6] bg-white p-6 mb-8 shadow-xs">
+    <div className="flex items-center gap-5 rounded-3xl border border-border-default bg-white p-6 mb-8 shadow-xs">
       {/* Ring SVG */}
       <svg className="size-20 shrink-0 -rotate-90" viewBox="0 0 100 100">
         <defs>
@@ -59,7 +59,7 @@ export default function ProgressRing({ completionPct, done, total, inProgress }:
       {/* Info */}
       <div>
         <div className="text-sm font-extrabold text-[#2D0A35]">Overall Task Completion</div>
-        <p className="text-xs text-[#7A4B85] font-semibold mt-0.5">
+        <p className="text-xs text-text-secondary font-semibold mt-0.5">
           {done} of {total} tasks completed ({inProgress} currently in progress)
         </p>
       </div>

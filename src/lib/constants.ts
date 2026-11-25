@@ -2,14 +2,14 @@ import { Circle, Clock, CheckCircle2, LayoutDashboard, CheckSquare, FileText, Se
 
 // ── Task Status Configuration ────────────────────────
 export const STATUS_CONFIG = {
-  todo: { label: "To Do", color: "#7A4B85", bg: "bg-[#F9F0FB]", icon: Circle },
+  todo: { label: "To Do", color: "#7A4B85", bg: "bg-plum-50", icon: Circle },
   "in-progress": { label: "In Progress", color: "#CA5995", bg: "bg-[#FDF2F8]", icon: Clock },
   done: { label: "Done", color: "#5D1C6A", bg: "bg-[#FFF1D3]", icon: CheckCircle2 },
 } as const;
 
 // ── Task Priority Configuration ──────────────────────
 export const PRIORITY_CONFIG = {
-  low: { label: "Low", color: "#5D1C6A", bg: "bg-[#F9F0FB]", border: "border-purple-200" },
+  low: { label: "Low", color: "#5D1C6A", bg: "bg-plum-50", border: "border-purple-200" },
   medium: { label: "Medium", color: "#CA5995", bg: "bg-[#FDF2F8]", border: "border-pink-200" },
   high: { label: "High", color: "#E11D48", bg: "bg-rose-50", border: "border-rose-200" },
 } as const;

@@ -51,14 +51,14 @@ export default function NoteToolbar({
       <div className="relative flex-1 max-w-md">
         <Search
           size={15}
-          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7A4B85] pointer-events-none"
+          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-secondary pointer-events-none"
         />
         <input
           type="text"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Search notes..."
-          className="w-full rounded-2xl border border-[#EFE4D6] bg-white py-2.5 pl-10 pr-3.5 text-xs font-bold text-[#2D0A35] placeholder:text-[#9E77A8] shadow-xs outline-none transition-all focus:border-[#5D1C6A] focus:ring-2 focus:ring-[#5D1C6A]/10"
+          className="w-full rounded-2xl border border-border-default bg-white py-2.5 pl-10 pr-3.5 text-xs font-bold text-[#2D0A35] placeholder:text-text-muted shadow-xs outline-none transition-all focus:border-[#5D1C6A] focus:ring-2 focus:ring-[#5D1C6A]/10"
         />
       </div>
 
@@ -79,13 +79,13 @@ export default function NoteToolbar({
         />
 
         {/* View mode toggle */}
-        <div className="flex items-center bg-[#FAF6EE] border border-[#EFE4D6] rounded-2xl p-1 shadow-2xs">
+        <div className="flex items-center bg-surface-sunken border border-border-default rounded-2xl p-1 shadow-2xs">
           <button
             onClick={() => onViewModeChange("grid")}
             className={`flex items-center justify-center size-8 rounded-xl transition-all duration-200 cursor-pointer ${
               viewMode === "grid"
                 ? "bg-[#5D1C6A] text-white shadow-xs"
-                : "bg-transparent text-[#7A4B85] hover:text-[#2D0A35]"
+                : "bg-transparent text-text-secondary hover:text-[#2D0A35]"
             }`}
             title="Grid view"
           >
@@ -96,7 +96,7 @@ export default function NoteToolbar({
             className={`flex items-center justify-center size-8 rounded-xl transition-all duration-200 cursor-pointer ${
               viewMode === "list"
                 ? "bg-[#5D1C6A] text-white shadow-xs"
-                : "bg-transparent text-[#7A4B85] hover:text-[#2D0A35]"
+                : "bg-transparent text-text-secondary hover:text-[#2D0A35]"
             }`}
             title="List view"
           >

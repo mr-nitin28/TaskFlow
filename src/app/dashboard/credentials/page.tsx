@@ -130,19 +130,19 @@ export default function CredentialsPage() {
         <>
             <div className="space-y-6">
                 {/* ── Page Header ────────────────────────── */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#EFE4D6]">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border-default">
                     <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-2xl bg-[#F9F0FB] border border-purple-200 flex items-center justify-center shadow-xs">
+                        <div className="w-12 h-12 rounded-2xl bg-plum-50 border border-purple-200 flex items-center justify-center shadow-xs">
                             <ShieldCheck className="w-6 h-6 text-[#5D1C6A]" />
                         </div>
                         <div>
                             <h1 className="text-2xl font-black text-[#2D0A35] flex items-center gap-2">
                                 Credentials Vault
-                                <span className="ml-1 bg-[#FFF1D3] text-[#5D1C6A] px-3 py-0.5 rounded-full text-xs font-bold border border-[#FFE4A8]">
+                                <span className="ml-1 bg-[#FFF1D3] text-[#5D1C6A] px-3 py-0.5 rounded-full text-xs font-bold border border-cream-300">
                                     {credentials.length}
                                 </span>
                             </h1>
-                            <p className="text-xs text-[#7A4B85] font-semibold mt-0.5">
+                            <p className="text-xs text-text-secondary font-semibold mt-0.5">
                                 Encrypted storage for passwords, logins, and service API keys.
                             </p>
                         </div>
@@ -156,17 +156,17 @@ export default function CredentialsPage() {
                 {/* ── Toolbar: Search + Sort ─────────────── */}
                 <div className="flex flex-col sm:flex-row gap-3">
                     <div className="relative flex-1">
-                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7A4B85] w-4 h-4" />
+                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-secondary w-4 h-4" />
                         <input
                             type="text"
                             placeholder="Search by platform, username, or URL..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full bg-white border border-[#EFE4D6] rounded-2xl pl-10 pr-4 py-2.5 text-xs font-bold text-[#2D0A35] placeholder:text-[#9E77A8] focus:outline-none focus:border-[#5D1C6A] focus:ring-2 focus:ring-[#5D1C6A]/10 transition-all shadow-xs"
+                            className="w-full bg-white border border-border-default rounded-2xl pl-10 pr-4 py-2.5 text-xs font-bold text-[#2D0A35] placeholder:text-text-muted focus:outline-none focus:border-[#5D1C6A] focus:ring-2 focus:ring-[#5D1C6A]/10 transition-all shadow-xs"
                         />
                     </div>
 
-                    <div className="flex items-center gap-1 bg-white border border-[#EFE4D6] rounded-2xl p-1 shadow-xs shrink-0">
+                    <div className="flex items-center gap-1 bg-white border border-border-default rounded-2xl p-1 shadow-xs shrink-0">
                         {SORT_OPTIONS.map((opt) => (
                             <button
                                 key={opt.value}
@@ -174,7 +174,7 @@ export default function CredentialsPage() {
                                 className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
                                     sortMode === opt.value
                                         ? "bg-[#5D1C6A] text-white shadow-xs"
-                                        : "text-[#7A4B85] hover:text-[#2D0A35]"
+                                        : "text-text-secondary hover:text-[#2D0A35]"
                                 }`}
                             >
                                 {opt.label}
@@ -185,7 +185,7 @@ export default function CredentialsPage() {
 
                 {/* ── Content ───────────────────────────── */}
                 {loading && credentials.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-24 text-[#7A4B85] gap-3">
+                    <div className="flex flex-col items-center justify-center py-24 text-text-secondary gap-3">
                         <motion.div
                             animate={{ rotate: 360 }}
                             transition={{ repeat: Infinity, duration: 1.5, ease: "linear" }}
@@ -195,13 +195,13 @@ export default function CredentialsPage() {
                         <p className="text-xs font-bold">Unlocking your vault...</p>
                     </div>
                 ) : filteredCredentials.length === 0 ? (
-                    <div className="bg-white rounded-3xl border border-[#EFE4D6] p-12 text-center shadow-xs flex flex-col items-center justify-center gap-4">
-                        <div className="w-16 h-16 bg-[#F9F0FB] text-[#5D1C6A] border border-purple-200 rounded-2xl flex items-center justify-center">
+                    <div className="bg-white rounded-3xl border border-border-default p-12 text-center shadow-xs flex flex-col items-center justify-center gap-4">
+                        <div className="w-16 h-16 bg-plum-50 text-[#5D1C6A] border border-purple-200 rounded-2xl flex items-center justify-center">
                             <KeyRound size={32} />
                         </div>
                         <div>
                             <h2 className="text-lg font-black text-[#2D0A35]">Your vault is empty</h2>
-                            <p className="text-xs text-[#7A4B85] max-w-sm mt-1 mx-auto font-semibold leading-relaxed">
+                            <p className="text-xs text-text-secondary max-w-sm mt-1 mx-auto font-semibold leading-relaxed">
                                 Store your first credential securely. Click the button below to get started.
                             </p>
                         </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, X, LogOut, Sparkles } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -23,8 +23,7 @@ export default function Sidebar({
   onToggleDesktop,
 }: SidebarProps) {
   const pathname = usePathname();
-  const router = useRouter();
-  const { user, logout } = useAuth();
+  const { logout } = useAuth();
   const isMobile = useIsMobile();
 
   const open = isMobile ? true : desktopOpen;
@@ -46,7 +45,7 @@ export default function Sidebar({
 
   const sidebarContent = (
     <aside
-      className="flex flex-col h-[100dvh] overflow-hidden shrink-0 transition-all duration-300 ease-[cubic-bezier(.4,0,.2,1)]"
+      className="flex flex-col h-dvh overflow-hidden shrink-0 transition-all duration-300 ease-in-out"
       style={{
         width: w,
         minWidth: w,
@@ -56,14 +55,14 @@ export default function Sidebar({
     >
       {/* ── Header ── */}
       <div
-        className={`flex items-center min-h-[80px] ${
+        className={`flex items-center min-h-20 ${
           open ? "justify-between px-7 py-6" : "justify-center py-6"
         }`}
       >
         {open && (
           <div className="flex flex-col gap-0.5">
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-xl bg-gradient-to-tr from-[#5D1C6A] to-[#CA5995] flex items-center justify-center text-white shadow-xs">
+              <div className="w-7 h-7 rounded-xl bg-linear-to-tr from-[#5D1C6A] to-[#CA5995] flex items-center justify-center text-white shadow-xs">
                 <Sparkles size={15} />
               </div>
               <span className="text-xl font-black text-white tracking-tight">TaskFlow</span>

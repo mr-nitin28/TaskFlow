@@ -39,7 +39,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         <ToastContext.Provider value={{ toast }}>
             {children}
             {/* Toast Container */}
-            <div className="fixed bottom-6 right-6 z-[9999] flex flex-col gap-2 pointer-events-none">
+            <div className="fixed bottom-6 right-6 z-9999 flex flex-col gap-2 pointer-events-none">
                 <AnimatePresence mode="popLayout">
                     {toasts.map((t) => (
                         <ToastNotification key={t.id} item={t} onDismiss={dismiss} />
@@ -86,7 +86,7 @@ function ToastNotification({ item, onDismiss }: { item: ToastItem; onDismiss: (i
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, x: 60, scale: 0.9 }}
             transition={{ type: "spring", stiffness: 400, damping: 30 }}
-            className={`pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-lg backdrop-blur-sm min-w-[280px] max-w-[380px] ${config.bg} ${config.border}`}
+            className={`pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-lg backdrop-blur-sm min-w-70 max-w-95 ${config.bg} ${config.border}`}
         >
             <Icon className={`w-5 h-5 shrink-0 ${config.iconColor}`} />
             <span className={`text-sm font-medium flex-1 ${config.text}`}>{item.message}</span>

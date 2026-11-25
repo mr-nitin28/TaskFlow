@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Settings, User, Shield, UserPlus, LogIn, Camera, IdCard, CheckCircle2, Lock, History } from "lucide-react";
+import { Settings, User, Shield, UserPlus, LogIn, Camera, IdCard, CheckCircle2, History } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
@@ -54,8 +54,8 @@ export default function SettingsPage() {
   // ── Guest state ──
   if (!user) {
     return (
-      <div className="max-w-[480px] mx-auto mt-20 text-center">
-        <div className="flex size-[72px] items-center justify-center rounded-2xl mx-auto mb-5 bg-gradient-to-br from-slate-100 to-slate-200 border border-slate-300">
+      <div className="max-w-120 mx-auto mt-20 text-center">
+        <div className="flex size-18 items-center justify-center rounded-2xl mx-auto mb-5 bg-linear-to-br from-slate-100 to-slate-200 border border-slate-300">
           <Settings size={32} className="text-slate-700" />
         </div>
         <h1 className="text-2xl font-extrabold text-slate-900 mb-2.5">Account Settings</h1>
@@ -76,7 +76,7 @@ export default function SettingsPage() {
 
   // ── Authenticated state ──
   return (
-    <div className="max-w-[1024px] mx-auto pb-12 pt-4">
+    <div className="max-w-5xl mx-auto pb-12 pt-4">
       <div className="mb-10">
         <h1 className="text-[32px] font-extrabold text-[#0F172A] tracking-tight mb-2">Settings</h1>
         <p className="text-[15px] font-medium text-slate-500 max-w-2xl leading-relaxed">
@@ -102,12 +102,12 @@ export default function SettingsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_0.85fr] gap-8">
         
         {/* Profile Card */}
-        <div className="bg-white rounded-[24px] border border-slate-200/60 p-8 shadow-[0_2px_20px_rgba(0,0,0,0.03)] h-fit">
+        <div className="bg-white rounded-3xl border border-slate-200/60 p-8 shadow-[0_2px_20px_rgba(0,0,0,0.03)] h-fit">
           {/* Top Header */}
           <div className="flex items-start justify-between mb-8">
             <div className="flex items-center gap-5">
               <div className="relative">
-                <div className="size-20 rounded-2xl bg-gradient-to-b from-[#FFA88C] to-[#F1795E] flex items-center justify-center shadow-inner overflow-hidden shadow-orange-500/10">
+                <div className="size-20 rounded-2xl bg-linear-to-b from-[#FFA88C] to-[#F1795E] flex items-center justify-center shadow-inner overflow-hidden shadow-orange-500/10">
                    <User size={36} color="#ffffff" className="opacity-90 mt-2" strokeWidth={2.5} />
                 </div>
                 <button className="absolute -bottom-2 -right-2 bg-[#0F172A] text-white p-1.5 rounded-lg shadow-lg hover:bg-slate-800 transition-colors border-2 border-white">
@@ -116,7 +116,7 @@ export default function SettingsPage() {
               </div>
               <div>
                 <h2 className="text-[20px] font-extrabold text-[#0F172A] mb-1">Profile Information</h2>
-                <p className="text-[13px] font-medium text-slate-500 leading-snug max-w-[200px]">
+                <p className="text-[13px] font-medium text-slate-500 leading-snug max-w-50">
                   Update your public profile and workspace identity.
                 </p>
               </div>
@@ -160,7 +160,7 @@ export default function SettingsPage() {
               <button 
                 onClick={handleProfileUpdate}
                 disabled={savingProfile}
-                className="bg-[#0F172A] hover:bg-slate-800 text-white font-bold text-[14px] px-8 py-3.5 rounded-xl transition-all shadow-md active:scale-[0.98] flex items-center justify-center min-w-[160px]"
+                className="bg-[#0F172A] hover:bg-slate-800 text-white font-bold text-[14px] px-8 py-3.5 rounded-xl transition-all shadow-md active:scale-[0.98] flex items-center justify-center min-w-40"
               >
                 {savingProfile ? "Updating..." : "Update Profile"}
               </button>
@@ -172,7 +172,7 @@ export default function SettingsPage() {
         <div className="flex flex-col gap-6">
           
           {/* Security Card */}
-          <div className="bg-white rounded-[24px] border border-slate-200/60 p-8 shadow-[0_2px_20px_rgba(0,0,0,0.03)] focus-within:ring-2 focus-within:ring-slate-100 transition-shadow">
+          <div className="bg-white rounded-3xl border border-slate-200/60 p-8 shadow-[0_2px_20px_rgba(0,0,0,0.03)] focus-within:ring-2 focus-within:ring-slate-100 transition-shadow">
             <div className="flex items-center gap-4 mb-8">
               <div className="size-12 rounded-2xl bg-[#FFF6EE] flex items-center justify-center border border-orange-100/50">
                 <History size={20} className="text-[#9C6D46]" strokeWidth={2.5} />
@@ -224,12 +224,12 @@ export default function SettingsPage() {
             <div className="flex items-center gap-4 relative z-10">
               <div className="size-11 rounded-full bg-emerald-600 flex items-center justify-center shadow-md shadow-emerald-600/10 relative">
                 <Shield size={18} color="#fff" strokeWidth={2.5} className="z-10" />
-                <div className="absolute bottom-[-1px] right-[-1px] size-[14px] bg-white rounded-full flex items-center justify-center z-20 shadow-sm">
+                <div className="absolute -bottom-px -right-px size-3.5 bg-white rounded-full flex items-center justify-center z-20 shadow-sm">
                   <CheckCircle2 size={12} className="text-emerald-500" />
                 </div>
               </div>
               <div className="flex flex-col justify-center">
-                <h3 className="text-[15px] font-extrabold text-[#064E3B] mb-[1px]">Two-Factor Auth</h3>
+                <h3 className="text-[15px] font-extrabold text-[#064E3B] mb-px">Two-Factor Auth</h3>
                 <p className="text-[12.5px] font-bold text-emerald-600">Currently Enabled</p>
               </div>
             </div>

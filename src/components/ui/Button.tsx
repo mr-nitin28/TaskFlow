@@ -6,13 +6,13 @@ import { Loader2 } from "lucide-react";
 // Button variant styles using the Royal Midnight Plum & Warm Cream tokens
 const variants = {
   primary:
-    "bg-[#5D1C6A] text-white shadow-md shadow-[#5D1C6A]/20 hover:bg-[#461451] active:translate-y-px cursor-pointer font-bold",
+    "bg-[#5D1C6A] text-white shadow-md shadow-[#5D1C6A]/20 hover:bg-plum-800 active:translate-y-px cursor-pointer font-bold",
   secondary:
     "bg-[#CA5995] text-white shadow-md shadow-[#CA5995]/20 hover:bg-[#B23B7C] active:translate-y-px cursor-pointer font-bold",
   inverted:
-    "bg-[#FFF1D3] text-[#5D1C6A] border border-[#FFE4A8] hover:bg-[#FFE8B8] active:translate-y-px cursor-pointer font-bold",
+    "bg-[#FFF1D3] text-[#5D1C6A] border border-cream-300 hover:bg-[#FFE8B8] active:translate-y-px cursor-pointer font-bold",
   outlined:
-    "border-2 border-[#5D1C6A] text-[#5D1C6A] bg-transparent hover:bg-[#F9F0FB] active:translate-y-px cursor-pointer font-bold",
+    "border-2 border-[#5D1C6A] text-[#5D1C6A] bg-transparent hover:bg-plum-50 active:translate-y-px cursor-pointer font-bold",
   destructive:
     "bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 active:translate-y-px cursor-pointer font-bold",
   ghost:

@@ -20,7 +20,7 @@ export default function DeleteConfirmModal({ isOpen, platformName, onConfirm, on
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="fixed inset-0 z-[60] flex items-center justify-center p-4"
+                className="fixed inset-0 z-60 flex items-center justify-center p-4"
                 onClick={onCancel}
             >
                 <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs" />
@@ -31,7 +31,7 @@ export default function DeleteConfirmModal({ isOpen, platformName, onConfirm, on
                     exit={{ opacity: 0, scale: 0.9, y: 10 }}
                     transition={{ type: "spring", stiffness: 400, damping: 28 }}
                     onClick={(e) => e.stopPropagation()}
-                    className="relative bg-white rounded-3xl shadow-2xl border border-[#EFE4D6] w-full max-w-sm overflow-hidden p-6 text-center z-10"
+                    className="relative bg-white rounded-3xl shadow-2xl border border-border-default w-full max-w-sm overflow-hidden p-6 text-center z-10"
                 >
                     {/* Icon */}
                     <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center mx-auto mb-4">
@@ -41,7 +41,7 @@ export default function DeleteConfirmModal({ isOpen, platformName, onConfirm, on
                     <h3 className="text-lg font-black text-[#2D0A35] mb-1">
                         Delete Credential
                     </h3>
-                    <p className="text-xs text-[#7A4B85] font-semibold mb-6 leading-relaxed">
+                    <p className="text-xs text-text-secondary font-semibold mb-6 leading-relaxed">
                         Are you sure you want to permanently delete{" "}
                         <strong className="text-[#2D0A35]">{platformName || "this credential"}</strong>?
                         <br />

@@ -25,6 +25,10 @@
 *.pem
 build_errors.txt
 ts_errors.txt
+tsc*.txt
+lint_errors.txt
+eslint*.txt
+eslint_report.json
 
 # debug
 npm-debug.log*
